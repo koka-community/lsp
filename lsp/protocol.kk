@@ -45,3 +45,5 @@ pub import lsp/protocol/execute-command
 pub import lsp/protocol/apply-edit
 pub import lsp/protocol/notebook-sync
 pub import lsp/protocol/watched-files
+pub import lsp/protocol/client-capabilities
+pub import lsp/protocol/server-capabilities

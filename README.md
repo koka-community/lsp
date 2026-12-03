@@ -40,7 +40,7 @@ Field names that are Koka keywords get a prime: `value'`, `type'`.
 
 ## Modules
 
-- `lsp/protocol/<area>`: the types, constructors, accessors and messages of one feature area (`hover`, `completion`, `text-sync`, `diagnostics`, ...); initialization and capabilities are in `lifecycle`. Import only the areas a server implements.
+- `lsp/protocol/<area>`: the types, constructors, accessors and messages of one feature area (`hover`, `completion`, `text-sync`, `diagnostics`, ...); initialization is in `lifecycle`, which re-exports `client-capabilities` and `server-capabilities`. Import only the areas a server implements.
 - `lsp/protocol/basic`: the types that several areas share, re-exported from `lsp/protocol/basic/<group>` (`text-document`, `edit`, `diagnostic`, `notebook`, `kind`, `general`). Every area module re-exports it.
 - `lsp/protocol`: every area.
 - `lsp/server`: the message loop; `lsp/stdio`: the stdio transport.

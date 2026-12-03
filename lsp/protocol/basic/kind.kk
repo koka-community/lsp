@@ -28,6 +28,10 @@ pub alias symbol-kind = t-json<json-symbol-kind>
 pub type json-symbol-tag
 pub alias symbol-tag = t-json<json-symbol-tag>
 
+// Defines how the host (editor) should sync document changes to the language server.
+pub type json-text-document-sync-kind
+pub alias text-document-sync-kind = t-json<json-text-document-sync-kind>
+
 // The kind of a completion entry.
 pub type json-completion-item-kind
 pub alias completion-item-kind = t-json<json-completion-item-kind>
@@ -47,6 +51,10 @@ pub alias code-action-kind = t-json<json-code-action-kind>
 // Describes the content type that a client supports in various result literals like `Hover`, `ParameterInfo` or `CompletionItem`.
 pub type json-markup-kind
 pub alias markup-kind = t-json<json-markup-kind>
+
+// A set of predefined position encoding kinds.
+pub type json-position-encoding-kind
+pub alias position-encoding-kind = t-json<json-position-encoding-kind>
 
 // A set of predefined range kinds.
 // Folding range for a comment
@@ -170,6 +178,27 @@ pub fun symbol-tag/view(v: symbol-tag): symbol-tag-view
   match unsafe/json(v)
     JSInt(1) -> symbol-tag/Deprecated
     _ -> symbol-tag/Deprecated
+
+
+// Defines how the host (editor) should sync document changes to the language server.
+// Documents should not be synced at all.
+pub val text-document-sync-kind/none : text-document-sync-kind = unsafe/t-json(JSInt(0))
+// Documents are synced by always sending the full content of the document.
+pub val text-document-sync-kind/full : text-document-sync-kind = unsafe/t-json(JSInt(1))
+// Documents are synced by sending the full content on open. After that only incremental updates to the document are send.
+pub val text-document-sync-kind/incremental : text-document-sync-kind = unsafe/t-json(JSInt(2))
+
+pub type text-document-sync-kind-view
+  text-document-sync-kind/None
+  text-document-sync-kind/Full
+  text-document-sync-kind/Incremental
+
+pub fun text-document-sync-kind/view(v: text-document-sync-kind): text-document-sync-kind-view
+  match unsafe/json(v)
+    JSInt(0) -> text-document-sync-kind/None
+    JSInt(1) -> text-document-sync-kind/Full
+    JSInt(2) -> text-document-sync-kind/Incremental
+    _ -> text-document-sync-kind/None
 
 
 // The kind of a completion entry.
@@ -350,4 +379,28 @@ pub fun markup-kind/view(v: markup-kind): markup-kind-view
     JSString("markdown") -> markup-kind/Markdown
     _ -> markup-kind/PlainText
 
+
+// A set of predefined position encoding kinds.
+// Character offsets count UTF-8 code units (e.g. bytes).
+pub val position-encoding-kind/utf8 : position-encoding-kind = unsafe/t-json(JSString("utf-8"))
+// Character offsets count UTF-16 code units.
+pub val position-encoding-kind/utf16 : position-encoding-kind = unsafe/t-json(JSString("utf-16"))
+// Character offsets count UTF-32 code units.
+pub val position-encoding-kind/utf32 : position-encoding-kind = unsafe/t-json(JSString("utf-32"))
+
+pub type position-encoding-kind-view
+  position-encoding-kind/Utf8
+  position-encoding-kind/Utf16
+  position-encoding-kind/Utf32
+  position-encoding-kind/Other(value: string)
+
+pub fun position-encoding-kind/view(v: position-encoding-kind): position-encoding-kind-view
+  match unsafe/json(v)
+    JSString("utf-8") -> position-encoding-kind/Utf8
+    JSString("utf-16") -> position-encoding-kind/Utf16
+    JSString("utf-32") -> position-encoding-kind/Utf32
+    j -> position-encoding-kind/Other(j-string(j))
+
+pub fun position-encoding-kind/custom(x: string): position-encoding-kind
+  unsafe/t-json(JSString(x))
 

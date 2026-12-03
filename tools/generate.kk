@@ -677,12 +677,13 @@ fun collect(action: () -> <reg,div|e> a): <div|e> (a, list<entity>)
   val x = h(action)
   (x, ents.reverse)
 
-fun reach(roots: list<string>, ents: list<entity>): div list<string>
+// The types reachable from `roots`, not going into the types in `stop`.
+fun reach(roots: list<string>, ents: list<entity>, stop: list<string>): div list<string>
   fun go(todo: list<string>, seen: list<string>): div list<string>
     match todo
       Nil -> seen
       Cons(n, rest) ->
-        if seen.any(fn(s) s == n) then go(rest, seen)
+        if seen.any(fn(s) s == n) || stop.any(fn(s) s == n) then go(rest, seen)
         else
           val ds = ents.find(fn(e) e.name == n).map(deps).default([])
           go(ds ++ rest, Cons(n, seen))
@@ -703,24 +704,38 @@ pub fun main()
     m.enums.foreach(fn(e) register(EEnum(e.name.kebab, e.is-string, e.values, e.custom, e.documentation)))
     val _aliases = m.aliases.filter(fn(a) !["LSPAny", "LSPObject", "LSPArray"].any(fn(x) x == a.name)).map(fn(a) lower-alias(m, a))
     (msgk, ())
-  val areas = msgk.map(fn((msg, _)) msg.method.msg-area).nub-str
+  // The two capability structures are areas of their own, rooted at the structure, which `lifecycle` imports.
+  // Most of the protocol's types are capabilities that only `initialize` uses, and neither half refers to the other, so the halves compile in parallel.
+  val cap-areas = ["client-capabilities", "server-capabilities"]
+  val areas = msgk.map(fn((msg, _)) msg.method.msg-area).nub-str ++ cap-areas
+  val msg-roots = msgk.map(fn((msg, ks)) (msg.method.msg-area, ks.flatmap(kdeps))) ++ cap-areas.map(fn(c) (c, [c]))
   // A type belongs to the one area whose messages reach it, or to `basic` when several areas reach it.
   // A type that no message reaches is placed by the longest area name it starts with, and is a root of that area like a message's types.
-  // Its dependencies are then reached by every area it is, so an area module refers only to its own types and to `basic`.
+  // Its dependencies are then reached by every area it is, so an area module refers only to its own types, to `basic`, and to the areas whose reach it stops at.
   fun reached-by(roots: list<(string, list<string>)>): div list<(string, list<string>)>
-    areas.map(fn(a) (a, reach(roots.filter(fn((r, _)) r == a).flatmap(snd), ents)))
-  val by-msg = reached-by(msgk.map(fn((msg, ks)) (msg.method.msg-area, ks.flatmap(kdeps))))
+    areas.map(fn(a) (a, reach(roots.filter(fn((r, _)) r == a).flatmap(snd), ents, cap-areas.filter(fn(c) c != a))))
+  val by-msg = reached-by(msg-roots)
   fun prefix-area(n: string): string
     match areas.filter(fn(a) n == a || n.starts-with(a ++ "-").bool).isort(fn(x, y) cmp(y.count, x.count))
       Cons(a, _) -> a
       Nil -> "lifecycle"
   val unreached = ents.map(name).filter(fn(n) !by-msg.any(fn((_, rs)) rs.any(fn(r) r == n)))
-  val reached = reached-by(msgk.map(fn((msg, ks)) (msg.method.msg-area, ks.flatmap(kdeps))) ++ unreached.map(fn(n) (n.prefix-area, [n])))
+  val reached = reached-by(msg-roots ++ unreached.map(fn(n) (n.prefix-area, [n])))
   fun area-of(n: string): div string
     match reached.filter(fn((_, rs)) rs.any(fn(r) r == n)).map(fst).nub-str
       [a] -> a
       _ -> "basic"
   val placed = ents.map(fn(e) (e, area-of(e.name)))
+  // The other areas an area's types and messages refer to; only the capability areas are ever referred to.
+  val area-imports = areas.map fn(a)
+    val refs = placed.filter(fn((_, x)) x == a).flatmap(fn((e, _)) e.deps) ++ msg-roots.filter(fn((r, _)) r == a).flatmap(snd)
+    (a, refs.flatmap(fn(n) placed.find(fn((e, _)) e.name == n).map(snd).list).filter(fn(x) x != a && x != "basic").nub-str)
+  fun area-cyclic(a: string, path: list<string>): div bool
+    if path.any(fn(p) p == a) then True
+    else area-imports.lookup(fn(x) x == a).default([]).any(fn(b) area-cyclic(b, Cons(a, path)))
+  match areas.filter(fn(a) area-cyclic(a, []))
+    Cons(a, _) -> throw("generate: areas import each other in a cycle through " ++ a)
+    Nil -> ()
   val all-areas = Cons("basic", areas).nub-str
   val taken = ents.map(name) ++ ents.flatmap(fn(e) match e { EStruct(_, ps) -> ps.map(fn(p) p.name.ident); _ -> [] })
 
@@ -745,7 +760,7 @@ pub fun main()
       if area == "basic" then write-basic(mine, ents) else write-module("lsp/protocol/" ++ area ++ ".kk",
         header ++ ["", "module lsp/protocol/" ++ area, "",
                    "pub import lsp/t-json", "pub import std/num/float64", "pub import lsp/message"] ++
-                   (if area == "basic" then [] else ["pub import lsp/protocol/basic"]) ++
+                   ["pub import lsp/protocol/basic"] ++ area-imports.lookup(fn(x) x == area).default([]).map(fn(b) "pub import lsp/protocol/" ++ b) ++
                   ["import lsp/internal/codec", "import lsp/protocol/internal/validate", ""] ++ body ++ msgs)
     ()
   write-module("lsp/protocol.kk",
