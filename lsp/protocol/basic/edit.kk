@@ -18,8 +18,8 @@ pub import lsp/protocol/basic/general
 import lsp/internal/codec
 import lsp/protocol/internal/validate
 
-pub type json-workspace-edit-document-changes
-pub alias workspace-edit-document-changes = t-json<json-workspace-edit-document-changes>
+pub type json-document-changes
+pub alias document-changes = t-json<json-document-changes>
 
 // A workspace edit represents changes to many resources managed in the workspace. The edit should either provide `changes` or `documentChanges`. If documentChanges are present they are preferred over `changes` if the client can handle versioned document edits.
 pub type json-workspace-edit
@@ -29,8 +29,8 @@ pub alias workspace-edit = t-json<json-workspace-edit>
 pub type json-text-edit
 pub alias text-edit = t-json<json-text-edit>
 
-pub type json-text-document-edit-edits
-pub alias text-document-edit-edits = t-json<json-text-document-edit-edits>
+pub type json-edits
+pub alias edits = t-json<json-edits>
 
 // Describes textual changes on a text document. A TextDocumentEdit describes all changes on a document version Si and after they are applied move the document to version Si+1. So the creator of a TextDocumentEdit doesn't need to sort the array of edits or do any kind of ordering. However the edits must be non overlapping.
 pub type json-text-document-edit
@@ -68,55 +68,55 @@ pub alias rename-file-options = t-json<json-rename-file-options>
 pub type json-delete-file-options
 pub alias delete-file-options = t-json<json-delete-file-options>
 
-pub fun rename-file/workspace-edit-document-changes(x: rename-file): workspace-edit-document-changes
+pub fun rename-file/document-changes(x: rename-file): document-changes
   unsafe/t-json(unsafe/json(x))
-pub fun create-file/workspace-edit-document-changes(x: create-file): workspace-edit-document-changes
+pub fun create-file/document-changes(x: create-file): document-changes
   unsafe/t-json(unsafe/json(x))
-pub fun delete-file/workspace-edit-document-changes(x: delete-file): workspace-edit-document-changes
+pub fun delete-file/document-changes(x: delete-file): document-changes
   unsafe/t-json(unsafe/json(x))
-pub fun text-document-edit/workspace-edit-document-changes(x: text-document-edit): workspace-edit-document-changes
+pub fun text-document-edit/document-changes(x: text-document-edit): document-changes
   unsafe/t-json(unsafe/json(x))
 
-// The alternative a `workspace-edit-document-changes` holds.
-pub type workspace-edit-document-changes-view
-  workspace-edit-document-changes/RenameFile(rename-file: rename-file)
-  workspace-edit-document-changes/CreateFile(create-file: create-file)
-  workspace-edit-document-changes/DeleteFile(delete-file: delete-file)
-  workspace-edit-document-changes/TextDocumentEdit(text-document-edit: text-document-edit)
+// The alternative a `document-changes` holds.
+pub type document-changes-view
+  document-changes/RenameFile(rename-file: rename-file)
+  document-changes/CreateFile(create-file: create-file)
+  document-changes/DeleteFile(delete-file: delete-file)
+  document-changes/TextDocumentEdit(text-document-edit: text-document-edit)
 
-pub fun workspace-edit-document-changes/view(v: workspace-edit-document-changes): workspace-edit-document-changes-view
+pub fun document-changes/view(v: document-changes): document-changes-view
   val j = unsafe/json(v)
-  if conforms(j, shape-rename-file) then workspace-edit-document-changes/RenameFile(unsafe/t-json(j))
-  elif conforms(j, shape-create-file) then workspace-edit-document-changes/CreateFile(unsafe/t-json(j))
-  elif conforms(j, shape-delete-file) then workspace-edit-document-changes/DeleteFile(unsafe/t-json(j))
-  else workspace-edit-document-changes/TextDocumentEdit(unsafe/t-json(j))
+  if conforms(j, shape-rename-file) then document-changes/RenameFile(unsafe/t-json(j))
+  elif conforms(j, shape-create-file) then document-changes/CreateFile(unsafe/t-json(j))
+  elif conforms(j, shape-delete-file) then document-changes/DeleteFile(unsafe/t-json(j))
+  else document-changes/TextDocumentEdit(unsafe/t-json(j))
 
-pub fun workspace-edit-document-changes/cases(v: workspace-edit-document-changes, rename-file: rename-file -> e a, create-file: create-file -> e a, delete-file: delete-file -> e a, text-document-edit: text-document-edit -> e a): e a
+pub fun document-changes/cases(v: document-changes, rename-file: rename-file -> e a, create-file: create-file -> e a, delete-file: delete-file -> e a, text-document-edit: text-document-edit -> e a): e a
   match v.view
-    workspace-edit-document-changes/RenameFile(x) -> rename-file(x)
-    workspace-edit-document-changes/CreateFile(x) -> create-file(x)
-    workspace-edit-document-changes/DeleteFile(x) -> delete-file(x)
-    workspace-edit-document-changes/TextDocumentEdit(x) -> text-document-edit(x)
+    document-changes/RenameFile(x) -> rename-file(x)
+    document-changes/CreateFile(x) -> create-file(x)
+    document-changes/DeleteFile(x) -> delete-file(x)
+    document-changes/TextDocumentEdit(x) -> text-document-edit(x)
 
-pub fun workspace-edit-document-changes/as-rename-file(v: workspace-edit-document-changes): maybe<rename-file>
-  match v.view { workspace-edit-document-changes/RenameFile(x) -> Just(x); _ -> Nothing }
-pub fun workspace-edit-document-changes/as-create-file(v: workspace-edit-document-changes): maybe<create-file>
-  match v.view { workspace-edit-document-changes/CreateFile(x) -> Just(x); _ -> Nothing }
-pub fun workspace-edit-document-changes/as-delete-file(v: workspace-edit-document-changes): maybe<delete-file>
-  match v.view { workspace-edit-document-changes/DeleteFile(x) -> Just(x); _ -> Nothing }
-pub fun workspace-edit-document-changes/as-text-document-edit(v: workspace-edit-document-changes): maybe<text-document-edit>
-  match v.view { workspace-edit-document-changes/TextDocumentEdit(x) -> Just(x); _ -> Nothing }
+pub fun document-changes/as-rename-file(v: document-changes): maybe<rename-file>
+  match v.view { document-changes/RenameFile(x) -> Just(x); _ -> Nothing }
+pub fun document-changes/as-create-file(v: document-changes): maybe<create-file>
+  match v.view { document-changes/CreateFile(x) -> Just(x); _ -> Nothing }
+pub fun document-changes/as-delete-file(v: document-changes): maybe<delete-file>
+  match v.view { document-changes/DeleteFile(x) -> Just(x); _ -> Nothing }
+pub fun document-changes/as-text-document-edit(v: document-changes): maybe<text-document-edit>
+  match v.view { document-changes/TextDocumentEdit(x) -> Just(x); _ -> Nothing }
 
 // A workspace edit represents changes to many resources managed in the workspace. The edit should either provide `changes` or `documentChanges`. If documentChanges are present they are preferred over `changes` if the client can handle versioned document edits.
-pub fun workspace-edit(changes: maybe<list<(string, list<text-edit>)>> = Nothing, document-changes: maybe<list<workspace-edit-document-changes>> = Nothing, change-annotations: maybe<list<(string, change-annotation)>> = Nothing): workspace-edit
+pub fun workspace-edit(changes: maybe<list<(string, list<text-edit>)>> = Nothing, document-changes: maybe<list<document-changes>> = Nothing, change-annotations: maybe<list<(string, change-annotation)>> = Nothing): workspace-edit
   unsafe/t-json(j-obj([changes.maybe/map(fn(y) ("changes", JSObj(y.list/map(fn((k0, x0)) (k0, JSList(x0.list/map(fn(x1) unsafe/json(x1)))))))), document-changes.maybe/map(fn(y) ("documentChanges", JSList(y.list/map(fn(x0) unsafe/json(x0))))), change-annotations.maybe/map(fn(y) ("changeAnnotations", JSObj(y.list/map(fn((k0, x0)) (k0, unsafe/json(x0))))))]))
 
 // Holds changes to existing resources.
 pub fun workspace-edit/changes(v: workspace-edit): maybe<list<(string, list<text-edit>)>>
   j-opt(unsafe/json(v), "changes", fn(x0) conforms(x0, SMap(SList(shape-text-edit))), fn(y) j-fields(y).list/map(fn((k0, x0)) (k0, j-list(x0).list/map(fn(x1) unsafe/t-json(x1)))))
 // Depending on the client capability `workspace.workspaceEdit.resourceOperations` document changes are either an array of `TextDocumentEdit`s to express changes to n different text documents where each text document edit addresses a specific version of a text document. Or it can contain above `TextDocumentEdit`s mixed with create, rename and delete file / folder operations.
-pub fun workspace-edit/document-changes(v: workspace-edit): maybe<list<workspace-edit-document-changes>>
-  j-opt(unsafe/json(v), "documentChanges", fn(x0) conforms(x0, SList(shape-workspace-edit-document-changes)), fn(y) j-list(y).list/map(fn(x0) unsafe/t-json(x0)))
+pub fun workspace-edit/document-changes(v: workspace-edit): maybe<list<document-changes>>
+  j-opt(unsafe/json(v), "documentChanges", fn(x0) conforms(x0, SList(shape-document-changes)), fn(y) j-list(y).list/map(fn(x0) unsafe/t-json(x0)))
 // A map of change annotations that can be referenced in `AnnotatedTextEdit`s or create, rename and delete file / folder operations.
 pub fun workspace-edit/change-annotations(v: workspace-edit): maybe<list<(string, change-annotation)>>
   j-opt(unsafe/json(v), "changeAnnotations", fn(x0) conforms(x0, SMap(shape-change-annotation)), fn(y) j-fields(y).list/map(fn((k0, x0)) (k0, unsafe/t-json(x0))))
@@ -132,40 +132,40 @@ pub fun text-edit/range(v: text-edit): range
 pub fun text-edit/new-text(v: text-edit): string
   j-string(j-req(unsafe/json(v), "newText"))
 
-pub fun annotated-text-edit/text-document-edit-edits(x: annotated-text-edit): text-document-edit-edits
+pub fun annotated-text-edit/edits(x: annotated-text-edit): edits
   unsafe/t-json(unsafe/json(x))
-pub fun text-edit/text-document-edit-edits(x: text-edit): text-document-edit-edits
+pub fun text-edit/edits(x: text-edit): edits
   unsafe/t-json(unsafe/json(x))
 
-// The alternative a `text-document-edit-edits` holds.
-pub type text-document-edit-edits-view
-  text-document-edit-edits/AnnotatedTextEdit(annotated-text-edit: annotated-text-edit)
-  text-document-edit-edits/TextEdit(text-edit: text-edit)
+// The alternative a `edits` holds.
+pub type edits-view
+  edits/AnnotatedTextEdit(annotated-text-edit: annotated-text-edit)
+  edits/TextEdit(text-edit: text-edit)
 
-pub fun text-document-edit-edits/view(v: text-document-edit-edits): text-document-edit-edits-view
+pub fun edits/view(v: edits): edits-view
   val j = unsafe/json(v)
-  if conforms(j, shape-annotated-text-edit) then text-document-edit-edits/AnnotatedTextEdit(unsafe/t-json(j))
-  else text-document-edit-edits/TextEdit(unsafe/t-json(j))
+  if conforms(j, shape-annotated-text-edit) then edits/AnnotatedTextEdit(unsafe/t-json(j))
+  else edits/TextEdit(unsafe/t-json(j))
 
-pub fun text-document-edit-edits/cases(v: text-document-edit-edits, annotated-text-edit: annotated-text-edit -> e a, text-edit: text-edit -> e a): e a
+pub fun edits/cases(v: edits, annotated-text-edit: annotated-text-edit -> e a, text-edit: text-edit -> e a): e a
   match v.view
-    text-document-edit-edits/AnnotatedTextEdit(x) -> annotated-text-edit(x)
-    text-document-edit-edits/TextEdit(x) -> text-edit(x)
+    edits/AnnotatedTextEdit(x) -> annotated-text-edit(x)
+    edits/TextEdit(x) -> text-edit(x)
 
-pub fun text-document-edit-edits/as-annotated-text-edit(v: text-document-edit-edits): maybe<annotated-text-edit>
-  match v.view { text-document-edit-edits/AnnotatedTextEdit(x) -> Just(x); _ -> Nothing }
-pub fun text-document-edit-edits/as-text-edit(v: text-document-edit-edits): maybe<text-edit>
-  match v.view { text-document-edit-edits/TextEdit(x) -> Just(x); _ -> Nothing }
+pub fun edits/as-annotated-text-edit(v: edits): maybe<annotated-text-edit>
+  match v.view { edits/AnnotatedTextEdit(x) -> Just(x); _ -> Nothing }
+pub fun edits/as-text-edit(v: edits): maybe<text-edit>
+  match v.view { edits/TextEdit(x) -> Just(x); _ -> Nothing }
 
 // Describes textual changes on a text document. A TextDocumentEdit describes all changes on a document version Si and after they are applied move the document to version Si+1. So the creator of a TextDocumentEdit doesn't need to sort the array of edits or do any kind of ordering. However the edits must be non overlapping.
-pub fun text-document-edit(text-document: optional-versioned-text-document-identifier, edits: list<text-document-edit-edits>): text-document-edit
+pub fun text-document-edit(text-document: optional-versioned-text-document-identifier, edits: list<edits>): text-document-edit
   unsafe/t-json(j-obj([Just(("textDocument", unsafe/json(text-document))), Just(("edits", JSList(edits.list/map(fn(x0) unsafe/json(x0)))))]))
 
 // The text document to change.
 pub fun text-document-edit/text-document(v: text-document-edit): optional-versioned-text-document-identifier
   unsafe/t-json(j-req(unsafe/json(v), "textDocument"))
 // The edits to be applied.
-pub fun text-document-edit/edits(v: text-document-edit): list<text-document-edit-edits>
+pub fun text-document-edit/edits(v: text-document-edit): list<edits>
   j-list(j-req(unsafe/json(v), "edits")).list/map(fn(x0) unsafe/t-json(x0))
 
 // Create file operation.

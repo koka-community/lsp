@@ -10,9 +10,9 @@ import lsp/protocol/hover
 pub fun main()
   serve-stdio([
     initialize.on fn(_)
-      initialize-result(server-capabilities(hover-provider = Just(True.bool/server-capabilities-hover-provider))),
+      initialize-result(server-capabilities(hover-provider = Just(True.hover-provider))),
     text-document-hover.on fn(p)
-      Just(hover(markup-content(markup-kind/markdown, "line " ++ p.position.line.show).markup-content/hover-contents))
+      Just(hover(markup-content(markup-kind/markdown, "line " ++ p.position.line.show).contents))
   ])
 ```
 
@@ -24,7 +24,7 @@ Every protocol type is a typed JSON value: `alias position = t-json<json-positio
 JSON is an implementation detail; no public type outside `unsafe/` functions mentions it.
 
 - **Structures** have a smart constructor and one accessor per field. Optional fields are `maybe` parameters that default to `Nothing`: `diagnostic(r, "msg", severity = Just(diagnostic-severity/warning))`, `d.severity`.
-- **Unions** have one injection per alternative (`markup-content/hover-contents(m)`), a `view` sum type for an ordinary `match`, and `cases` with one named callback per alternative, so a missing case is a compile error:
+- **Unions** have one injection per alternative (`m.contents` makes a `markup-content` the `contents` of a hover; the qualified name is `markup-content/contents`), a `view` sum type for an ordinary `match`, and `cases` with one named callback per alternative, so a missing case is a compile error:
 
   ```koka
   change.cases(range-text = fn(c) c.text, text = fn(c) c.text)
@@ -33,7 +33,7 @@ JSON is an implementation detail; no public type outside `unsafe/` functions men
     _ -> ""
   ```
 - **Enumerations** have one constant per value (`symbol-kind/namespace`) and a `view`.
-- View constructors are qualified by their type (`hover-contents/MarkupContent`, `diagnostic-severity/Warning`), so a `match` on a view writes just `MarkupContent(m)`.
+- View constructors are qualified by their type (`contents/MarkupContent`, `diagnostic-severity/Warning`), so a `match` on a view writes just `MarkupContent(m)`.
 - **Messages** are typed descriptors: `text-document-hover : request<hover-params, maybe<hover>>`. `lsp/server` checks a request's params against their shape before the handler runs, and answers ill-shaped params with an InvalidParams error.
 
 Field names that are Koka keywords get a prime: `value'`, `type'`.

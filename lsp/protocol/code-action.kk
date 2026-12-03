@@ -24,8 +24,8 @@ pub alias text-document-code-action-result = t-json<json-text-document-code-acti
 pub type json-code-action-params
 pub alias code-action-params = t-json<json-code-action-params>
 
-pub type json-code-action-disabled
-pub alias code-action-disabled = t-json<json-code-action-disabled>
+pub type json-disabled
+pub alias disabled = t-json<json-disabled>
 
 // A code action represents a change that can be performed in code, e.g. to fix a problem or to refactor code.
 pub type json-code-action
@@ -88,15 +88,15 @@ pub fun code-action-params/range(v: code-action-params): range
 pub fun code-action-params/context'(v: code-action-params): code-action-context
   unsafe/t-json(j-req(unsafe/json(v), "context"))
 
-pub fun code-action-disabled(reason: string): code-action-disabled
+pub fun disabled(reason: string): disabled
   unsafe/t-json(j-obj([Just(("reason", JSString(reason)))]))
 
 // Human readable description of why the code action is currently disabled.
-pub fun code-action-disabled/reason(v: code-action-disabled): string
+pub fun disabled/reason(v: disabled): string
   j-string(j-req(unsafe/json(v), "reason"))
 
 // A code action represents a change that can be performed in code, e.g. to fix a problem or to refactor code.
-pub fun code-action(title: string, kind: maybe<code-action-kind> = Nothing, diagnostics: maybe<list<diagnostic>> = Nothing, is-preferred: maybe<bool> = Nothing, disabled: maybe<code-action-disabled> = Nothing, edit: maybe<workspace-edit> = Nothing, command: maybe<command> = Nothing, data: maybe<lsp-any> = Nothing): code-action
+pub fun code-action(title: string, kind: maybe<code-action-kind> = Nothing, diagnostics: maybe<list<diagnostic>> = Nothing, is-preferred: maybe<bool> = Nothing, disabled: maybe<disabled> = Nothing, edit: maybe<workspace-edit> = Nothing, command: maybe<command> = Nothing, data: maybe<lsp-any> = Nothing): code-action
   unsafe/t-json(j-obj([Just(("title", JSString(title))), kind.maybe/map(fn(y) ("kind", unsafe/json(y))), diagnostics.maybe/map(fn(y) ("diagnostics", JSList(y.list/map(fn(x0) unsafe/json(x0))))), is-preferred.maybe/map(fn(y) ("isPreferred", JSBool(y))), disabled.maybe/map(fn(y) ("disabled", unsafe/json(y))), edit.maybe/map(fn(y) ("edit", unsafe/json(y))), command.maybe/map(fn(y) ("command", unsafe/json(y))), data.maybe/map(fn(y) ("data", unsafe/json(y)))]))
 
 // A short, human-readable, title for this code action.
@@ -112,8 +112,8 @@ pub fun code-action/diagnostics(v: code-action): maybe<list<diagnostic>>
 pub fun code-action/is-preferred(v: code-action): maybe<bool>
   j-opt(unsafe/json(v), "isPreferred", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
 // Marks that the code action cannot currently be applied.
-pub fun code-action/disabled(v: code-action): maybe<code-action-disabled>
-  j-opt(unsafe/json(v), "disabled", fn(x0) conforms(x0, shape-code-action-disabled), fn(y) unsafe/t-json(y))
+pub fun code-action/disabled(v: code-action): maybe<disabled>
+  j-opt(unsafe/json(v), "disabled", fn(x0) conforms(x0, shape-disabled), fn(y) unsafe/t-json(y))
 // The workspace edit this code action performs.
 pub fun code-action/edit(v: code-action): maybe<workspace-edit>
   j-opt(unsafe/json(v), "edit", fn(x0) conforms(x0, shape-workspace-edit), fn(y) unsafe/t-json(y))

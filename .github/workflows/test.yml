@@ -26,7 +26,7 @@ jobs:
       - name: Generated code is up to date
         run: |
           koka --verbose=0 -i. -e tools/generate.kk
-          git diff --exit-code lsp/protocol lsp/protocol.kk
+          git status --porcelain lsp/protocol lsp/protocol.kk | tee /dev/stderr | (! grep -q .)
 
       - name: Every protocol module compiles
         run: |

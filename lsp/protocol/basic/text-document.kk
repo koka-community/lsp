@@ -21,8 +21,8 @@ import lsp/protocol/internal/validate
 pub type json-location
 pub alias location = t-json<json-location>
 
-pub type json-text-document-filter-language
-pub alias text-document-filter-language = t-json<json-text-document-filter-language>
+pub type json-language
+pub alias language = t-json<json-language>
 
 pub type json-text-document-filter-scheme
 pub alias text-document-filter-scheme = t-json<json-text-document-filter-scheme>
@@ -38,11 +38,11 @@ pub alias text-document-filter = t-json<json-text-document-filter>
 pub type json-document-filter
 pub alias document-filter = t-json<json-document-filter>
 
-pub type json-text-document-content-change-event-range-text
-pub alias text-document-content-change-event-range-text = t-json<json-text-document-content-change-event-range-text>
+pub type json-range-text
+pub alias range-text = t-json<json-range-text>
 
-pub type json-text-document-content-change-event-text
-pub alias text-document-content-change-event-text = t-json<json-text-document-content-change-event-text>
+pub type json-text
+pub alias text = t-json<json-text>
 
 // An event describing a change to a text document. If only a text is provided it is considered to be the full content of the document.
 pub type json-text-document-content-change-event
@@ -81,17 +81,17 @@ pub fun location/uri(v: location): string
 pub fun location/range(v: location): range
   unsafe/t-json(j-req(unsafe/json(v), "range"))
 
-pub fun text-document-filter-language(language: string, scheme: maybe<string> = Nothing, pattern: maybe<string> = Nothing): text-document-filter-language
+pub fun language(language: string, scheme: maybe<string> = Nothing, pattern: maybe<string> = Nothing): language
   unsafe/t-json(j-obj([Just(("language", JSString(language))), scheme.maybe/map(fn(y) ("scheme", JSString(y))), pattern.maybe/map(fn(y) ("pattern", JSString(y)))]))
 
 // A language id, like `typescript`.
-pub fun text-document-filter-language/language(v: text-document-filter-language): string
+pub fun language/language(v: language): string
   j-string(j-req(unsafe/json(v), "language"))
 // A Uri Uri.scheme scheme, like `file` or `untitled`.
-pub fun text-document-filter-language/scheme(v: text-document-filter-language): maybe<string>
+pub fun language/scheme(v: language): maybe<string>
   j-opt(unsafe/json(v), "scheme", fn(x0) conforms(x0, SString), fn(y) j-string(y))
 // A glob pattern, like **​/*.ts,js. See TextDocumentFilter for examples.
-pub fun text-document-filter-language/pattern(v: text-document-filter-language): maybe<string>
+pub fun language/pattern(v: language): maybe<string>
   j-opt(unsafe/json(v), "pattern", fn(x0) conforms(x0, SString), fn(y) j-string(y))
 
 pub fun text-document-filter-scheme(scheme: string, language: maybe<string> = Nothing, pattern: maybe<string> = Nothing): text-document-filter-scheme
@@ -121,7 +121,7 @@ pub fun text-document-filter-pattern/pattern(v: text-document-filter-pattern): s
   j-string(j-req(unsafe/json(v), "pattern"))
 
 // A document filter denotes a document by different properties like the TextDocument.languageId language, the Uri.scheme scheme of its resource, or a glob-pattern that is applied to the TextDocument.fileName path.
-pub fun language/text-document-filter(x: text-document-filter-language): text-document-filter
+pub fun language/text-document-filter(x: language): text-document-filter
   unsafe/t-json(unsafe/json(x))
 pub fun scheme/text-document-filter(x: text-document-filter-scheme): text-document-filter
   unsafe/t-json(unsafe/json(x))
@@ -130,23 +130,23 @@ pub fun pattern/text-document-filter(x: text-document-filter-pattern): text-docu
 
 // The alternative a `text-document-filter` holds.
 pub type text-document-filter-view
-  text-document-filter/Language(language: text-document-filter-language)
+  text-document-filter/Language(language: language)
   text-document-filter/Scheme(scheme: text-document-filter-scheme)
   text-document-filter/Pattern(pattern: text-document-filter-pattern)
 
 pub fun text-document-filter/view(v: text-document-filter): text-document-filter-view
   val j = unsafe/json(v)
-  if conforms(j, shape-text-document-filter-language) then text-document-filter/Language(unsafe/t-json(j))
+  if conforms(j, shape-language) then text-document-filter/Language(unsafe/t-json(j))
   elif conforms(j, shape-text-document-filter-scheme) then text-document-filter/Scheme(unsafe/t-json(j))
   else text-document-filter/Pattern(unsafe/t-json(j))
 
-pub fun text-document-filter/cases(v: text-document-filter, language: text-document-filter-language -> e a, scheme: text-document-filter-scheme -> e a, pattern: text-document-filter-pattern -> e a): e a
+pub fun text-document-filter/cases(v: text-document-filter, language: language -> e a, scheme: text-document-filter-scheme -> e a, pattern: text-document-filter-pattern -> e a): e a
   match v.view
     text-document-filter/Language(x) -> language(x)
     text-document-filter/Scheme(x) -> scheme(x)
     text-document-filter/Pattern(x) -> pattern(x)
 
-pub fun text-document-filter/as-language(v: text-document-filter): maybe<text-document-filter-language>
+pub fun text-document-filter/as-language(v: text-document-filter): maybe<language>
   match v.view { text-document-filter/Language(x) -> Just(x); _ -> Nothing }
 pub fun text-document-filter/as-scheme(v: text-document-filter): maybe<text-document-filter-scheme>
   match v.view { text-document-filter/Scheme(x) -> Just(x); _ -> Nothing }
@@ -179,50 +179,50 @@ pub fun document-filter/as-notebook-cell-text-document-filter(v: document-filter
 pub fun document-filter/as-text-document-filter(v: document-filter): maybe<text-document-filter>
   match v.view { document-filter/TextDocumentFilter(x) -> Just(x); _ -> Nothing }
 
-pub fun text-document-content-change-event-range-text(range: range, text: string, range-length: maybe<int> = Nothing): text-document-content-change-event-range-text
+pub fun range-text(range: range, text: string, range-length: maybe<int> = Nothing): range-text
   unsafe/t-json(j-obj([Just(("range", unsafe/json(range))), range-length.maybe/map(fn(y) ("rangeLength", JSInt(y))), Just(("text", JSString(text)))]))
 
 // The range of the document that changed.
-pub fun text-document-content-change-event-range-text/range(v: text-document-content-change-event-range-text): range
+pub fun range-text/range(v: range-text): range
   unsafe/t-json(j-req(unsafe/json(v), "range"))
 // The optional length of the range that got replaced.
-pub fun text-document-content-change-event-range-text/range-length(v: text-document-content-change-event-range-text): maybe<int>
+pub fun range-text/range-length(v: range-text): maybe<int>
   j-opt(unsafe/json(v), "rangeLength", fn(x0) conforms(x0, SInt), fn(y) j-int(y))
 // The new text for the provided range.
-pub fun text-document-content-change-event-range-text/text(v: text-document-content-change-event-range-text): string
+pub fun range-text/text(v: range-text): string
   j-string(j-req(unsafe/json(v), "text"))
 
-pub fun text-document-content-change-event-text(text: string): text-document-content-change-event-text
+pub fun text(text: string): text
   unsafe/t-json(j-obj([Just(("text", JSString(text)))]))
 
 // The new text of the whole document.
-pub fun text-document-content-change-event-text/text(v: text-document-content-change-event-text): string
+pub fun text/text(v: text): string
   j-string(j-req(unsafe/json(v), "text"))
 
 // An event describing a change to a text document. If only a text is provided it is considered to be the full content of the document.
-pub fun range-text/text-document-content-change-event(x: text-document-content-change-event-range-text): text-document-content-change-event
+pub fun range-text/text-document-content-change-event(x: range-text): text-document-content-change-event
   unsafe/t-json(unsafe/json(x))
-pub fun text/text-document-content-change-event(x: text-document-content-change-event-text): text-document-content-change-event
+pub fun text/text-document-content-change-event(x: text): text-document-content-change-event
   unsafe/t-json(unsafe/json(x))
 
 // The alternative a `text-document-content-change-event` holds.
 pub type text-document-content-change-event-view
-  text-document-content-change-event/RangeText(range-text: text-document-content-change-event-range-text)
-  text-document-content-change-event/Text(text: text-document-content-change-event-text)
+  text-document-content-change-event/RangeText(range-text: range-text)
+  text-document-content-change-event/Text(text: text)
 
 pub fun text-document-content-change-event/view(v: text-document-content-change-event): text-document-content-change-event-view
   val j = unsafe/json(v)
-  if conforms(j, shape-text-document-content-change-event-range-text) then text-document-content-change-event/RangeText(unsafe/t-json(j))
+  if conforms(j, shape-range-text) then text-document-content-change-event/RangeText(unsafe/t-json(j))
   else text-document-content-change-event/Text(unsafe/t-json(j))
 
-pub fun text-document-content-change-event/cases(v: text-document-content-change-event, range-text: text-document-content-change-event-range-text -> e a, text: text-document-content-change-event-text -> e a): e a
+pub fun text-document-content-change-event/cases(v: text-document-content-change-event, range-text: range-text -> e a, text: text -> e a): e a
   match v.view
     text-document-content-change-event/RangeText(x) -> range-text(x)
     text-document-content-change-event/Text(x) -> text(x)
 
-pub fun text-document-content-change-event/as-range-text(v: text-document-content-change-event): maybe<text-document-content-change-event-range-text>
+pub fun text-document-content-change-event/as-range-text(v: text-document-content-change-event): maybe<range-text>
   match v.view { text-document-content-change-event/RangeText(x) -> Just(x); _ -> Nothing }
-pub fun text-document-content-change-event/as-text(v: text-document-content-change-event): maybe<text-document-content-change-event-text>
+pub fun text-document-content-change-event/as-text(v: text-document-content-change-event): maybe<text>
   match v.view { text-document-content-change-event/Text(x) -> Just(x); _ -> Nothing }
 
 // A range in a text document expressed as (zero-based) start and end positions.

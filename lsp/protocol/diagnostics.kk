@@ -37,15 +37,9 @@ pub alias workspace-diagnostic-report = t-json<json-workspace-diagnostic-report>
 pub type json-publish-diagnostics-params
 pub alias publish-diagnostics-params = t-json<json-publish-diagnostics-params>
 
-pub type json-related-full-document-diagnostic-report-related-documents
-pub alias related-full-document-diagnostic-report-related-documents = t-json<json-related-full-document-diagnostic-report-related-documents>
-
 // A full diagnostic report with a set of related documents.
 pub type json-related-full-document-diagnostic-report
 pub alias related-full-document-diagnostic-report = t-json<json-related-full-document-diagnostic-report>
-
-pub type json-related-unchanged-document-diagnostic-report-related-documents
-pub alias related-unchanged-document-diagnostic-report-related-documents = t-json<json-related-unchanged-document-diagnostic-report-related-documents>
 
 // An unchanged diagnostic report with a set of related documents.
 pub type json-related-unchanged-document-diagnostic-report
@@ -56,30 +50,30 @@ pub type json-previous-result-id
 pub alias previous-result-id = t-json<json-previous-result-id>
 
 // The result of a document diagnostic pull request. A report can either be a full report containing all diagnostics for the requested document or an unchanged report indicating that nothing has changed in terms of diagnostics in comparison to the last pull request.
-pub fun related-full-document-diagnostic-report/document-diagnostic-report(x: related-full-document-diagnostic-report): document-diagnostic-report
+pub fun full/document-diagnostic-report(x: related-full-document-diagnostic-report): document-diagnostic-report
   unsafe/t-json(unsafe/json(x))
-pub fun related-unchanged-document-diagnostic-report/document-diagnostic-report(x: related-unchanged-document-diagnostic-report): document-diagnostic-report
+pub fun unchanged/document-diagnostic-report(x: related-unchanged-document-diagnostic-report): document-diagnostic-report
   unsafe/t-json(unsafe/json(x))
 
 // The alternative a `document-diagnostic-report` holds.
 pub type document-diagnostic-report-view
-  document-diagnostic-report/RelatedFullDocumentDiagnosticReport(related-full-document-diagnostic-report: related-full-document-diagnostic-report)
-  document-diagnostic-report/RelatedUnchangedDocumentDiagnosticReport(related-unchanged-document-diagnostic-report: related-unchanged-document-diagnostic-report)
+  document-diagnostic-report/Full(full: related-full-document-diagnostic-report)
+  document-diagnostic-report/Unchanged(unchanged: related-unchanged-document-diagnostic-report)
 
 pub fun document-diagnostic-report/view(v: document-diagnostic-report): document-diagnostic-report-view
   val j = unsafe/json(v)
-  if conforms(j, shape-related-full-document-diagnostic-report) then document-diagnostic-report/RelatedFullDocumentDiagnosticReport(unsafe/t-json(j))
-  else document-diagnostic-report/RelatedUnchangedDocumentDiagnosticReport(unsafe/t-json(j))
+  if conforms(j, shape-related-full-document-diagnostic-report) then document-diagnostic-report/Full(unsafe/t-json(j))
+  else document-diagnostic-report/Unchanged(unsafe/t-json(j))
 
-pub fun document-diagnostic-report/cases(v: document-diagnostic-report, related-full-document-diagnostic-report: related-full-document-diagnostic-report -> e a, related-unchanged-document-diagnostic-report: related-unchanged-document-diagnostic-report -> e a): e a
+pub fun document-diagnostic-report/cases(v: document-diagnostic-report, full: related-full-document-diagnostic-report -> e a, unchanged: related-unchanged-document-diagnostic-report -> e a): e a
   match v.view
-    document-diagnostic-report/RelatedFullDocumentDiagnosticReport(x) -> related-full-document-diagnostic-report(x)
-    document-diagnostic-report/RelatedUnchangedDocumentDiagnosticReport(x) -> related-unchanged-document-diagnostic-report(x)
+    document-diagnostic-report/Full(x) -> full(x)
+    document-diagnostic-report/Unchanged(x) -> unchanged(x)
 
-pub fun document-diagnostic-report/as-related-full-document-diagnostic-report(v: document-diagnostic-report): maybe<related-full-document-diagnostic-report>
-  match v.view { document-diagnostic-report/RelatedFullDocumentDiagnosticReport(x) -> Just(x); _ -> Nothing }
-pub fun document-diagnostic-report/as-related-unchanged-document-diagnostic-report(v: document-diagnostic-report): maybe<related-unchanged-document-diagnostic-report>
-  match v.view { document-diagnostic-report/RelatedUnchangedDocumentDiagnosticReport(x) -> Just(x); _ -> Nothing }
+pub fun document-diagnostic-report/as-full(v: document-diagnostic-report): maybe<related-full-document-diagnostic-report>
+  match v.view { document-diagnostic-report/Full(x) -> Just(x); _ -> Nothing }
+pub fun document-diagnostic-report/as-unchanged(v: document-diagnostic-report): maybe<related-unchanged-document-diagnostic-report>
+  match v.view { document-diagnostic-report/Unchanged(x) -> Just(x); _ -> Nothing }
 
 // Parameters of the document diagnostic request.
 pub fun document-diagnostic-params(text-document: text-document-identifier, work-done-token: maybe<progress-token> = Nothing, partial-result-token: maybe<progress-token> = Nothing, identifier: maybe<string> = Nothing, previous-result-id: maybe<string> = Nothing): document-diagnostic-params
@@ -139,33 +133,8 @@ pub fun publish-diagnostics-params/version(v: publish-diagnostics-params): maybe
 pub fun publish-diagnostics-params/diagnostics(v: publish-diagnostics-params): list<diagnostic>
   j-list(j-req(unsafe/json(v), "diagnostics")).list/map(fn(x0) unsafe/t-json(x0))
 
-pub fun full-document-diagnostic-report/related-full-document-diagnostic-report-related-documents(x: full-document-diagnostic-report): related-full-document-diagnostic-report-related-documents
-  unsafe/t-json(unsafe/json(x))
-pub fun unchanged-document-diagnostic-report/related-full-document-diagnostic-report-related-documents(x: unchanged-document-diagnostic-report): related-full-document-diagnostic-report-related-documents
-  unsafe/t-json(unsafe/json(x))
-
-// The alternative a `related-full-document-diagnostic-report-related-documents` holds.
-pub type related-full-document-diagnostic-report-related-documents-view
-  related-full-document-diagnostic-report-related-documents/FullDocumentDiagnosticReport(full-document-diagnostic-report: full-document-diagnostic-report)
-  related-full-document-diagnostic-report-related-documents/UnchangedDocumentDiagnosticReport(unchanged-document-diagnostic-report: unchanged-document-diagnostic-report)
-
-pub fun related-full-document-diagnostic-report-related-documents/view(v: related-full-document-diagnostic-report-related-documents): related-full-document-diagnostic-report-related-documents-view
-  val j = unsafe/json(v)
-  if conforms(j, shape-full-document-diagnostic-report) then related-full-document-diagnostic-report-related-documents/FullDocumentDiagnosticReport(unsafe/t-json(j))
-  else related-full-document-diagnostic-report-related-documents/UnchangedDocumentDiagnosticReport(unsafe/t-json(j))
-
-pub fun related-full-document-diagnostic-report-related-documents/cases(v: related-full-document-diagnostic-report-related-documents, full-document-diagnostic-report: full-document-diagnostic-report -> e a, unchanged-document-diagnostic-report: unchanged-document-diagnostic-report -> e a): e a
-  match v.view
-    related-full-document-diagnostic-report-related-documents/FullDocumentDiagnosticReport(x) -> full-document-diagnostic-report(x)
-    related-full-document-diagnostic-report-related-documents/UnchangedDocumentDiagnosticReport(x) -> unchanged-document-diagnostic-report(x)
-
-pub fun related-full-document-diagnostic-report-related-documents/as-full-document-diagnostic-report(v: related-full-document-diagnostic-report-related-documents): maybe<full-document-diagnostic-report>
-  match v.view { related-full-document-diagnostic-report-related-documents/FullDocumentDiagnosticReport(x) -> Just(x); _ -> Nothing }
-pub fun related-full-document-diagnostic-report-related-documents/as-unchanged-document-diagnostic-report(v: related-full-document-diagnostic-report-related-documents): maybe<unchanged-document-diagnostic-report>
-  match v.view { related-full-document-diagnostic-report-related-documents/UnchangedDocumentDiagnosticReport(x) -> Just(x); _ -> Nothing }
-
 // A full diagnostic report with a set of related documents.
-pub fun related-full-document-diagnostic-report(items: list<diagnostic>, result-id: maybe<string> = Nothing, related-documents: maybe<list<(string, related-full-document-diagnostic-report-related-documents)>> = Nothing): related-full-document-diagnostic-report
+pub fun related-full-document-diagnostic-report(items: list<diagnostic>, result-id: maybe<string> = Nothing, related-documents: maybe<list<(string, related-documents)>> = Nothing): related-full-document-diagnostic-report
   unsafe/t-json(j-obj([Just(("kind", JSString("full"))), result-id.maybe/map(fn(y) ("resultId", JSString(y))), Just(("items", JSList(items.list/map(fn(x0) unsafe/json(x0))))), related-documents.maybe/map(fn(y) ("relatedDocuments", JSObj(y.list/map(fn((k0, x0)) (k0, unsafe/json(x0))))))]))
 
 // An optional result id. If provided it will be sent on the next diagnostic request for the same document.
@@ -175,44 +144,19 @@ pub fun related-full-document-diagnostic-report/result-id(v: related-full-docume
 pub fun related-full-document-diagnostic-report/items(v: related-full-document-diagnostic-report): list<diagnostic>
   j-list(j-req(unsafe/json(v), "items")).list/map(fn(x0) unsafe/t-json(x0))
 // Diagnostics of related documents. This information is useful in programming languages where code in a file A can generate diagnostics in a file B which A depends on. An example of such a language is C/C++ where marco definitions in a file a.cpp and result in errors in a header file b.hpp.
-pub fun related-full-document-diagnostic-report/related-documents(v: related-full-document-diagnostic-report): maybe<list<(string, related-full-document-diagnostic-report-related-documents)>>
-  j-opt(unsafe/json(v), "relatedDocuments", fn(x0) conforms(x0, SMap(shape-related-full-document-diagnostic-report-related-documents)), fn(y) j-fields(y).list/map(fn((k0, x0)) (k0, unsafe/t-json(x0))))
-
-pub fun full-document-diagnostic-report/related-unchanged-document-diagnostic-report-related-documents(x: full-document-diagnostic-report): related-unchanged-document-diagnostic-report-related-documents
-  unsafe/t-json(unsafe/json(x))
-pub fun unchanged-document-diagnostic-report/related-unchanged-document-diagnostic-report-related-documents(x: unchanged-document-diagnostic-report): related-unchanged-document-diagnostic-report-related-documents
-  unsafe/t-json(unsafe/json(x))
-
-// The alternative a `related-unchanged-document-diagnostic-report-related-documents` holds.
-pub type related-unchanged-document-diagnostic-report-related-documents-view
-  related-unchanged-document-diagnostic-report-related-documents/FullDocumentDiagnosticReport(full-document-diagnostic-report: full-document-diagnostic-report)
-  related-unchanged-document-diagnostic-report-related-documents/UnchangedDocumentDiagnosticReport(unchanged-document-diagnostic-report: unchanged-document-diagnostic-report)
-
-pub fun related-unchanged-document-diagnostic-report-related-documents/view(v: related-unchanged-document-diagnostic-report-related-documents): related-unchanged-document-diagnostic-report-related-documents-view
-  val j = unsafe/json(v)
-  if conforms(j, shape-full-document-diagnostic-report) then related-unchanged-document-diagnostic-report-related-documents/FullDocumentDiagnosticReport(unsafe/t-json(j))
-  else related-unchanged-document-diagnostic-report-related-documents/UnchangedDocumentDiagnosticReport(unsafe/t-json(j))
-
-pub fun related-unchanged-document-diagnostic-report-related-documents/cases(v: related-unchanged-document-diagnostic-report-related-documents, full-document-diagnostic-report: full-document-diagnostic-report -> e a, unchanged-document-diagnostic-report: unchanged-document-diagnostic-report -> e a): e a
-  match v.view
-    related-unchanged-document-diagnostic-report-related-documents/FullDocumentDiagnosticReport(x) -> full-document-diagnostic-report(x)
-    related-unchanged-document-diagnostic-report-related-documents/UnchangedDocumentDiagnosticReport(x) -> unchanged-document-diagnostic-report(x)
-
-pub fun related-unchanged-document-diagnostic-report-related-documents/as-full-document-diagnostic-report(v: related-unchanged-document-diagnostic-report-related-documents): maybe<full-document-diagnostic-report>
-  match v.view { related-unchanged-document-diagnostic-report-related-documents/FullDocumentDiagnosticReport(x) -> Just(x); _ -> Nothing }
-pub fun related-unchanged-document-diagnostic-report-related-documents/as-unchanged-document-diagnostic-report(v: related-unchanged-document-diagnostic-report-related-documents): maybe<unchanged-document-diagnostic-report>
-  match v.view { related-unchanged-document-diagnostic-report-related-documents/UnchangedDocumentDiagnosticReport(x) -> Just(x); _ -> Nothing }
+pub fun related-full-document-diagnostic-report/related-documents(v: related-full-document-diagnostic-report): maybe<list<(string, related-documents)>>
+  j-opt(unsafe/json(v), "relatedDocuments", fn(x0) conforms(x0, SMap(shape-related-documents)), fn(y) j-fields(y).list/map(fn((k0, x0)) (k0, unsafe/t-json(x0))))
 
 // An unchanged diagnostic report with a set of related documents.
-pub fun related-unchanged-document-diagnostic-report(result-id: string, related-documents: maybe<list<(string, related-unchanged-document-diagnostic-report-related-documents)>> = Nothing): related-unchanged-document-diagnostic-report
+pub fun related-unchanged-document-diagnostic-report(result-id: string, related-documents: maybe<list<(string, related-documents)>> = Nothing): related-unchanged-document-diagnostic-report
   unsafe/t-json(j-obj([Just(("kind", JSString("unchanged"))), Just(("resultId", JSString(result-id))), related-documents.maybe/map(fn(y) ("relatedDocuments", JSObj(y.list/map(fn((k0, x0)) (k0, unsafe/json(x0))))))]))
 
 // A result id which will be sent on the next diagnostic request for the same document.
 pub fun related-unchanged-document-diagnostic-report/result-id(v: related-unchanged-document-diagnostic-report): string
   j-string(j-req(unsafe/json(v), "resultId"))
 // Diagnostics of related documents. This information is useful in programming languages where code in a file A can generate diagnostics in a file B which A depends on. An example of such a language is C/C++ where marco definitions in a file a.cpp and result in errors in a header file b.hpp.
-pub fun related-unchanged-document-diagnostic-report/related-documents(v: related-unchanged-document-diagnostic-report): maybe<list<(string, related-unchanged-document-diagnostic-report-related-documents)>>
-  j-opt(unsafe/json(v), "relatedDocuments", fn(x0) conforms(x0, SMap(shape-related-unchanged-document-diagnostic-report-related-documents)), fn(y) j-fields(y).list/map(fn((k0, x0)) (k0, unsafe/t-json(x0))))
+pub fun related-unchanged-document-diagnostic-report/related-documents(v: related-unchanged-document-diagnostic-report): maybe<list<(string, related-documents)>>
+  j-opt(unsafe/json(v), "relatedDocuments", fn(x0) conforms(x0, SMap(shape-related-documents)), fn(y) j-fields(y).list/map(fn((k0, x0)) (k0, unsafe/t-json(x0))))
 
 // A previous result id in a workspace pull request.
 pub fun previous-result-id(uri: string, value': string): previous-result-id

@@ -21,15 +21,15 @@ import lsp/protocol/internal/validate
 pub type json-hover-params
 pub alias hover-params = t-json<json-hover-params>
 
-pub type json-marked-string-language-value
-pub alias marked-string-language-value = t-json<json-marked-string-language-value>
+pub type json-language-value
+pub alias language-value = t-json<json-language-value>
 
 // MarkedString can be used to render human readable text. It is either a markdown string or a code-block that provides a language and a code snippet. The language identifier is semantically equal to the optional language identifier in fenced code blocks in GitHub issues. See https://help.github.com/articles/creating-and-highlighting-code-blocks/#syntax-highlighting
 pub type json-marked-string
 pub alias marked-string = t-json<json-marked-string>
 
-pub type json-hover-contents
-pub alias hover-contents = t-json<json-hover-contents>
+pub type json-contents
+pub alias contents = t-json<json-contents>
 
 // The result of a hover request.
 pub type json-hover
@@ -53,78 +53,78 @@ pub fun hover-params/position(v: hover-params): position
 pub fun hover-params/work-done-token(v: hover-params): maybe<progress-token>
   j-opt(unsafe/json(v), "workDoneToken", fn(x0) conforms(x0, shape-progress-token), fn(y) unsafe/t-json(y))
 
-pub fun marked-string-language-value(language: string, value': string): marked-string-language-value
+pub fun language-value(language: string, value': string): language-value
   unsafe/t-json(j-obj([Just(("language", JSString(language))), Just(("value", JSString(value')))]))
 
-pub fun marked-string-language-value/language(v: marked-string-language-value): string
+pub fun language-value/language(v: language-value): string
   j-string(j-req(unsafe/json(v), "language"))
-pub fun marked-string-language-value/value'(v: marked-string-language-value): string
+pub fun language-value/value'(v: language-value): string
   j-string(j-req(unsafe/json(v), "value"))
 
 // MarkedString can be used to render human readable text. It is either a markdown string or a code-block that provides a language and a code snippet. The language identifier is semantically equal to the optional language identifier in fenced code blocks in GitHub issues. See https://help.github.com/articles/creating-and-highlighting-code-blocks/#syntax-highlighting
-pub fun language-value/marked-string(x: marked-string-language-value): marked-string
+pub fun language-value/marked-string(x: language-value): marked-string
   unsafe/t-json(unsafe/json(x))
 pub fun string/marked-string(x: string): marked-string
   unsafe/t-json(JSString(x))
 
 // The alternative a `marked-string` holds.
 pub type marked-string-view
-  marked-string/LanguageValue(language-value: marked-string-language-value)
+  marked-string/LanguageValue(language-value: language-value)
   marked-string/String(string: string)
 
 pub fun marked-string/view(v: marked-string): marked-string-view
   val j = unsafe/json(v)
-  if conforms(j, shape-marked-string-language-value) then marked-string/LanguageValue(unsafe/t-json(j))
+  if conforms(j, shape-language-value) then marked-string/LanguageValue(unsafe/t-json(j))
   else marked-string/String(j-string(j))
 
-pub fun marked-string/cases(v: marked-string, language-value: marked-string-language-value -> e a, string: string -> e a): e a
+pub fun marked-string/cases(v: marked-string, language-value: language-value -> e a, string: string -> e a): e a
   match v.view
     marked-string/LanguageValue(x) -> language-value(x)
     marked-string/String(x) -> string(x)
 
-pub fun marked-string/as-language-value(v: marked-string): maybe<marked-string-language-value>
+pub fun marked-string/as-language-value(v: marked-string): maybe<language-value>
   match v.view { marked-string/LanguageValue(x) -> Just(x); _ -> Nothing }
 pub fun marked-string/as-string(v: marked-string): maybe<string>
   match v.view { marked-string/String(x) -> Just(x); _ -> Nothing }
 
-pub fun markup-content/hover-contents(x: markup-content): hover-contents
+pub fun markup-content/contents(x: markup-content): contents
   unsafe/t-json(unsafe/json(x))
-pub fun marked-string/hover-contents(x: marked-string): hover-contents
+pub fun marked-string/contents(x: marked-string): contents
   unsafe/t-json(unsafe/json(x))
-pub fun marked-string-list/hover-contents(x: list<marked-string>): hover-contents
+pub fun marked-string-list/contents(x: list<marked-string>): contents
   unsafe/t-json(JSList(x.list/map(fn(x0) unsafe/json(x0))))
 
-// The alternative a `hover-contents` holds.
-pub type hover-contents-view
-  hover-contents/MarkupContent(markup-content: markup-content)
-  hover-contents/MarkedString(marked-string: marked-string)
-  hover-contents/MarkedStringList(marked-string-list: list<marked-string>)
+// The alternative a `contents` holds.
+pub type contents-view
+  contents/MarkupContent(markup-content: markup-content)
+  contents/MarkedString(marked-string: marked-string)
+  contents/MarkedStringList(marked-string-list: list<marked-string>)
 
-pub fun hover-contents/view(v: hover-contents): hover-contents-view
+pub fun contents/view(v: contents): contents-view
   val j = unsafe/json(v)
-  if conforms(j, shape-markup-content) then hover-contents/MarkupContent(unsafe/t-json(j))
-  elif conforms(j, shape-marked-string) then hover-contents/MarkedString(unsafe/t-json(j))
-  else hover-contents/MarkedStringList(j-list(j).list/map(fn(x0) unsafe/t-json(x0)))
+  if conforms(j, shape-markup-content) then contents/MarkupContent(unsafe/t-json(j))
+  elif conforms(j, shape-marked-string) then contents/MarkedString(unsafe/t-json(j))
+  else contents/MarkedStringList(j-list(j).list/map(fn(x0) unsafe/t-json(x0)))
 
-pub fun hover-contents/cases(v: hover-contents, markup-content: markup-content -> e a, marked-string: marked-string -> e a, marked-string-list: list<marked-string> -> e a): e a
+pub fun contents/cases(v: contents, markup-content: markup-content -> e a, marked-string: marked-string -> e a, marked-string-list: list<marked-string> -> e a): e a
   match v.view
-    hover-contents/MarkupContent(x) -> markup-content(x)
-    hover-contents/MarkedString(x) -> marked-string(x)
-    hover-contents/MarkedStringList(x) -> marked-string-list(x)
+    contents/MarkupContent(x) -> markup-content(x)
+    contents/MarkedString(x) -> marked-string(x)
+    contents/MarkedStringList(x) -> marked-string-list(x)
 
-pub fun hover-contents/as-markup-content(v: hover-contents): maybe<markup-content>
-  match v.view { hover-contents/MarkupContent(x) -> Just(x); _ -> Nothing }
-pub fun hover-contents/as-marked-string(v: hover-contents): maybe<marked-string>
-  match v.view { hover-contents/MarkedString(x) -> Just(x); _ -> Nothing }
-pub fun hover-contents/as-marked-string-list(v: hover-contents): maybe<list<marked-string>>
-  match v.view { hover-contents/MarkedStringList(x) -> Just(x); _ -> Nothing }
+pub fun contents/as-markup-content(v: contents): maybe<markup-content>
+  match v.view { contents/MarkupContent(x) -> Just(x); _ -> Nothing }
+pub fun contents/as-marked-string(v: contents): maybe<marked-string>
+  match v.view { contents/MarkedString(x) -> Just(x); _ -> Nothing }
+pub fun contents/as-marked-string-list(v: contents): maybe<list<marked-string>>
+  match v.view { contents/MarkedStringList(x) -> Just(x); _ -> Nothing }
 
 // The result of a hover request.
-pub fun hover(contents: hover-contents, range: maybe<range> = Nothing): hover
+pub fun hover(contents: contents, range: maybe<range> = Nothing): hover
   unsafe/t-json(j-obj([Just(("contents", unsafe/json(contents))), range.maybe/map(fn(y) ("range", unsafe/json(y)))]))
 
 // The hover's content
-pub fun hover/contents(v: hover): hover-contents
+pub fun hover/contents(v: hover): contents
   unsafe/t-json(j-req(unsafe/json(v), "contents"))
 // An optional range inside the text document that is used to visualize the hover, e.g. by changing the background color.
 pub fun hover/range(v: hover): maybe<range>

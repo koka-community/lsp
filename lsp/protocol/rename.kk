@@ -17,11 +17,11 @@ pub import lsp/protocol/basic
 import lsp/internal/codec
 import lsp/protocol/internal/validate
 
-pub type json-prepare-rename-result-range-placeholder
-pub alias prepare-rename-result-range-placeholder = t-json<json-prepare-rename-result-range-placeholder>
+pub type json-range-placeholder
+pub alias range-placeholder = t-json<json-range-placeholder>
 
-pub type json-prepare-rename-result-default-behavior
-pub alias prepare-rename-result-default-behavior = t-json<json-prepare-rename-result-default-behavior>
+pub type json-default-behavior
+pub alias default-behavior = t-json<json-default-behavior>
 
 pub type json-prepare-rename-result
 pub alias prepare-rename-result = t-json<json-prepare-rename-result>
@@ -37,40 +37,40 @@ pub alias rename-registration-options = t-json<json-rename-registration-options>
 pub type json-prepare-rename-params
 pub alias prepare-rename-params = t-json<json-prepare-rename-params>
 
-pub fun prepare-rename-result-range-placeholder(range: range, placeholder: string): prepare-rename-result-range-placeholder
+pub fun range-placeholder(range: range, placeholder: string): range-placeholder
   unsafe/t-json(j-obj([Just(("range", unsafe/json(range))), Just(("placeholder", JSString(placeholder)))]))
 
-pub fun prepare-rename-result-range-placeholder/range(v: prepare-rename-result-range-placeholder): range
+pub fun range-placeholder/range(v: range-placeholder): range
   unsafe/t-json(j-req(unsafe/json(v), "range"))
-pub fun prepare-rename-result-range-placeholder/placeholder(v: prepare-rename-result-range-placeholder): string
+pub fun range-placeholder/placeholder(v: range-placeholder): string
   j-string(j-req(unsafe/json(v), "placeholder"))
 
-pub fun prepare-rename-result-default-behavior(default-behavior: bool): prepare-rename-result-default-behavior
+pub fun default-behavior(default-behavior: bool): default-behavior
   unsafe/t-json(j-obj([Just(("defaultBehavior", JSBool(default-behavior)))]))
 
-pub fun prepare-rename-result-default-behavior/default-behavior(v: prepare-rename-result-default-behavior): bool
+pub fun default-behavior/default-behavior(v: default-behavior): bool
   j-bool(j-req(unsafe/json(v), "defaultBehavior"))
 
 pub fun range/prepare-rename-result(x: range): prepare-rename-result
   unsafe/t-json(unsafe/json(x))
-pub fun range-placeholder/prepare-rename-result(x: prepare-rename-result-range-placeholder): prepare-rename-result
+pub fun range-placeholder/prepare-rename-result(x: range-placeholder): prepare-rename-result
   unsafe/t-json(unsafe/json(x))
-pub fun default-behavior/prepare-rename-result(x: prepare-rename-result-default-behavior): prepare-rename-result
+pub fun default-behavior/prepare-rename-result(x: default-behavior): prepare-rename-result
   unsafe/t-json(unsafe/json(x))
 
 // The alternative a `prepare-rename-result` holds.
 pub type prepare-rename-result-view
   prepare-rename-result/Range(range: range)
-  prepare-rename-result/RangePlaceholder(range-placeholder: prepare-rename-result-range-placeholder)
-  prepare-rename-result/DefaultBehavior(default-behavior: prepare-rename-result-default-behavior)
+  prepare-rename-result/RangePlaceholder(range-placeholder: range-placeholder)
+  prepare-rename-result/DefaultBehavior(default-behavior: default-behavior)
 
 pub fun prepare-rename-result/view(v: prepare-rename-result): prepare-rename-result-view
   val j = unsafe/json(v)
   if conforms(j, shape-range) then prepare-rename-result/Range(unsafe/t-json(j))
-  elif conforms(j, shape-prepare-rename-result-range-placeholder) then prepare-rename-result/RangePlaceholder(unsafe/t-json(j))
+  elif conforms(j, shape-range-placeholder) then prepare-rename-result/RangePlaceholder(unsafe/t-json(j))
   else prepare-rename-result/DefaultBehavior(unsafe/t-json(j))
 
-pub fun prepare-rename-result/cases(v: prepare-rename-result, range: range -> e a, range-placeholder: prepare-rename-result-range-placeholder -> e a, default-behavior: prepare-rename-result-default-behavior -> e a): e a
+pub fun prepare-rename-result/cases(v: prepare-rename-result, range: range -> e a, range-placeholder: range-placeholder -> e a, default-behavior: default-behavior -> e a): e a
   match v.view
     prepare-rename-result/Range(x) -> range(x)
     prepare-rename-result/RangePlaceholder(x) -> range-placeholder(x)
@@ -78,9 +78,9 @@ pub fun prepare-rename-result/cases(v: prepare-rename-result, range: range -> e 
 
 pub fun prepare-rename-result/as-range(v: prepare-rename-result): maybe<range>
   match v.view { prepare-rename-result/Range(x) -> Just(x); _ -> Nothing }
-pub fun prepare-rename-result/as-range-placeholder(v: prepare-rename-result): maybe<prepare-rename-result-range-placeholder>
+pub fun prepare-rename-result/as-range-placeholder(v: prepare-rename-result): maybe<range-placeholder>
   match v.view { prepare-rename-result/RangePlaceholder(x) -> Just(x); _ -> Nothing }
-pub fun prepare-rename-result/as-default-behavior(v: prepare-rename-result): maybe<prepare-rename-result-default-behavior>
+pub fun prepare-rename-result/as-default-behavior(v: prepare-rename-result): maybe<default-behavior>
   match v.view { prepare-rename-result/DefaultBehavior(x) -> Just(x); _ -> Nothing }
 
 // The parameters of a RenameRequest.

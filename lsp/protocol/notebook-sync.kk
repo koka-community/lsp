@@ -41,11 +41,11 @@ pub alias notebook-document = t-json<json-notebook-document>
 pub type json-versioned-notebook-document-identifier
 pub alias versioned-notebook-document-identifier = t-json<json-versioned-notebook-document-identifier>
 
-pub type json-notebook-document-change-event-cells-structure
-pub alias notebook-document-change-event-cells-structure = t-json<json-notebook-document-change-event-cells-structure>
+pub type json-structure
+pub alias structure = t-json<json-structure>
 
-pub type json-notebook-document-change-event-cells-text-content
-pub alias notebook-document-change-event-cells-text-content = t-json<json-notebook-document-change-event-cells-text-content>
+pub type json-text-content
+pub alias text-content = t-json<json-text-content>
 
 pub type json-notebook-document-change-event-cells
 pub alias notebook-document-change-event-cells = t-json<json-notebook-document-change-event-cells>
@@ -145,39 +145,39 @@ pub fun versioned-notebook-document-identifier/version(v: versioned-notebook-doc
 pub fun versioned-notebook-document-identifier/uri(v: versioned-notebook-document-identifier): string
   j-string(j-req(unsafe/json(v), "uri"))
 
-pub fun notebook-document-change-event-cells-structure(array: notebook-cell-array-change, did-open: maybe<list<text-document-item>> = Nothing, did-close: maybe<list<text-document-identifier>> = Nothing): notebook-document-change-event-cells-structure
+pub fun structure(array: notebook-cell-array-change, did-open: maybe<list<text-document-item>> = Nothing, did-close: maybe<list<text-document-identifier>> = Nothing): structure
   unsafe/t-json(j-obj([Just(("array", unsafe/json(array))), did-open.maybe/map(fn(y) ("didOpen", JSList(y.list/map(fn(x0) unsafe/json(x0))))), did-close.maybe/map(fn(y) ("didClose", JSList(y.list/map(fn(x0) unsafe/json(x0)))))]))
 
 // The change to the cell array.
-pub fun notebook-document-change-event-cells-structure/array(v: notebook-document-change-event-cells-structure): notebook-cell-array-change
+pub fun structure/array(v: structure): notebook-cell-array-change
   unsafe/t-json(j-req(unsafe/json(v), "array"))
 // Additional opened cell text documents.
-pub fun notebook-document-change-event-cells-structure/did-open(v: notebook-document-change-event-cells-structure): maybe<list<text-document-item>>
+pub fun structure/did-open(v: structure): maybe<list<text-document-item>>
   j-opt(unsafe/json(v), "didOpen", fn(x0) conforms(x0, SList(shape-text-document-item)), fn(y) j-list(y).list/map(fn(x0) unsafe/t-json(x0)))
 // Additional closed cell text documents.
-pub fun notebook-document-change-event-cells-structure/did-close(v: notebook-document-change-event-cells-structure): maybe<list<text-document-identifier>>
+pub fun structure/did-close(v: structure): maybe<list<text-document-identifier>>
   j-opt(unsafe/json(v), "didClose", fn(x0) conforms(x0, SList(shape-text-document-identifier)), fn(y) j-list(y).list/map(fn(x0) unsafe/t-json(x0)))
 
-pub fun notebook-document-change-event-cells-text-content(document: versioned-text-document-identifier, changes: list<text-document-content-change-event>): notebook-document-change-event-cells-text-content
+pub fun text-content(document: versioned-text-document-identifier, changes: list<text-document-content-change-event>): text-content
   unsafe/t-json(j-obj([Just(("document", unsafe/json(document))), Just(("changes", JSList(changes.list/map(fn(x0) unsafe/json(x0)))))]))
 
-pub fun notebook-document-change-event-cells-text-content/document(v: notebook-document-change-event-cells-text-content): versioned-text-document-identifier
+pub fun text-content/document(v: text-content): versioned-text-document-identifier
   unsafe/t-json(j-req(unsafe/json(v), "document"))
-pub fun notebook-document-change-event-cells-text-content/changes(v: notebook-document-change-event-cells-text-content): list<text-document-content-change-event>
+pub fun text-content/changes(v: text-content): list<text-document-content-change-event>
   j-list(j-req(unsafe/json(v), "changes")).list/map(fn(x0) unsafe/t-json(x0))
 
-pub fun notebook-document-change-event-cells(structure: maybe<notebook-document-change-event-cells-structure> = Nothing, data: maybe<list<notebook-cell>> = Nothing, text-content: maybe<list<notebook-document-change-event-cells-text-content>> = Nothing): notebook-document-change-event-cells
+pub fun notebook-document-change-event-cells(structure: maybe<structure> = Nothing, data: maybe<list<notebook-cell>> = Nothing, text-content: maybe<list<text-content>> = Nothing): notebook-document-change-event-cells
   unsafe/t-json(j-obj([structure.maybe/map(fn(y) ("structure", unsafe/json(y))), data.maybe/map(fn(y) ("data", JSList(y.list/map(fn(x0) unsafe/json(x0))))), text-content.maybe/map(fn(y) ("textContent", JSList(y.list/map(fn(x0) unsafe/json(x0)))))]))
 
 // Changes to the cell structure to add or remove cells.
-pub fun notebook-document-change-event-cells/structure(v: notebook-document-change-event-cells): maybe<notebook-document-change-event-cells-structure>
-  j-opt(unsafe/json(v), "structure", fn(x0) conforms(x0, shape-notebook-document-change-event-cells-structure), fn(y) unsafe/t-json(y))
+pub fun notebook-document-change-event-cells/structure(v: notebook-document-change-event-cells): maybe<structure>
+  j-opt(unsafe/json(v), "structure", fn(x0) conforms(x0, shape-structure), fn(y) unsafe/t-json(y))
 // Changes to notebook cells properties like its kind, execution summary or metadata.
 pub fun notebook-document-change-event-cells/data(v: notebook-document-change-event-cells): maybe<list<notebook-cell>>
   j-opt(unsafe/json(v), "data", fn(x0) conforms(x0, SList(shape-notebook-cell)), fn(y) j-list(y).list/map(fn(x0) unsafe/t-json(x0)))
 // Changes to the text content of notebook cells.
-pub fun notebook-document-change-event-cells/text-content(v: notebook-document-change-event-cells): maybe<list<notebook-document-change-event-cells-text-content>>
-  j-opt(unsafe/json(v), "textContent", fn(x0) conforms(x0, SList(shape-notebook-document-change-event-cells-text-content)), fn(y) j-list(y).list/map(fn(x0) unsafe/t-json(x0)))
+pub fun notebook-document-change-event-cells/text-content(v: notebook-document-change-event-cells): maybe<list<text-content>>
+  j-opt(unsafe/json(v), "textContent", fn(x0) conforms(x0, SList(shape-text-content)), fn(y) j-list(y).list/map(fn(x0) unsafe/t-json(x0)))
 
 // A change event for a notebook document.
 pub fun notebook-document-change-event(metadata: maybe<list<(string, lsp-any)>> = Nothing, cells: maybe<notebook-document-change-event-cells> = Nothing): notebook-document-change-event

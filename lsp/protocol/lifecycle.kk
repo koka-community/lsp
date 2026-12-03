@@ -32,9 +32,6 @@ pub alias work-done-progress-create-params = t-json<json-work-done-progress-crea
 pub type json-work-done-progress-cancel-params
 pub alias work-done-progress-cancel-params = t-json<json-work-done-progress-cancel-params>
 
-pub type json-document-diagnostic-report-partial-result-related-documents
-pub alias document-diagnostic-report-partial-result-related-documents = t-json<json-document-diagnostic-report-partial-result-related-documents>
-
 // A partial result for a document diagnostic report.
 pub type json-document-diagnostic-report-partial-result
 pub alias document-diagnostic-report-partial-result = t-json<json-document-diagnostic-report-partial-result>
@@ -53,14 +50,11 @@ pub alias registration-params = t-json<json-registration-params>
 pub type json-unregistration-params
 pub alias unregistration-params = t-json<json-unregistration-params>
 
-pub type json-initialize-params-client-info
-pub alias initialize-params-client-info = t-json<json-initialize-params-client-info>
+pub type json-client-info
+pub alias client-info = t-json<json-client-info>
 
 pub type json-initialize-params
 pub alias initialize-params = t-json<json-initialize-params>
-
-pub type json-initialize-result-server-info
-pub alias initialize-result-server-info = t-json<json-initialize-result-server-info>
 
 // The result returned from an initialize request.
 pub type json-initialize-result
@@ -73,8 +67,8 @@ pub alias initialize-error = t-json<json-initialize-error>
 pub type json-initialized-params
 pub alias initialized-params = t-json<json-initialized-params>
 
-pub type json-did-change-configuration-registration-options-section
-pub alias did-change-configuration-registration-options-section = t-json<json-did-change-configuration-registration-options-section>
+pub type json-section
+pub alias section = t-json<json-section>
 
 pub type json-did-change-configuration-registration-options
 pub alias did-change-configuration-registration-options = t-json<json-did-change-configuration-registration-options>
@@ -126,9 +120,6 @@ pub alias set-trace-params = t-json<json-set-trace-params>
 pub type json-log-trace-params
 pub alias log-trace-params = t-json<json-log-trace-params>
 
-pub type json-cancel-params-id
-pub alias cancel-params-id = t-json<json-cancel-params-id>
-
 pub type json-cancel-params
 pub alias cancel-params = t-json<json-cancel-params>
 
@@ -175,8 +166,8 @@ pub alias base-symbol-information = t-json<json-base-symbol-information>
 pub type json-resource-operation
 pub alias resource-operation = t-json<json-resource-operation>
 
-pub type json-relative-pattern-base-uri
-pub alias relative-pattern-base-uri = t-json<json-relative-pattern-base-uri>
+pub type json-base-uri
+pub alias base-uri = t-json<json-base-uri>
 
 // A relative pattern is a helper to construct glob patterns that are matched relatively to a base URI. The common value for a `baseUri` is a workspace folder root, but it can be another absolute URI as well.
 pub type json-relative-pattern
@@ -235,36 +226,11 @@ pub fun work-done-progress-cancel-params(token: progress-token): work-done-progr
 pub fun work-done-progress-cancel-params/token(v: work-done-progress-cancel-params): progress-token
   unsafe/t-json(j-req(unsafe/json(v), "token"))
 
-pub fun full-document-diagnostic-report/document-diagnostic-report-partial-result-related-documents(x: full-document-diagnostic-report): document-diagnostic-report-partial-result-related-documents
-  unsafe/t-json(unsafe/json(x))
-pub fun unchanged-document-diagnostic-report/document-diagnostic-report-partial-result-related-documents(x: unchanged-document-diagnostic-report): document-diagnostic-report-partial-result-related-documents
-  unsafe/t-json(unsafe/json(x))
-
-// The alternative a `document-diagnostic-report-partial-result-related-documents` holds.
-pub type document-diagnostic-report-partial-result-related-documents-view
-  document-diagnostic-report-partial-result-related-documents/FullDocumentDiagnosticReport(full-document-diagnostic-report: full-document-diagnostic-report)
-  document-diagnostic-report-partial-result-related-documents/UnchangedDocumentDiagnosticReport(unchanged-document-diagnostic-report: unchanged-document-diagnostic-report)
-
-pub fun document-diagnostic-report-partial-result-related-documents/view(v: document-diagnostic-report-partial-result-related-documents): document-diagnostic-report-partial-result-related-documents-view
-  val j = unsafe/json(v)
-  if conforms(j, shape-full-document-diagnostic-report) then document-diagnostic-report-partial-result-related-documents/FullDocumentDiagnosticReport(unsafe/t-json(j))
-  else document-diagnostic-report-partial-result-related-documents/UnchangedDocumentDiagnosticReport(unsafe/t-json(j))
-
-pub fun document-diagnostic-report-partial-result-related-documents/cases(v: document-diagnostic-report-partial-result-related-documents, full-document-diagnostic-report: full-document-diagnostic-report -> e a, unchanged-document-diagnostic-report: unchanged-document-diagnostic-report -> e a): e a
-  match v.view
-    document-diagnostic-report-partial-result-related-documents/FullDocumentDiagnosticReport(x) -> full-document-diagnostic-report(x)
-    document-diagnostic-report-partial-result-related-documents/UnchangedDocumentDiagnosticReport(x) -> unchanged-document-diagnostic-report(x)
-
-pub fun document-diagnostic-report-partial-result-related-documents/as-full-document-diagnostic-report(v: document-diagnostic-report-partial-result-related-documents): maybe<full-document-diagnostic-report>
-  match v.view { document-diagnostic-report-partial-result-related-documents/FullDocumentDiagnosticReport(x) -> Just(x); _ -> Nothing }
-pub fun document-diagnostic-report-partial-result-related-documents/as-unchanged-document-diagnostic-report(v: document-diagnostic-report-partial-result-related-documents): maybe<unchanged-document-diagnostic-report>
-  match v.view { document-diagnostic-report-partial-result-related-documents/UnchangedDocumentDiagnosticReport(x) -> Just(x); _ -> Nothing }
-
 // A partial result for a document diagnostic report.
-pub fun document-diagnostic-report-partial-result(related-documents: list<(string, document-diagnostic-report-partial-result-related-documents)>): document-diagnostic-report-partial-result
+pub fun document-diagnostic-report-partial-result(related-documents: list<(string, related-documents)>): document-diagnostic-report-partial-result
   unsafe/t-json(j-obj([Just(("relatedDocuments", JSObj(related-documents.list/map(fn((k0, x0)) (k0, unsafe/json(x0))))))]))
 
-pub fun document-diagnostic-report-partial-result/related-documents(v: document-diagnostic-report-partial-result): list<(string, document-diagnostic-report-partial-result-related-documents)>
+pub fun document-diagnostic-report-partial-result/related-documents(v: document-diagnostic-report-partial-result): list<(string, related-documents)>
   j-fields(j-req(unsafe/json(v), "relatedDocuments")).list/map(fn((k0, x0)) (k0, unsafe/t-json(x0)))
 
 // Cancellation data returned from a diagnostic request.
@@ -293,17 +259,17 @@ pub fun unregistration-params(unregisterations: list<unregistration>): unregistr
 pub fun unregistration-params/unregisterations(v: unregistration-params): list<unregistration>
   j-list(j-req(unsafe/json(v), "unregisterations")).list/map(fn(x0) unsafe/t-json(x0))
 
-pub fun initialize-params-client-info(name: string, version: maybe<string> = Nothing): initialize-params-client-info
+pub fun client-info(name: string, version: maybe<string> = Nothing): client-info
   unsafe/t-json(j-obj([Just(("name", JSString(name))), version.maybe/map(fn(y) ("version", JSString(y)))]))
 
 // The name of the client as defined by the client.
-pub fun initialize-params-client-info/name(v: initialize-params-client-info): string
+pub fun client-info/name(v: client-info): string
   j-string(j-req(unsafe/json(v), "name"))
 // The client's version as defined by the client.
-pub fun initialize-params-client-info/version(v: initialize-params-client-info): maybe<string>
+pub fun client-info/version(v: client-info): maybe<string>
   j-opt(unsafe/json(v), "version", fn(x0) conforms(x0, SString), fn(y) j-string(y))
 
-pub fun initialize-params(process-id: maybe<int>, root-uri: maybe<string>, capabilities: client-capabilities, work-done-token: maybe<progress-token> = Nothing, client-info: maybe<initialize-params-client-info> = Nothing, locale: maybe<string> = Nothing, root-path: maybe<string> = Nothing, initialization-options: maybe<lsp-any> = Nothing, trace: maybe<trace-values> = Nothing, workspace-folders: maybe<list<workspace-folder>> = Nothing): initialize-params
+pub fun initialize-params(process-id: maybe<int>, root-uri: maybe<string>, capabilities: client-capabilities, work-done-token: maybe<progress-token> = Nothing, client-info: maybe<client-info> = Nothing, locale: maybe<string> = Nothing, root-path: maybe<string> = Nothing, initialization-options: maybe<lsp-any> = Nothing, trace: maybe<trace-values> = Nothing, workspace-folders: maybe<list<workspace-folder>> = Nothing): initialize-params
   unsafe/t-json(j-obj([work-done-token.maybe/map(fn(y) ("workDoneToken", unsafe/json(y))), Just(("processId", (match process-id { Just(x0) -> JSInt(x0); Nothing -> JSNull }))), client-info.maybe/map(fn(y) ("clientInfo", unsafe/json(y))), locale.maybe/map(fn(y) ("locale", JSString(y))), root-path.maybe/map(fn(y) ("rootPath", JSString(y))), Just(("rootUri", (match root-uri { Just(x0) -> JSString(x0); Nothing -> JSNull }))), Just(("capabilities", unsafe/json(capabilities))), initialization-options.maybe/map(fn(y) ("initializationOptions", unsafe/json(y))), trace.maybe/map(fn(y) ("trace", unsafe/json(y))), workspace-folders.maybe/map(fn(y) ("workspaceFolders", JSList(y.list/map(fn(x0) unsafe/json(x0)))))]))
 
 // An optional token that a server can use to report work done progress.
@@ -313,8 +279,8 @@ pub fun initialize-params/work-done-token(v: initialize-params): maybe<progress-
 pub fun initialize-params/process-id(v: initialize-params): maybe<int>
   (if j-is-null(j-req(unsafe/json(v), "processId")) then Nothing else Just(j-int(j-req(unsafe/json(v), "processId"))))
 // Information about the client
-pub fun initialize-params/client-info(v: initialize-params): maybe<initialize-params-client-info>
-  j-opt(unsafe/json(v), "clientInfo", fn(x0) conforms(x0, shape-initialize-params-client-info), fn(y) unsafe/t-json(y))
+pub fun initialize-params/client-info(v: initialize-params): maybe<client-info>
+  j-opt(unsafe/json(v), "clientInfo", fn(x0) conforms(x0, shape-client-info), fn(y) unsafe/t-json(y))
 // The locale the client is currently showing the user interface in. This must not necessarily be the locale of the operating system.
 pub fun initialize-params/locale(v: initialize-params): maybe<string>
   j-opt(unsafe/json(v), "locale", fn(x0) conforms(x0, SString), fn(y) j-string(y))
@@ -337,26 +303,16 @@ pub fun initialize-params/trace(v: initialize-params): maybe<trace-values>
 pub fun initialize-params/workspace-folders(v: initialize-params): maybe<list<workspace-folder>>
   j-opt(unsafe/json(v), "workspaceFolders", fn(x0) conforms(x0, SList(shape-workspace-folder)), fn(y) j-list(y).list/map(fn(x0) unsafe/t-json(x0)))
 
-pub fun initialize-result-server-info(name: string, version: maybe<string> = Nothing): initialize-result-server-info
-  unsafe/t-json(j-obj([Just(("name", JSString(name))), version.maybe/map(fn(y) ("version", JSString(y)))]))
-
-// The name of the server as defined by the server.
-pub fun initialize-result-server-info/name(v: initialize-result-server-info): string
-  j-string(j-req(unsafe/json(v), "name"))
-// The server's version as defined by the server.
-pub fun initialize-result-server-info/version(v: initialize-result-server-info): maybe<string>
-  j-opt(unsafe/json(v), "version", fn(x0) conforms(x0, SString), fn(y) j-string(y))
-
 // The result returned from an initialize request.
-pub fun initialize-result(capabilities: server-capabilities, server-info: maybe<initialize-result-server-info> = Nothing): initialize-result
+pub fun initialize-result(capabilities: server-capabilities, server-info: maybe<client-info> = Nothing): initialize-result
   unsafe/t-json(j-obj([Just(("capabilities", unsafe/json(capabilities))), server-info.maybe/map(fn(y) ("serverInfo", unsafe/json(y)))]))
 
 // The capabilities the language server provides.
 pub fun initialize-result/capabilities(v: initialize-result): server-capabilities
   unsafe/t-json(j-req(unsafe/json(v), "capabilities"))
 // Information about the server.
-pub fun initialize-result/server-info(v: initialize-result): maybe<initialize-result-server-info>
-  j-opt(unsafe/json(v), "serverInfo", fn(x0) conforms(x0, shape-initialize-result-server-info), fn(y) unsafe/t-json(y))
+pub fun initialize-result/server-info(v: initialize-result): maybe<client-info>
+  j-opt(unsafe/json(v), "serverInfo", fn(x0) conforms(x0, shape-client-info), fn(y) unsafe/t-json(y))
 
 // The data type of the ResponseError if the initialize request fails.
 pub fun initialize-error(retry: bool): initialize-error
@@ -370,36 +326,36 @@ pub fun initialized-params(): initialized-params
   unsafe/t-json(j-obj([]))
 
 
-pub fun string/did-change-configuration-registration-options-section(x: string): did-change-configuration-registration-options-section
+pub fun string/section(x: string): section
   unsafe/t-json(JSString(x))
-pub fun string-list/did-change-configuration-registration-options-section(x: list<string>): did-change-configuration-registration-options-section
+pub fun string-list/section(x: list<string>): section
   unsafe/t-json(JSList(x.list/map(fn(x0) JSString(x0))))
 
-// The alternative a `did-change-configuration-registration-options-section` holds.
-pub type did-change-configuration-registration-options-section-view
-  did-change-configuration-registration-options-section/String(string: string)
-  did-change-configuration-registration-options-section/StringList(string-list: list<string>)
+// The alternative a `section` holds.
+pub type section-view
+  section/String(string: string)
+  section/StringList(string-list: list<string>)
 
-pub fun did-change-configuration-registration-options-section/view(v: did-change-configuration-registration-options-section): did-change-configuration-registration-options-section-view
+pub fun section/view(v: section): section-view
   val j = unsafe/json(v)
-  if conforms(j, SString) then did-change-configuration-registration-options-section/String(j-string(j))
-  else did-change-configuration-registration-options-section/StringList(j-list(j).list/map(fn(x0) j-string(x0)))
+  if conforms(j, SString) then section/String(j-string(j))
+  else section/StringList(j-list(j).list/map(fn(x0) j-string(x0)))
 
-pub fun did-change-configuration-registration-options-section/cases(v: did-change-configuration-registration-options-section, string: string -> e a, string-list: list<string> -> e a): e a
+pub fun section/cases(v: section, string: string -> e a, string-list: list<string> -> e a): e a
   match v.view
-    did-change-configuration-registration-options-section/String(x) -> string(x)
-    did-change-configuration-registration-options-section/StringList(x) -> string-list(x)
+    section/String(x) -> string(x)
+    section/StringList(x) -> string-list(x)
 
-pub fun did-change-configuration-registration-options-section/as-string(v: did-change-configuration-registration-options-section): maybe<string>
-  match v.view { did-change-configuration-registration-options-section/String(x) -> Just(x); _ -> Nothing }
-pub fun did-change-configuration-registration-options-section/as-string-list(v: did-change-configuration-registration-options-section): maybe<list<string>>
-  match v.view { did-change-configuration-registration-options-section/StringList(x) -> Just(x); _ -> Nothing }
+pub fun section/as-string(v: section): maybe<string>
+  match v.view { section/String(x) -> Just(x); _ -> Nothing }
+pub fun section/as-string-list(v: section): maybe<list<string>>
+  match v.view { section/StringList(x) -> Just(x); _ -> Nothing }
 
-pub fun did-change-configuration-registration-options(section: maybe<did-change-configuration-registration-options-section> = Nothing): did-change-configuration-registration-options
+pub fun did-change-configuration-registration-options(section: maybe<section> = Nothing): did-change-configuration-registration-options
   unsafe/t-json(j-obj([section.maybe/map(fn(y) ("section", unsafe/json(y)))]))
 
-pub fun did-change-configuration-registration-options/section(v: did-change-configuration-registration-options): maybe<did-change-configuration-registration-options-section>
-  j-opt(unsafe/json(v), "section", fn(x0) conforms(x0, shape-did-change-configuration-registration-options-section), fn(y) unsafe/t-json(y))
+pub fun did-change-configuration-registration-options/section(v: did-change-configuration-registration-options): maybe<section>
+  j-opt(unsafe/json(v), "section", fn(x0) conforms(x0, shape-section), fn(y) unsafe/t-json(y))
 
 // Describe options to be used when registered for text document change events.
 pub fun text-document-change-registration-options(document-selector: maybe<document-selector>, sync-kind: text-document-sync-kind): text-document-change-registration-options
@@ -535,36 +491,11 @@ pub fun log-trace-params/message(v: log-trace-params): string
 pub fun log-trace-params/verbose(v: log-trace-params): maybe<string>
   j-opt(unsafe/json(v), "verbose", fn(x0) conforms(x0, SString), fn(y) j-string(y))
 
-pub fun int/cancel-params-id(x: int): cancel-params-id
-  unsafe/t-json(JSInt(x))
-pub fun string/cancel-params-id(x: string): cancel-params-id
-  unsafe/t-json(JSString(x))
-
-// The alternative a `cancel-params-id` holds.
-pub type cancel-params-id-view
-  cancel-params-id/Int(int: int)
-  cancel-params-id/String(string: string)
-
-pub fun cancel-params-id/view(v: cancel-params-id): cancel-params-id-view
-  val j = unsafe/json(v)
-  if conforms(j, SInt) then cancel-params-id/Int(j-int(j))
-  else cancel-params-id/String(j-string(j))
-
-pub fun cancel-params-id/cases(v: cancel-params-id, int: int -> e a, string: string -> e a): e a
-  match v.view
-    cancel-params-id/Int(x) -> int(x)
-    cancel-params-id/String(x) -> string(x)
-
-pub fun cancel-params-id/as-int(v: cancel-params-id): maybe<int>
-  match v.view { cancel-params-id/Int(x) -> Just(x); _ -> Nothing }
-pub fun cancel-params-id/as-string(v: cancel-params-id): maybe<string>
-  match v.view { cancel-params-id/String(x) -> Just(x); _ -> Nothing }
-
-pub fun cancel-params(id: cancel-params-id): cancel-params
+pub fun cancel-params(id: code): cancel-params
   unsafe/t-json(j-obj([Just(("id", unsafe/json(id)))]))
 
 // The request id to cancel.
-pub fun cancel-params/id(v: cancel-params): cancel-params-id
+pub fun cancel-params/id(v: cancel-params): code
   unsafe/t-json(j-req(unsafe/json(v), "id"))
 
 pub fun progress-params(token: progress-token, value': lsp-any): progress-params
@@ -700,37 +631,37 @@ pub fun resource-operation/kind(v: resource-operation): string
 pub fun resource-operation/annotation-id(v: resource-operation): maybe<change-annotation-identifier>
   j-opt(unsafe/json(v), "annotationId", fn(x0) conforms(x0, SString), fn(y) j-string(y))
 
-pub fun workspace-folder/relative-pattern-base-uri(x: workspace-folder): relative-pattern-base-uri
+pub fun workspace-folder/base-uri(x: workspace-folder): base-uri
   unsafe/t-json(unsafe/json(x))
-pub fun string/relative-pattern-base-uri(x: string): relative-pattern-base-uri
+pub fun string/base-uri(x: string): base-uri
   unsafe/t-json(JSString(x))
 
-// The alternative a `relative-pattern-base-uri` holds.
-pub type relative-pattern-base-uri-view
-  relative-pattern-base-uri/WorkspaceFolder(workspace-folder: workspace-folder)
-  relative-pattern-base-uri/String(string: string)
+// The alternative a `base-uri` holds.
+pub type base-uri-view
+  base-uri/WorkspaceFolder(workspace-folder: workspace-folder)
+  base-uri/String(string: string)
 
-pub fun relative-pattern-base-uri/view(v: relative-pattern-base-uri): relative-pattern-base-uri-view
+pub fun base-uri/view(v: base-uri): base-uri-view
   val j = unsafe/json(v)
-  if conforms(j, shape-workspace-folder) then relative-pattern-base-uri/WorkspaceFolder(unsafe/t-json(j))
-  else relative-pattern-base-uri/String(j-string(j))
+  if conforms(j, shape-workspace-folder) then base-uri/WorkspaceFolder(unsafe/t-json(j))
+  else base-uri/String(j-string(j))
 
-pub fun relative-pattern-base-uri/cases(v: relative-pattern-base-uri, workspace-folder: workspace-folder -> e a, string: string -> e a): e a
+pub fun base-uri/cases(v: base-uri, workspace-folder: workspace-folder -> e a, string: string -> e a): e a
   match v.view
-    relative-pattern-base-uri/WorkspaceFolder(x) -> workspace-folder(x)
-    relative-pattern-base-uri/String(x) -> string(x)
+    base-uri/WorkspaceFolder(x) -> workspace-folder(x)
+    base-uri/String(x) -> string(x)
 
-pub fun relative-pattern-base-uri/as-workspace-folder(v: relative-pattern-base-uri): maybe<workspace-folder>
-  match v.view { relative-pattern-base-uri/WorkspaceFolder(x) -> Just(x); _ -> Nothing }
-pub fun relative-pattern-base-uri/as-string(v: relative-pattern-base-uri): maybe<string>
-  match v.view { relative-pattern-base-uri/String(x) -> Just(x); _ -> Nothing }
+pub fun base-uri/as-workspace-folder(v: base-uri): maybe<workspace-folder>
+  match v.view { base-uri/WorkspaceFolder(x) -> Just(x); _ -> Nothing }
+pub fun base-uri/as-string(v: base-uri): maybe<string>
+  match v.view { base-uri/String(x) -> Just(x); _ -> Nothing }
 
 // A relative pattern is a helper to construct glob patterns that are matched relatively to a base URI. The common value for a `baseUri` is a workspace folder root, but it can be another absolute URI as well.
-pub fun relative-pattern(base-uri: relative-pattern-base-uri, pattern: pattern): relative-pattern
+pub fun relative-pattern(base-uri: base-uri, pattern: pattern): relative-pattern
   unsafe/t-json(j-obj([Just(("baseUri", unsafe/json(base-uri))), Just(("pattern", JSString(pattern)))]))
 
 // A workspace folder or a base URI to which this pattern will be matched against relatively.
-pub fun relative-pattern/base-uri(v: relative-pattern): relative-pattern-base-uri
+pub fun relative-pattern/base-uri(v: relative-pattern): base-uri
   unsafe/t-json(j-req(unsafe/json(v), "baseUri"))
 // The actual glob pattern;
 pub fun relative-pattern/pattern(v: relative-pattern): pattern

@@ -33,18 +33,12 @@ pub alias signature-help-registration-options = t-json<json-signature-help-regis
 pub type json-signature-help-context
 pub alias signature-help-context = t-json<json-signature-help-context>
 
-pub type json-signature-information-documentation
-pub alias signature-information-documentation = t-json<json-signature-information-documentation>
-
 // Represents the signature of something callable. A signature can have a label, like a function-name, a doc-comment, and a set of parameters.
 pub type json-signature-information
 pub alias signature-information = t-json<json-signature-information>
 
 pub type json-parameter-information-label
 pub alias parameter-information-label = t-json<json-parameter-information-label>
-
-pub type json-parameter-information-documentation
-pub alias parameter-information-documentation = t-json<json-parameter-information-documentation>
 
 // Represents a parameter of a callable-signature. A parameter can have a label and a doc-comment.
 pub type json-parameter-information
@@ -118,41 +112,16 @@ pub fun signature-help-context/is-retrigger(v: signature-help-context): bool
 pub fun signature-help-context/active-signature-help(v: signature-help-context): maybe<signature-help>
   j-opt(unsafe/json(v), "activeSignatureHelp", fn(x0) conforms(x0, shape-signature-help), fn(y) unsafe/t-json(y))
 
-pub fun markup-content/signature-information-documentation(x: markup-content): signature-information-documentation
-  unsafe/t-json(unsafe/json(x))
-pub fun string/signature-information-documentation(x: string): signature-information-documentation
-  unsafe/t-json(JSString(x))
-
-// The alternative a `signature-information-documentation` holds.
-pub type signature-information-documentation-view
-  signature-information-documentation/MarkupContent(markup-content: markup-content)
-  signature-information-documentation/String(string: string)
-
-pub fun signature-information-documentation/view(v: signature-information-documentation): signature-information-documentation-view
-  val j = unsafe/json(v)
-  if conforms(j, shape-markup-content) then signature-information-documentation/MarkupContent(unsafe/t-json(j))
-  else signature-information-documentation/String(j-string(j))
-
-pub fun signature-information-documentation/cases(v: signature-information-documentation, markup-content: markup-content -> e a, string: string -> e a): e a
-  match v.view
-    signature-information-documentation/MarkupContent(x) -> markup-content(x)
-    signature-information-documentation/String(x) -> string(x)
-
-pub fun signature-information-documentation/as-markup-content(v: signature-information-documentation): maybe<markup-content>
-  match v.view { signature-information-documentation/MarkupContent(x) -> Just(x); _ -> Nothing }
-pub fun signature-information-documentation/as-string(v: signature-information-documentation): maybe<string>
-  match v.view { signature-information-documentation/String(x) -> Just(x); _ -> Nothing }
-
 // Represents the signature of something callable. A signature can have a label, like a function-name, a doc-comment, and a set of parameters.
-pub fun signature-information(label: string, documentation: maybe<signature-information-documentation> = Nothing, parameters: maybe<list<parameter-information>> = Nothing, active-parameter: maybe<int> = Nothing): signature-information
+pub fun signature-information(label: string, documentation: maybe<tooltip> = Nothing, parameters: maybe<list<parameter-information>> = Nothing, active-parameter: maybe<int> = Nothing): signature-information
   unsafe/t-json(j-obj([Just(("label", JSString(label))), documentation.maybe/map(fn(y) ("documentation", unsafe/json(y))), parameters.maybe/map(fn(y) ("parameters", JSList(y.list/map(fn(x0) unsafe/json(x0))))), active-parameter.maybe/map(fn(y) ("activeParameter", JSInt(y)))]))
 
 // The label of this signature. Will be shown in the UI.
 pub fun signature-information/label(v: signature-information): string
   j-string(j-req(unsafe/json(v), "label"))
 // The human-readable doc-comment of this signature. Will be shown in the UI but can be omitted.
-pub fun signature-information/documentation(v: signature-information): maybe<signature-information-documentation>
-  j-opt(unsafe/json(v), "documentation", fn(x0) conforms(x0, shape-signature-information-documentation), fn(y) unsafe/t-json(y))
+pub fun signature-information/documentation(v: signature-information): maybe<tooltip>
+  j-opt(unsafe/json(v), "documentation", fn(x0) conforms(x0, shape-tooltip), fn(y) unsafe/t-json(y))
 // The parameters of this signature.
 pub fun signature-information/parameters(v: signature-information): maybe<list<parameter-information>>
   j-opt(unsafe/json(v), "parameters", fn(x0) conforms(x0, SList(shape-parameter-information)), fn(y) j-list(y).list/map(fn(x0) unsafe/t-json(x0)))
@@ -185,41 +154,16 @@ pub fun parameter-information-label/as-string(v: parameter-information-label): m
 pub fun parameter-information-label/as-tuple(v: parameter-information-label): maybe<(int, int)>
   match v.view { parameter-information-label/Tuple(x) -> Just(x); _ -> Nothing }
 
-pub fun markup-content/parameter-information-documentation(x: markup-content): parameter-information-documentation
-  unsafe/t-json(unsafe/json(x))
-pub fun string/parameter-information-documentation(x: string): parameter-information-documentation
-  unsafe/t-json(JSString(x))
-
-// The alternative a `parameter-information-documentation` holds.
-pub type parameter-information-documentation-view
-  parameter-information-documentation/MarkupContent(markup-content: markup-content)
-  parameter-information-documentation/String(string: string)
-
-pub fun parameter-information-documentation/view(v: parameter-information-documentation): parameter-information-documentation-view
-  val j = unsafe/json(v)
-  if conforms(j, shape-markup-content) then parameter-information-documentation/MarkupContent(unsafe/t-json(j))
-  else parameter-information-documentation/String(j-string(j))
-
-pub fun parameter-information-documentation/cases(v: parameter-information-documentation, markup-content: markup-content -> e a, string: string -> e a): e a
-  match v.view
-    parameter-information-documentation/MarkupContent(x) -> markup-content(x)
-    parameter-information-documentation/String(x) -> string(x)
-
-pub fun parameter-information-documentation/as-markup-content(v: parameter-information-documentation): maybe<markup-content>
-  match v.view { parameter-information-documentation/MarkupContent(x) -> Just(x); _ -> Nothing }
-pub fun parameter-information-documentation/as-string(v: parameter-information-documentation): maybe<string>
-  match v.view { parameter-information-documentation/String(x) -> Just(x); _ -> Nothing }
-
 // Represents a parameter of a callable-signature. A parameter can have a label and a doc-comment.
-pub fun parameter-information(label: parameter-information-label, documentation: maybe<parameter-information-documentation> = Nothing): parameter-information
+pub fun parameter-information(label: parameter-information-label, documentation: maybe<tooltip> = Nothing): parameter-information
   unsafe/t-json(j-obj([Just(("label", unsafe/json(label))), documentation.maybe/map(fn(y) ("documentation", unsafe/json(y)))]))
 
 // The label of this parameter information.
 pub fun parameter-information/label(v: parameter-information): parameter-information-label
   unsafe/t-json(j-req(unsafe/json(v), "label"))
 // The human-readable doc-comment of this parameter. Will be shown in the UI but can be omitted.
-pub fun parameter-information/documentation(v: parameter-information): maybe<parameter-information-documentation>
-  j-opt(unsafe/json(v), "documentation", fn(x0) conforms(x0, shape-parameter-information-documentation), fn(y) unsafe/t-json(y))
+pub fun parameter-information/documentation(v: parameter-information): maybe<tooltip>
+  j-opt(unsafe/json(v), "documentation", fn(x0) conforms(x0, shape-tooltip), fn(y) unsafe/t-json(y))
 
 // How a signature help was triggered.
 // Signature help was invoked manually by the user or by a command.

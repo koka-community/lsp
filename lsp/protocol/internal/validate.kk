@@ -17,990 +17,923 @@ import lsp/internal/json
 pub fun conforms(j: json, s: shape): bool
   schema/conforms(j, s, table)
 
-val table : vector<shape> = vector([
-  SOr([SRef(18), SList(SRef(18))]),  // definition
-  SOr([SRef(0), SList(SRef(204))]),  // text-document-implementation-result
-  SOr([SRef(0), SList(SRef(204))]),  // text-document-type-definition-result
-  SOr([SRef(18), SList(SRef(18))]),  // declaration
-  SOr([SRef(3), SList(SRef(204))]),  // text-document-declaration-result
-  SOr([SRef(55), SRef(63)]),  // text-document-semantic-tokens-full-delta-result
-  SOr([SRef(239), SRef(240), SRef(241)]),  // inline-value
-  SOr([SRef(248), SRef(250)]),  // document-diagnostic-report
-  SOr([SList(SRef(137)), SRef(141)]),  // text-document-completion-result
-  SOr([SRef(0), SList(SRef(204))]),  // text-document-definition-result
-  SOr([SList(SRef(161)), SList(SRef(162))]),  // text-document-document-symbol-result
-  SOr([SRef(165), SRef(167)]),  // text-document-code-action-result
-  SOr([SList(SRef(161)), SList(SRef(172))]),  // workspace-symbol-result
-  SObj([("range", SRef(205)), ("placeholder", SString)]),  // prepare-rename-result-range-placeholder
-  SObj([("defaultBehavior", SBool)]),  // prepare-rename-result-default-behavior
-  SOr([SRef(205), SRef(13), SRef(14)]),  // prepare-rename-result
-  SOr([SInt, SString]),  // progress-token
-  SObj([("textDocument", SRef(211)), ("position", SRef(216))]),  // implementation-params
-  SObj([("uri", SString), ("range", SRef(205))]),  // location
-  SObj([("language", SString)]),  // text-document-filter-language
-  SObj([("scheme", SString)]),  // text-document-filter-scheme
-  SObj([("pattern", SString)]),  // text-document-filter-pattern
-  SOr([SRef(19), SRef(20), SRef(21)]),  // text-document-filter
-  SOr([SRef(22), SRef(372)]),  // document-filter
-  SObj([("documentSelector", SNullable(SList(SRef(23))))]),  // implementation-registration-options
-  SObj([("textDocument", SRef(211)), ("position", SRef(216))]),  // type-definition-params
-  SObj([("documentSelector", SNullable(SList(SRef(23))))]),  // type-definition-registration-options
-  SObj([("uri", SString), ("name", SString)]),  // workspace-folder
-  SObj([("event", SRef(209))]),  // did-change-workspace-folders-params
-  SObj([("items", SList(SRef(210)))]),  // configuration-params
-  SObj([("textDocument", SRef(211))]),  // document-color-params
-  SObj([("range", SRef(205)), ("color", SRef(212))]),  // color-information
-  SObj([("documentSelector", SNullable(SList(SRef(23))))]),  // document-color-registration-options
-  SObj([("textDocument", SRef(211)), ("color", SRef(212)), ("range", SRef(205))]),  // color-presentation-params
-  SObj([("label", SString)]),  // color-presentation
-  SObj([]),  // work-done-progress-options
-  SObj([("documentSelector", SNullable(SList(SRef(23))))]),  // text-document-registration-options
-  SObj([("textDocument", SRef(211))]),  // folding-range-params
-  SObj([("startLine", SInt), ("endLine", SInt)]),  // folding-range
-  SObj([("documentSelector", SNullable(SList(SRef(23))))]),  // folding-range-registration-options
-  SObj([("textDocument", SRef(211)), ("position", SRef(216))]),  // declaration-params
-  SObj([("documentSelector", SNullable(SList(SRef(23))))]),  // declaration-registration-options
-  SObj([("textDocument", SRef(211)), ("positions", SList(SRef(216)))]),  // selection-range-params
-  SObj([("range", SRef(205))]),  // selection-range
-  SObj([("documentSelector", SNullable(SList(SRef(23))))]),  // selection-range-registration-options
-  SObj([("token", SRef(16))]),  // work-done-progress-create-params
-  SObj([("token", SRef(16))]),  // work-done-progress-cancel-params
-  SObj([("textDocument", SRef(211)), ("position", SRef(216))]),  // call-hierarchy-prepare-params
-  SObj([("name", SString), ("kind", SRef(462)), ("uri", SString), ("range", SRef(205)), ("selectionRange", SRef(205))]),  // call-hierarchy-item
-  SObj([("documentSelector", SNullable(SList(SRef(23))))]),  // call-hierarchy-registration-options
-  SObj([("item", SRef(48))]),  // call-hierarchy-incoming-calls-params
-  SObj([("from", SRef(48)), ("fromRanges", SList(SRef(205)))]),  // call-hierarchy-incoming-call
-  SObj([("item", SRef(48))]),  // call-hierarchy-outgoing-calls-params
-  SObj([("to", SRef(48)), ("fromRanges", SList(SRef(205)))]),  // call-hierarchy-outgoing-call
-  SObj([("textDocument", SRef(211))]),  // semantic-tokens-params
-  SObj([("data", SList(SInt))]),  // semantic-tokens
-  SObj([("data", SList(SInt))]),  // semantic-tokens-partial-result
-  SObj([]),  // semantic-tokens-registration-options-range-object
-  SOr([SBool, SRef(57)]),  // semantic-tokens-registration-options-range
-  SObj([]),  // semantic-tokens-registration-options-full-delta
-  SOr([SBool, SRef(59)]),  // semantic-tokens-registration-options-full
-  SObj([("documentSelector", SNullable(SList(SRef(23)))), ("legend", SRef(328))]),  // semantic-tokens-registration-options
-  SObj([("textDocument", SRef(211)), ("previousResultId", SString)]),  // semantic-tokens-delta-params
-  SObj([("edits", SList(SRef(224)))]),  // semantic-tokens-delta
-  SObj([("edits", SList(SRef(224)))]),  // semantic-tokens-delta-partial-result
-  SObj([("textDocument", SRef(211)), ("range", SRef(205))]),  // semantic-tokens-range-params
-  SObj([("uri", SString)]),  // show-document-params
-  SObj([("success", SBool)]),  // show-document-result
-  SObj([("textDocument", SRef(211)), ("position", SRef(216))]),  // linked-editing-range-params
-  SObj([("ranges", SList(SRef(205)))]),  // linked-editing-ranges
-  SObj([("documentSelector", SNullable(SList(SRef(23))))]),  // linked-editing-range-registration-options
-  SObj([("files", SList(SRef(226)))]),  // create-files-params
-  SOr([SRef(228), SRef(229), SRef(230), SRef(231)]),  // workspace-edit-document-changes
-  SObj([]),  // workspace-edit
-  SObj([("filters", SList(SRef(233)))]),  // file-operation-registration-options
-  SObj([("files", SList(SRef(234)))]),  // rename-files-params
-  SObj([("files", SList(SRef(235)))]),  // delete-files-params
-  SObj([("textDocument", SRef(211)), ("position", SRef(216))]),  // moniker-params
-  SObj([("scheme", SString), ("identifier", SString), ("unique", SRef(464))]),  // moniker
-  SObj([("documentSelector", SNullable(SList(SRef(23))))]),  // moniker-registration-options
-  SObj([("textDocument", SRef(211)), ("position", SRef(216))]),  // type-hierarchy-prepare-params
-  SObj([("name", SString), ("kind", SRef(462)), ("uri", SString), ("range", SRef(205)), ("selectionRange", SRef(205))]),  // type-hierarchy-item
-  SObj([("documentSelector", SNullable(SList(SRef(23))))]),  // type-hierarchy-registration-options
-  SObj([("item", SRef(81))]),  // type-hierarchy-supertypes-params
-  SObj([("item", SRef(81))]),  // type-hierarchy-subtypes-params
-  SObj([("textDocument", SRef(211)), ("range", SRef(205)), ("context", SRef(238))]),  // inline-value-params
-  SObj([("documentSelector", SNullable(SList(SRef(23))))]),  // inline-value-registration-options
-  SObj([("textDocument", SRef(211)), ("range", SRef(205))]),  // inlay-hint-params
-  SOr([SString, SList(SRef(244))]),  // inlay-hint-label
-  SOr([SString, SRef(245)]),  // inlay-hint-tooltip
-  SObj([("position", SRef(216)), ("label", SRef(88))]),  // inlay-hint
-  SObj([("documentSelector", SNullable(SList(SRef(23))))]),  // inlay-hint-registration-options
-  SObj([("textDocument", SRef(211))]),  // document-diagnostic-params
-  SOr([SRef(251), SRef(252)]),  // document-diagnostic-report-partial-result-related-documents
-  SObj([("relatedDocuments", SMap(SRef(93)))]),  // document-diagnostic-report-partial-result
-  SObj([("retriggerRequest", SBool)]),  // diagnostic-server-cancellation-data
-  SObj([("documentSelector", SNullable(SList(SRef(23)))), ("interFileDependencies", SBool), ("workspaceDiagnostics", SBool)]),  // diagnostic-registration-options
-  SObj([("previousResultIds", SList(SRef(254)))]),  // workspace-diagnostic-params
-  SOr([SRef(336), SRef(337)]),  // workspace-document-diagnostic-report
-  SObj([("items", SList(SRef(98)))]),  // workspace-diagnostic-report
-  SObj([("items", SList(SRef(98)))]),  // workspace-diagnostic-report-partial-result
-  SObj([("notebookDocument", SRef(255)), ("cellTextDocuments", SList(SRef(256)))]),  // did-open-notebook-document-params
-  SObj([("notebookDocument", SRef(257)), ("change", SRef(261))]),  // did-change-notebook-document-params
-  SObj([("notebookDocument", SRef(262))]),  // did-save-notebook-document-params
-  SObj([("notebookDocument", SRef(262)), ("cellTextDocuments", SList(SRef(211)))]),  // did-close-notebook-document-params
-  SObj([("registrations", SList(SRef(263)))]),  // registration-params
-  SObj([("unregisterations", SList(SRef(264)))]),  // unregistration-params
-  SObj([("name", SString)]),  // initialize-params-client-info
-  SObj([("processId", SNullable(SInt)), ("rootUri", SNullable(SString)), ("capabilities", SRef(340))]),  // initialize-params
-  SObj([("name", SString)]),  // initialize-result-server-info
-  SObj([("capabilities", SRef(293))]),  // initialize-result
-  SObj([("retry", SBool)]),  // initialize-error
-  SObj([]),  // initialized-params
-  SObj([("settings", SAny)]),  // did-change-configuration-params
-  SOr([SString, SList(SString)]),  // did-change-configuration-registration-options-section
-  SObj([]),  // did-change-configuration-registration-options
-  SObj([("type", SRef(467)), ("message", SString)]),  // show-message-params
-  SObj([("type", SRef(467)), ("message", SString)]),  // show-message-request-params
-  SObj([("title", SString)]),  // message-action-item
-  SObj([("type", SRef(467)), ("message", SString)]),  // log-message-params
-  SObj([("textDocument", SRef(256))]),  // did-open-text-document-params
-  SObj([("range", SRef(205)), ("text", SString)]),  // text-document-content-change-event-range-text
-  SObj([("text", SString)]),  // text-document-content-change-event-text
-  SOr([SRef(121), SRef(122)]),  // text-document-content-change-event
-  SObj([("textDocument", SRef(294)), ("contentChanges", SList(SRef(123)))]),  // did-change-text-document-params
-  SObj([("documentSelector", SNullable(SList(SRef(23)))), ("syncKind", SRef(468))]),  // text-document-change-registration-options
-  SObj([("textDocument", SRef(211))]),  // did-close-text-document-params
-  SObj([("textDocument", SRef(211))]),  // did-save-text-document-params
-  SObj([("documentSelector", SNullable(SList(SRef(23))))]),  // text-document-save-registration-options
-  SObj([("textDocument", SRef(211)), ("reason", SRef(469))]),  // will-save-text-document-params
-  SObj([("range", SRef(205)), ("newText", SString)]),  // text-edit
-  SObj([("changes", SList(SRef(296)))]),  // did-change-watched-files-params
-  SObj([("watchers", SList(SRef(298)))]),  // did-change-watched-files-registration-options
-  SObj([("uri", SString), ("diagnostics", SList(SRef(300)))]),  // publish-diagnostics-params
-  SObj([("textDocument", SRef(211)), ("position", SRef(216))]),  // completion-params
-  SOr([SString, SRef(245)]),  // completion-item-documentation
-  SOr([SRef(130), SRef(303)]),  // completion-item-text-edit
-  SObj([("label", SString)]),  // completion-item
-  SObj([("insert", SRef(205)), ("replace", SRef(205))]),  // completion-list-item-defaults-edit-range-insert-replace
-  SOr([SRef(205), SRef(138)]),  // completion-list-item-defaults-edit-range
-  SObj([]),  // completion-list-item-defaults
-  SObj([("isIncomplete", SBool), ("items", SList(SRef(137)))]),  // completion-list
-  SObj([]),  // completion-registration-options-completion-item
-  SObj([("documentSelector", SNullable(SList(SRef(23))))]),  // completion-registration-options
-  SObj([("textDocument", SRef(211)), ("position", SRef(216))]),  // hover-params
-  SObj([("language", SString), ("value", SString)]),  // marked-string-language-value
-  SOr([SString, SRef(145)]),  // marked-string
-  SOr([SRef(245), SRef(146), SList(SRef(146))]),  // hover-contents
-  SObj([("contents", SRef(147))]),  // hover
-  SObj([("documentSelector", SNullable(SList(SRef(23))))]),  // hover-registration-options
-  SObj([("textDocument", SRef(211)), ("position", SRef(216))]),  // signature-help-params
-  SObj([("signatures", SList(SRef(309)))]),  // signature-help
-  SObj([("documentSelector", SNullable(SList(SRef(23))))]),  // signature-help-registration-options
-  SObj([("textDocument", SRef(211)), ("position", SRef(216))]),  // definition-params
-  SObj([("documentSelector", SNullable(SList(SRef(23))))]),  // definition-registration-options
-  SObj([("textDocument", SRef(211)), ("position", SRef(216)), ("context", SRef(312))]),  // reference-params
-  SObj([("documentSelector", SNullable(SList(SRef(23))))]),  // reference-registration-options
-  SObj([("textDocument", SRef(211)), ("position", SRef(216))]),  // document-highlight-params
-  SObj([("range", SRef(205))]),  // document-highlight
-  SObj([("documentSelector", SNullable(SList(SRef(23))))]),  // document-highlight-registration-options
-  SObj([("textDocument", SRef(211))]),  // document-symbol-params
-  SObj([("name", SString), ("kind", SRef(462)), ("location", SRef(18))]),  // symbol-information
-  SObj([("name", SString), ("kind", SRef(462)), ("range", SRef(205)), ("selectionRange", SRef(205))]),  // document-symbol
-  SObj([("documentSelector", SNullable(SList(SRef(23))))]),  // document-symbol-registration-options
-  SObj([("textDocument", SRef(211)), ("range", SRef(205)), ("context", SRef(317))]),  // code-action-params
-  SObj([("title", SString), ("command", SString)]),  // command
-  SObj([("reason", SString)]),  // code-action-disabled
-  SObj([("title", SString)]),  // code-action
-  SObj([("documentSelector", SNullable(SList(SRef(23))))]),  // code-action-registration-options
-  SObj([("query", SString)]),  // workspace-symbol-params
-  SObj([("uri", SString)]),  // workspace-symbol-location-uri
-  SOr([SRef(18), SRef(170)]),  // workspace-symbol-location
-  SObj([("name", SString), ("kind", SRef(462)), ("location", SRef(171))]),  // workspace-symbol
-  SObj([]),  // workspace-symbol-registration-options
-  SObj([("textDocument", SRef(211))]),  // code-lens-params
-  SObj([("range", SRef(205))]),  // code-lens
-  SObj([("documentSelector", SNullable(SList(SRef(23))))]),  // code-lens-registration-options
-  SObj([("textDocument", SRef(211))]),  // document-link-params
-  SObj([("range", SRef(205))]),  // document-link
-  SObj([("documentSelector", SNullable(SList(SRef(23))))]),  // document-link-registration-options
-  SObj([("textDocument", SRef(211)), ("options", SRef(322))]),  // document-formatting-params
-  SObj([("documentSelector", SNullable(SList(SRef(23))))]),  // document-formatting-registration-options
-  SObj([("textDocument", SRef(211)), ("range", SRef(205)), ("options", SRef(322))]),  // document-range-formatting-params
-  SObj([("documentSelector", SNullable(SList(SRef(23))))]),  // document-range-formatting-registration-options
-  SObj([("textDocument", SRef(211)), ("position", SRef(216)), ("ch", SString), ("options", SRef(322))]),  // document-on-type-formatting-params
-  SObj([("documentSelector", SNullable(SList(SRef(23)))), ("firstTriggerCharacter", SString)]),  // document-on-type-formatting-registration-options
-  SObj([("textDocument", SRef(211)), ("position", SRef(216)), ("newName", SString)]),  // rename-params
-  SObj([("documentSelector", SNullable(SList(SRef(23))))]),  // rename-registration-options
-  SObj([("textDocument", SRef(211)), ("position", SRef(216))]),  // prepare-rename-params
-  SObj([("command", SString)]),  // execute-command-params
-  SObj([("commands", SList(SString))]),  // execute-command-registration-options
-  SObj([("edit", SRef(73))]),  // apply-workspace-edit-params
-  SObj([("applied", SBool)]),  // apply-workspace-edit-result
-  SObj([("kind", SStr("begin")), ("title", SString)]),  // work-done-progress-begin
-  SObj([("kind", SStr("report"))]),  // work-done-progress-report
-  SObj([("kind", SStr("end"))]),  // work-done-progress-end
-  SObj([("value", SRef(476))]),  // set-trace-params
-  SObj([("message", SString)]),  // log-trace-params
-  SOr([SInt, SString]),  // cancel-params-id
-  SObj([("id", SRef(198))]),  // cancel-params
-  SObj([("token", SRef(16)), ("value", SAny)]),  // progress-params
-  SObj([("textDocument", SRef(211)), ("position", SRef(216))]),  // text-document-position-params
-  SObj([]),  // work-done-progress-params
-  SObj([]),  // partial-result-params
-  SObj([("targetUri", SString), ("targetRange", SRef(205)), ("targetSelectionRange", SRef(205))]),  // location-link
-  SObj([("start", SRef(216)), ("end", SRef(216))]),  // range
-  SObj([]),  // implementation-options
-  SObj([]),  // static-registration-options
-  SObj([]),  // type-definition-options
-  SObj([("added", SList(SRef(27))), ("removed", SList(SRef(27)))]),  // workspace-folders-change-event
-  SObj([]),  // configuration-item
-  SObj([("uri", SString)]),  // text-document-identifier
-  SObj([("red", SNum), ("green", SNum), ("blue", SNum), ("alpha", SNum)]),  // color
-  SObj([]),  // document-color-options
-  SObj([]),  // folding-range-options
-  SObj([]),  // declaration-options
-  SObj([("line", SInt), ("character", SInt)]),  // position
-  SObj([]),  // selection-range-options
-  SObj([]),  // call-hierarchy-options
-  SObj([]),  // semantic-tokens-options-range-object
-  SOr([SBool, SRef(219)]),  // semantic-tokens-options-range
-  SObj([]),  // semantic-tokens-options-full-delta
-  SOr([SBool, SRef(221)]),  // semantic-tokens-options-full
-  SObj([("legend", SRef(328))]),  // semantic-tokens-options
-  SObj([("start", SInt), ("deleteCount", SInt)]),  // semantic-tokens-edit
-  SObj([]),  // linked-editing-range-options
-  SObj([("uri", SString)]),  // file-create
-  SOr([SRef(130), SRef(330)]),  // text-document-edit-edits
-  SObj([("textDocument", SRef(329)), ("edits", SList(SRef(227)))]),  // text-document-edit
-  SObj([("kind", SStr("create")), ("uri", SString)]),  // create-file
-  SObj([("kind", SStr("rename")), ("oldUri", SString), ("newUri", SString)]),  // rename-file
-  SObj([("kind", SStr("delete")), ("uri", SString)]),  // delete-file
-  SObj([("label", SString)]),  // change-annotation
-  SObj([("pattern", SRef(335))]),  // file-operation-filter
-  SObj([("oldUri", SString), ("newUri", SString)]),  // file-rename
-  SObj([("uri", SString)]),  // file-delete
-  SObj([]),  // moniker-options
-  SObj([]),  // type-hierarchy-options
-  SObj([("frameId", SInt), ("stoppedLocation", SRef(205))]),  // inline-value-context
-  SObj([("range", SRef(205)), ("text", SString)]),  // inline-value-text
-  SObj([("range", SRef(205)), ("caseSensitiveLookup", SBool)]),  // inline-value-variable-lookup
-  SObj([("range", SRef(205))]),  // inline-value-evaluatable-expression
-  SObj([]),  // inline-value-options
-  SOr([SString, SRef(245)]),  // inlay-hint-label-part-tooltip
-  SObj([("value", SString)]),  // inlay-hint-label-part
-  SObj([("kind", SRef(477)), ("value", SString)]),  // markup-content
-  SObj([]),  // inlay-hint-options
-  SOr([SRef(251), SRef(252)]),  // related-full-document-diagnostic-report-related-documents
-  SObj([("kind", SStr("full")), ("items", SList(SRef(300)))]),  // related-full-document-diagnostic-report
-  SOr([SRef(251), SRef(252)]),  // related-unchanged-document-diagnostic-report-related-documents
-  SObj([("kind", SStr("unchanged")), ("resultId", SString)]),  // related-unchanged-document-diagnostic-report
-  SObj([("kind", SStr("full")), ("items", SList(SRef(300)))]),  // full-document-diagnostic-report
-  SObj([("kind", SStr("unchanged")), ("resultId", SString)]),  // unchanged-document-diagnostic-report
-  SObj([("interFileDependencies", SBool), ("workspaceDiagnostics", SBool)]),  // diagnostic-options
-  SObj([("uri", SString), ("value", SString)]),  // previous-result-id
-  SObj([("uri", SString), ("notebookType", SString), ("version", SInt), ("cells", SList(SRef(338)))]),  // notebook-document
-  SObj([("uri", SString), ("languageId", SString), ("version", SInt), ("text", SString)]),  // text-document-item
-  SObj([("version", SInt), ("uri", SString)]),  // versioned-notebook-document-identifier
-  SObj([("array", SRef(339))]),  // notebook-document-change-event-cells-structure
-  SObj([("document", SRef(294)), ("changes", SList(SRef(123)))]),  // notebook-document-change-event-cells-text-content
-  SObj([]),  // notebook-document-change-event-cells
-  SObj([]),  // notebook-document-change-event
-  SObj([("uri", SString)]),  // notebook-document-identifier
-  SObj([("id", SString), ("method", SString)]),  // registration
-  SObj([("id", SString), ("method", SString)]),  // unregistration
-  SObj([]),  // workspace-folders-initialize-params
-  SOr([SRef(342), SRef(468)]),  // server-capabilities-text-document-sync
-  SOr([SRef(354), SRef(362)]),  // server-capabilities-notebook-document-sync
-  SOr([SBool, SRef(306)]),  // server-capabilities-hover-provider
-  SOr([SBool, SRef(215), SRef(41)]),  // server-capabilities-declaration-provider
-  SOr([SBool, SRef(311)]),  // server-capabilities-definition-provider
-  SOr([SBool, SRef(208), SRef(26)]),  // server-capabilities-type-definition-provider
-  SOr([SBool, SRef(206), SRef(24)]),  // server-capabilities-implementation-provider
-  SOr([SBool, SRef(313)]),  // server-capabilities-references-provider
-  SOr([SBool, SRef(314)]),  // server-capabilities-document-highlight-provider
-  SOr([SBool, SRef(316)]),  // server-capabilities-document-symbol-provider
-  SOr([SBool, SRef(318)]),  // server-capabilities-code-action-provider
-  SOr([SBool, SRef(213), SRef(32)]),  // server-capabilities-color-provider
-  SOr([SBool, SRef(319)]),  // server-capabilities-workspace-symbol-provider
-  SOr([SBool, SRef(323)]),  // server-capabilities-document-formatting-provider
-  SOr([SBool, SRef(324)]),  // server-capabilities-document-range-formatting-provider
-  SOr([SBool, SRef(326)]),  // server-capabilities-rename-provider
-  SOr([SBool, SRef(214), SRef(39)]),  // server-capabilities-folding-range-provider
-  SOr([SBool, SRef(217), SRef(44)]),  // server-capabilities-selection-range-provider
-  SOr([SBool, SRef(218), SRef(49)]),  // server-capabilities-call-hierarchy-provider
-  SOr([SBool, SRef(225), SRef(70)]),  // server-capabilities-linked-editing-range-provider
-  SOr([SRef(223), SRef(61)]),  // server-capabilities-semantic-tokens-provider
-  SOr([SBool, SRef(236), SRef(79)]),  // server-capabilities-moniker-provider
-  SOr([SBool, SRef(237), SRef(82)]),  // server-capabilities-type-hierarchy-provider
-  SOr([SBool, SRef(242), SRef(86)]),  // server-capabilities-inline-value-provider
-  SOr([SBool, SRef(246), SRef(91)]),  // server-capabilities-inlay-hint-provider
-  SOr([SRef(253), SRef(96)]),  // server-capabilities-diagnostic-provider
-  SObj([]),  // server-capabilities-workspace
-  SObj([]),  // server-capabilities
-  SObj([("uri", SString), ("version", SInt)]),  // versioned-text-document-identifier
-  SObj([]),  // save-options
-  SObj([("uri", SString), ("type", SRef(479))]),  // file-event
-  SOr([SString, SRef(382)]),  // glob-pattern
-  SObj([("globPattern", SRef(297))]),  // file-system-watcher
-  SOr([SInt, SString]),  // diagnostic-code
-  SObj([("range", SRef(205)), ("message", SString)]),  // diagnostic
-  SObj([("triggerKind", SRef(483))]),  // completion-context
-  SObj([]),  // completion-item-label-details
-  SObj([("newText", SString), ("insert", SRef(205)), ("replace", SRef(205))]),  // insert-replace-edit
-  SObj([]),  // completion-options-completion-item
-  SObj([]),  // completion-options
-  SObj([]),  // hover-options
-  SObj([("triggerKind", SRef(484)), ("isRetrigger", SBool)]),  // signature-help-context
-  SOr([SString, SRef(245)]),  // signature-information-documentation
-  SObj([("label", SString)]),  // signature-information
-  SObj([]),  // signature-help-options
-  SObj([]),  // definition-options
-  SObj([("includeDeclaration", SBool)]),  // reference-context
-  SObj([]),  // reference-options
-  SObj([]),  // document-highlight-options
-  SObj([("name", SString), ("kind", SRef(462))]),  // base-symbol-information
-  SObj([]),  // document-symbol-options
-  SObj([("diagnostics", SList(SRef(300)))]),  // code-action-context
-  SObj([]),  // code-action-options
-  SObj([]),  // workspace-symbol-options
-  SObj([]),  // code-lens-options
-  SObj([]),  // document-link-options
-  SObj([("tabSize", SInt), ("insertSpaces", SBool)]),  // formatting-options
-  SObj([]),  // document-formatting-options
-  SObj([]),  // document-range-formatting-options
-  SObj([("firstTriggerCharacter", SString)]),  // document-on-type-formatting-options
-  SObj([]),  // rename-options
-  SObj([("commands", SList(SString))]),  // execute-command-options
-  SObj([("tokenTypes", SList(SString)), ("tokenModifiers", SList(SString))]),  // semantic-tokens-legend
-  SObj([("uri", SString), ("version", SNullable(SInt))]),  // optional-versioned-text-document-identifier
-  SObj([("range", SRef(205)), ("newText", SString), ("annotationId", SString)]),  // annotated-text-edit
-  SObj([("kind", SString)]),  // resource-operation
-  SObj([]),  // create-file-options
-  SObj([]),  // rename-file-options
-  SObj([]),  // delete-file-options
-  SObj([("glob", SString)]),  // file-operation-pattern
-  SObj([("kind", SStr("full")), ("items", SList(SRef(300))), ("uri", SString), ("version", SNullable(SInt))]),  // workspace-full-document-diagnostic-report
-  SObj([("kind", SStr("unchanged")), ("resultId", SString), ("uri", SString), ("version", SNullable(SInt))]),  // workspace-unchanged-document-diagnostic-report
-  SObj([("kind", SRef(487)), ("document", SString)]),  // notebook-cell
-  SObj([("start", SInt), ("deleteCount", SInt)]),  // notebook-cell-array-change
-  SObj([]),  // client-capabilities
-  SOr([SBool, SRef(295)]),  // text-document-sync-options-save
-  SObj([]),  // text-document-sync-options
-  SObj([("notebookType", SString)]),  // notebook-document-filter-notebook-type
-  SObj([("scheme", SString)]),  // notebook-document-filter-scheme
-  SObj([("pattern", SString)]),  // notebook-document-filter-pattern
-  SOr([SRef(343), SRef(344), SRef(345)]),  // notebook-document-filter
-  SOr([SString, SRef(346)]),  // notebook-document-sync-options-notebook-selector-notebook-notebook
-  SObj([("language", SString)]),  // notebook-document-sync-options-notebook-selector-notebook-cells
-  SObj([("notebook", SRef(347))]),  // notebook-document-sync-options-notebook-selector-notebook
-  SOr([SString, SRef(346)]),  // notebook-document-sync-options-notebook-selector-cells-notebook
-  SObj([("language", SString)]),  // notebook-document-sync-options-notebook-selector-cells-cells
-  SObj([("cells", SList(SRef(351)))]),  // notebook-document-sync-options-notebook-selector-cells
-  SOr([SRef(349), SRef(352)]),  // notebook-document-sync-options-notebook-selector
-  SObj([("notebookSelector", SList(SRef(353)))]),  // notebook-document-sync-options
-  SOr([SString, SRef(346)]),  // notebook-document-sync-registration-options-notebook-selector-notebook-notebook
-  SObj([("language", SString)]),  // notebook-document-sync-registration-options-notebook-selector-notebook-cells
-  SObj([("notebook", SRef(355))]),  // notebook-document-sync-registration-options-notebook-selector-notebook
-  SOr([SString, SRef(346)]),  // notebook-document-sync-registration-options-notebook-selector-cells-notebook
-  SObj([("language", SString)]),  // notebook-document-sync-registration-options-notebook-selector-cells-cells
-  SObj([("cells", SList(SRef(359)))]),  // notebook-document-sync-registration-options-notebook-selector-cells
-  SOr([SRef(357), SRef(360)]),  // notebook-document-sync-registration-options-notebook-selector
-  SObj([("notebookSelector", SList(SRef(361)))]),  // notebook-document-sync-registration-options
-  SOr([SString, SBool]),  // workspace-folders-server-capabilities-change-notifications
-  SObj([]),  // workspace-folders-server-capabilities
-  SObj([]),  // file-operation-options
-  SObj([("href", SString)]),  // code-description
-  SObj([("location", SRef(18)), ("message", SString)]),  // diagnostic-related-information
-  SOr([SString, STuple([SInt, SInt])]),  // parameter-information-label
-  SOr([SString, SRef(245)]),  // parameter-information-documentation
-  SObj([("label", SRef(368))]),  // parameter-information
-  SOr([SString, SRef(346)]),  // notebook-cell-text-document-filter-notebook
-  SObj([("notebook", SRef(371))]),  // notebook-cell-text-document-filter
-  SObj([]),  // file-operation-pattern-options
-  SObj([("executionOrder", SInt)]),  // execution-summary
-  SObj([]),  // workspace-client-capabilities
-  SObj([]),  // text-document-client-capabilities
-  SObj([("synchronization", SRef(450))]),  // notebook-document-client-capabilities
-  SObj([]),  // window-client-capabilities
-  SObj([("cancel", SBool), ("retryOnContentModified", SList(SString))]),  // general-client-capabilities-stale-request-support
-  SObj([]),  // general-client-capabilities
-  SOr([SRef(27), SString]),  // relative-pattern-base-uri
-  SObj([("baseUri", SRef(381)), ("pattern", SString)]),  // relative-pattern
-  SObj([]),  // workspace-edit-client-capabilities-change-annotation-support
-  SObj([]),  // workspace-edit-client-capabilities
-  SObj([]),  // did-change-configuration-client-capabilities
-  SObj([]),  // did-change-watched-files-client-capabilities
-  SObj([]),  // workspace-symbol-client-capabilities-symbol-kind
-  SObj([("valueSet", SList(SRef(463)))]),  // workspace-symbol-client-capabilities-tag-support
-  SObj([("properties", SList(SString))]),  // workspace-symbol-client-capabilities-resolve-support
-  SObj([]),  // workspace-symbol-client-capabilities
-  SObj([]),  // execute-command-client-capabilities
-  SObj([]),  // semantic-tokens-workspace-client-capabilities
-  SObj([]),  // code-lens-workspace-client-capabilities
-  SObj([]),  // file-operation-client-capabilities
-  SObj([]),  // inline-value-workspace-client-capabilities
-  SObj([]),  // inlay-hint-workspace-client-capabilities
-  SObj([]),  // diagnostic-workspace-client-capabilities
-  SObj([]),  // text-document-sync-client-capabilities
-  SObj([("valueSet", SList(SRef(471)))]),  // completion-client-capabilities-completion-item-tag-support
-  SObj([("properties", SList(SString))]),  // completion-client-capabilities-completion-item-resolve-support
-  SObj([("valueSet", SList(SRef(473)))]),  // completion-client-capabilities-completion-item-insert-text-mode-support
-  SObj([]),  // completion-client-capabilities-completion-item
-  SObj([]),  // completion-client-capabilities-completion-item-kind
-  SObj([]),  // completion-client-capabilities-completion-list
-  SObj([]),  // completion-client-capabilities
-  SObj([]),  // hover-client-capabilities
-  SObj([]),  // signature-help-client-capabilities-signature-information-parameter-information
-  SObj([]),  // signature-help-client-capabilities-signature-information
-  SObj([]),  // signature-help-client-capabilities
-  SObj([]),  // declaration-client-capabilities
-  SObj([]),  // definition-client-capabilities
-  SObj([]),  // type-definition-client-capabilities
-  SObj([]),  // implementation-client-capabilities
-  SObj([]),  // reference-client-capabilities
-  SObj([]),  // document-highlight-client-capabilities
-  SObj([]),  // document-symbol-client-capabilities-symbol-kind
-  SObj([("valueSet", SList(SRef(463)))]),  // document-symbol-client-capabilities-tag-support
-  SObj([]),  // document-symbol-client-capabilities
-  SObj([("valueSet", SList(SRef(475)))]),  // code-action-client-capabilities-code-action-literal-support-code-action-kind
-  SObj([("codeActionKind", SRef(419))]),  // code-action-client-capabilities-code-action-literal-support
-  SObj([("properties", SList(SString))]),  // code-action-client-capabilities-resolve-support
-  SObj([]),  // code-action-client-capabilities
-  SObj([]),  // code-lens-client-capabilities
-  SObj([]),  // document-link-client-capabilities
-  SObj([]),  // document-color-client-capabilities
-  SObj([]),  // document-formatting-client-capabilities
-  SObj([]),  // document-range-formatting-client-capabilities
-  SObj([]),  // document-on-type-formatting-client-capabilities
-  SObj([]),  // rename-client-capabilities
-  SObj([]),  // folding-range-client-capabilities-folding-range-kind
-  SObj([]),  // folding-range-client-capabilities-folding-range
-  SObj([]),  // folding-range-client-capabilities
-  SObj([]),  // selection-range-client-capabilities
-  SObj([("valueSet", SList(SRef(482)))]),  // publish-diagnostics-client-capabilities-tag-support
-  SObj([]),  // publish-diagnostics-client-capabilities
-  SObj([]),  // call-hierarchy-client-capabilities
-  SObj([]),  // semantic-tokens-client-capabilities-requests-range-object
-  SOr([SBool, SRef(437)]),  // semantic-tokens-client-capabilities-requests-range
-  SObj([]),  // semantic-tokens-client-capabilities-requests-full-delta
-  SOr([SBool, SRef(439)]),  // semantic-tokens-client-capabilities-requests-full
-  SObj([]),  // semantic-tokens-client-capabilities-requests
-  SObj([("requests", SRef(441)), ("tokenTypes", SList(SString)), ("tokenModifiers", SList(SString)), ("formats", SList(SRef(491)))]),  // semantic-tokens-client-capabilities
-  SObj([]),  // linked-editing-range-client-capabilities
-  SObj([]),  // moniker-client-capabilities
-  SObj([]),  // type-hierarchy-client-capabilities
-  SObj([]),  // inline-value-client-capabilities
-  SObj([("properties", SList(SString))]),  // inlay-hint-client-capabilities-resolve-support
-  SObj([]),  // inlay-hint-client-capabilities
-  SObj([]),  // diagnostic-client-capabilities
-  SObj([]),  // notebook-document-sync-client-capabilities
-  SObj([]),  // show-message-request-client-capabilities-message-action-item
-  SObj([]),  // show-message-request-client-capabilities
-  SObj([("support", SBool)]),  // show-document-client-capabilities
-  SObj([("engine", SString)]),  // regular-expressions-client-capabilities
-  SObj([("parser", SString)]),  // markdown-client-capabilities
-  SEnum(True, []),  // semantic-token-types
-  SEnum(True, []),  // semantic-token-modifiers
-  SEnum(True, [JSString("full"), JSString("unchanged")]),  // document-diagnostic-report-kind
-  SEnum(False, []),  // error-codes
-  SEnum(False, []),  // lsp-error-codes
-  SEnum(True, []),  // folding-range-kind
-  SEnum(False, [JSInt(1), JSInt(2), JSInt(3), JSInt(4), JSInt(5), JSInt(6), JSInt(7), JSInt(8), JSInt(9), JSInt(10), JSInt(11), JSInt(12), JSInt(13), JSInt(14), JSInt(15), JSInt(16), JSInt(17), JSInt(18), JSInt(19), JSInt(20), JSInt(21), JSInt(22), JSInt(23), JSInt(24), JSInt(25), JSInt(26)]),  // symbol-kind
-  SEnum(False, [JSInt(1)]),  // symbol-tag
-  SEnum(True, [JSString("document"), JSString("project"), JSString("group"), JSString("scheme"), JSString("global")]),  // uniqueness-level
-  SEnum(True, [JSString("import"), JSString("export"), JSString("local")]),  // moniker-kind
-  SEnum(False, [JSInt(1), JSInt(2)]),  // inlay-hint-kind
-  SEnum(False, [JSInt(1), JSInt(2), JSInt(3), JSInt(4), JSInt(5)]),  // message-type
-  SEnum(False, [JSInt(0), JSInt(1), JSInt(2)]),  // text-document-sync-kind
-  SEnum(False, [JSInt(1), JSInt(2), JSInt(3)]),  // text-document-save-reason
-  SEnum(False, [JSInt(1), JSInt(2), JSInt(3), JSInt(4), JSInt(5), JSInt(6), JSInt(7), JSInt(8), JSInt(9), JSInt(10), JSInt(11), JSInt(12), JSInt(13), JSInt(14), JSInt(15), JSInt(16), JSInt(17), JSInt(18), JSInt(19), JSInt(20), JSInt(21), JSInt(22), JSInt(23), JSInt(24), JSInt(25)]),  // completion-item-kind
-  SEnum(False, [JSInt(1)]),  // completion-item-tag
-  SEnum(False, [JSInt(1), JSInt(2)]),  // insert-text-format
-  SEnum(False, [JSInt(1), JSInt(2)]),  // insert-text-mode
-  SEnum(False, [JSInt(1), JSInt(2), JSInt(3)]),  // document-highlight-kind
-  SEnum(True, []),  // code-action-kind
-  SEnum(True, [JSString("off"), JSString("messages"), JSString("verbose")]),  // trace-values
-  SEnum(True, [JSString("plaintext"), JSString("markdown")]),  // markup-kind
-  SEnum(True, []),  // position-encoding-kind
-  SEnum(False, [JSInt(1), JSInt(2), JSInt(3)]),  // file-change-type
-  SEnum(False, []),  // watch-kind
-  SEnum(False, [JSInt(1), JSInt(2), JSInt(3), JSInt(4)]),  // diagnostic-severity
-  SEnum(False, [JSInt(1), JSInt(2)]),  // diagnostic-tag
-  SEnum(False, [JSInt(1), JSInt(2), JSInt(3)]),  // completion-trigger-kind
-  SEnum(False, [JSInt(1), JSInt(2), JSInt(3)]),  // signature-help-trigger-kind
-  SEnum(False, [JSInt(1), JSInt(2)]),  // code-action-trigger-kind
-  SEnum(True, [JSString("file"), JSString("folder")]),  // file-operation-pattern-kind
-  SEnum(False, [JSInt(1), JSInt(2)]),  // notebook-cell-kind
-  SEnum(True, [JSString("create"), JSString("rename"), JSString("delete")]),  // resource-operation-kind
-  SEnum(True, [JSString("abort"), JSString("transactional"), JSString("textOnlyTransactional"), JSString("undo")]),  // failure-handling-kind
-  SEnum(False, [JSInt(1)]),  // prepare-support-default-behavior
-  SEnum(True, [JSString("relative")])  // token-format
-])
+// Each type's shape is a value of its own: as one vector literal, clang took 12.8 s on this module, and 4.9 s as one value per shape (debug build, Koka 3.2.9).
+val table : list<shape> = [
+  shape-definition,
+  shape-declaration,
+  shape-text-document-declaration-result,
+  shape-text-document-semantic-tokens-full-delta-result,
+  shape-inline-value,
+  shape-document-diagnostic-report,
+  shape-text-document-completion-result,
+  shape-text-document-definition-result,
+  shape-text-document-document-symbol-result,
+  shape-text-document-code-action-result,
+  shape-workspace-symbol-result,
+  shape-range-placeholder,
+  shape-default-behavior,
+  shape-prepare-rename-result,
+  shape-progress-token,
+  shape-implementation-params,
+  shape-location,
+  shape-language,
+  shape-text-document-filter-scheme,
+  shape-text-document-filter-pattern,
+  shape-text-document-filter,
+  shape-document-filter,
+  shape-implementation-registration-options,
+  shape-type-definition-params,
+  shape-type-definition-registration-options,
+  shape-workspace-folder,
+  shape-did-change-workspace-folders-params,
+  shape-configuration-params,
+  shape-document-color-params,
+  shape-color-information,
+  shape-document-color-registration-options,
+  shape-color-presentation-params,
+  shape-color-presentation,
+  shape-work-done-progress-options,
+  shape-text-document-registration-options,
+  shape-folding-range-params,
+  shape-folding-range,
+  shape-folding-range-registration-options,
+  shape-declaration-params,
+  shape-declaration-registration-options,
+  shape-selection-range-params,
+  shape-selection-range,
+  shape-selection-range-registration-options,
+  shape-work-done-progress-create-params,
+  shape-work-done-progress-cancel-params,
+  shape-call-hierarchy-prepare-params,
+  shape-call-hierarchy-item,
+  shape-call-hierarchy-registration-options,
+  shape-call-hierarchy-incoming-calls-params,
+  shape-call-hierarchy-incoming-call,
+  shape-call-hierarchy-outgoing-calls-params,
+  shape-call-hierarchy-outgoing-call,
+  shape-semantic-tokens-params,
+  shape-semantic-tokens,
+  shape-semantic-tokens-partial-result,
+  shape-semantic-tokens-registration-options,
+  shape-semantic-tokens-delta-params,
+  shape-semantic-tokens-delta,
+  shape-semantic-tokens-delta-partial-result,
+  shape-semantic-tokens-range-params,
+  shape-show-document-params,
+  shape-show-document-result,
+  shape-linked-editing-range-params,
+  shape-linked-editing-ranges,
+  shape-linked-editing-range-registration-options,
+  shape-create-files-params,
+  shape-document-changes,
+  shape-workspace-edit,
+  shape-file-operation-registration-options,
+  shape-rename-files-params,
+  shape-delete-files-params,
+  shape-moniker-params,
+  shape-moniker,
+  shape-moniker-registration-options,
+  shape-type-hierarchy-prepare-params,
+  shape-type-hierarchy-item,
+  shape-type-hierarchy-registration-options,
+  shape-type-hierarchy-supertypes-params,
+  shape-type-hierarchy-subtypes-params,
+  shape-inline-value-params,
+  shape-inline-value-registration-options,
+  shape-inlay-hint-params,
+  shape-inlay-hint-label,
+  shape-tooltip,
+  shape-inlay-hint,
+  shape-inlay-hint-registration-options,
+  shape-document-diagnostic-params,
+  shape-document-diagnostic-report-partial-result,
+  shape-diagnostic-server-cancellation-data,
+  shape-diagnostic-registration-options,
+  shape-workspace-diagnostic-params,
+  shape-workspace-document-diagnostic-report,
+  shape-workspace-diagnostic-report,
+  shape-workspace-diagnostic-report-partial-result,
+  shape-did-open-notebook-document-params,
+  shape-did-change-notebook-document-params,
+  shape-did-save-notebook-document-params,
+  shape-did-close-notebook-document-params,
+  shape-registration-params,
+  shape-unregistration-params,
+  shape-client-info,
+  shape-initialize-params,
+  shape-initialize-result,
+  shape-initialize-error,
+  shape-initialized-params,
+  shape-did-change-configuration-params,
+  shape-section,
+  shape-did-change-configuration-registration-options,
+  shape-show-message-params,
+  shape-show-message-request-params,
+  shape-message-action-item,
+  shape-log-message-params,
+  shape-did-open-text-document-params,
+  shape-range-text,
+  shape-text,
+  shape-text-document-content-change-event,
+  shape-did-change-text-document-params,
+  shape-text-document-change-registration-options,
+  shape-did-close-text-document-params,
+  shape-did-save-text-document-params,
+  shape-text-document-save-registration-options,
+  shape-will-save-text-document-params,
+  shape-text-edit,
+  shape-did-change-watched-files-params,
+  shape-did-change-watched-files-registration-options,
+  shape-publish-diagnostics-params,
+  shape-completion-params,
+  shape-completion-item-text-edit,
+  shape-completion-item,
+  shape-insert-replace,
+  shape-edit-range,
+  shape-item-defaults,
+  shape-completion-list,
+  shape-completion-registration-options,
+  shape-hover-params,
+  shape-language-value,
+  shape-marked-string,
+  shape-contents,
+  shape-hover,
+  shape-hover-registration-options,
+  shape-signature-help-params,
+  shape-signature-help,
+  shape-signature-help-registration-options,
+  shape-definition-params,
+  shape-definition-registration-options,
+  shape-reference-params,
+  shape-reference-registration-options,
+  shape-document-highlight-params,
+  shape-document-highlight,
+  shape-document-highlight-registration-options,
+  shape-document-symbol-params,
+  shape-symbol-information,
+  shape-document-symbol,
+  shape-document-symbol-registration-options,
+  shape-code-action-params,
+  shape-command,
+  shape-disabled,
+  shape-code-action,
+  shape-code-action-registration-options,
+  shape-workspace-symbol-params,
+  shape-uri,
+  shape-workspace-symbol-location,
+  shape-workspace-symbol,
+  shape-workspace-symbol-registration-options,
+  shape-code-lens-params,
+  shape-code-lens,
+  shape-code-lens-registration-options,
+  shape-document-link-params,
+  shape-document-link,
+  shape-document-link-registration-options,
+  shape-document-formatting-params,
+  shape-document-formatting-registration-options,
+  shape-document-range-formatting-params,
+  shape-document-range-formatting-registration-options,
+  shape-document-on-type-formatting-params,
+  shape-document-on-type-formatting-registration-options,
+  shape-rename-params,
+  shape-rename-registration-options,
+  shape-prepare-rename-params,
+  shape-execute-command-params,
+  shape-execute-command-registration-options,
+  shape-apply-workspace-edit-params,
+  shape-apply-workspace-edit-result,
+  shape-work-done-progress-begin,
+  shape-work-done-progress-report,
+  shape-work-done-progress-end,
+  shape-set-trace-params,
+  shape-log-trace-params,
+  shape-cancel-params,
+  shape-progress-params,
+  shape-text-document-position-params,
+  shape-work-done-progress-params,
+  shape-partial-result-params,
+  shape-location-link,
+  shape-range,
+  shape-implementation-options,
+  shape-static-registration-options,
+  shape-type-definition-options,
+  shape-workspace-folders-change-event,
+  shape-configuration-item,
+  shape-text-document-identifier,
+  shape-color,
+  shape-document-color-options,
+  shape-folding-range-options,
+  shape-declaration-options,
+  shape-position,
+  shape-selection-range-options,
+  shape-call-hierarchy-options,
+  shape-range-object,
+  shape-semantic-tokens-range,
+  shape-delta,
+  shape-full,
+  shape-semantic-tokens-options,
+  shape-semantic-tokens-edit,
+  shape-linked-editing-range-options,
+  shape-file-create,
+  shape-edits,
+  shape-text-document-edit,
+  shape-create-file,
+  shape-rename-file,
+  shape-delete-file,
+  shape-change-annotation,
+  shape-file-operation-filter,
+  shape-file-rename,
+  shape-file-delete,
+  shape-moniker-options,
+  shape-type-hierarchy-options,
+  shape-inline-value-context,
+  shape-inline-value-text,
+  shape-inline-value-variable-lookup,
+  shape-inline-value-evaluatable-expression,
+  shape-inline-value-options,
+  shape-inlay-hint-label-part,
+  shape-markup-content,
+  shape-inlay-hint-options,
+  shape-related-documents,
+  shape-related-full-document-diagnostic-report,
+  shape-related-unchanged-document-diagnostic-report,
+  shape-full-document-diagnostic-report,
+  shape-unchanged-document-diagnostic-report,
+  shape-diagnostic-options,
+  shape-previous-result-id,
+  shape-notebook-document,
+  shape-text-document-item,
+  shape-versioned-notebook-document-identifier,
+  shape-structure,
+  shape-text-content,
+  shape-notebook-document-change-event-cells,
+  shape-notebook-document-change-event,
+  shape-notebook-document-identifier,
+  shape-registration,
+  shape-unregistration,
+  shape-workspace-folders-initialize-params,
+  shape-text-document-sync,
+  shape-notebook-document-sync,
+  shape-hover-provider,
+  shape-declaration-provider,
+  shape-definition-provider,
+  shape-type-definition-provider,
+  shape-implementation-provider,
+  shape-references-provider,
+  shape-document-highlight-provider,
+  shape-document-symbol-provider,
+  shape-code-action-provider,
+  shape-color-provider,
+  shape-workspace-symbol-provider,
+  shape-document-formatting-provider,
+  shape-document-range-formatting-provider,
+  shape-rename-provider,
+  shape-folding-range-provider,
+  shape-selection-range-provider,
+  shape-call-hierarchy-provider,
+  shape-linked-editing-range-provider,
+  shape-semantic-tokens-provider,
+  shape-moniker-provider,
+  shape-type-hierarchy-provider,
+  shape-inline-value-provider,
+  shape-inlay-hint-provider,
+  shape-diagnostic-provider,
+  shape-workspace,
+  shape-server-capabilities,
+  shape-versioned-text-document-identifier,
+  shape-save-options,
+  shape-file-event,
+  shape-glob-pattern,
+  shape-file-system-watcher,
+  shape-code,
+  shape-diagnostic,
+  shape-completion-context,
+  shape-completion-item-label-details,
+  shape-insert-replace-edit,
+  shape-completion-options-completion-item,
+  shape-completion-options,
+  shape-hover-options,
+  shape-signature-help-context,
+  shape-signature-information,
+  shape-signature-help-options,
+  shape-definition-options,
+  shape-reference-context,
+  shape-reference-options,
+  shape-document-highlight-options,
+  shape-base-symbol-information,
+  shape-document-symbol-options,
+  shape-code-action-context,
+  shape-code-action-options,
+  shape-workspace-symbol-options,
+  shape-code-lens-options,
+  shape-document-link-options,
+  shape-formatting-options,
+  shape-document-formatting-options,
+  shape-document-range-formatting-options,
+  shape-document-on-type-formatting-options,
+  shape-rename-options,
+  shape-execute-command-options,
+  shape-semantic-tokens-legend,
+  shape-optional-versioned-text-document-identifier,
+  shape-annotated-text-edit,
+  shape-resource-operation,
+  shape-create-file-options,
+  shape-rename-file-options,
+  shape-delete-file-options,
+  shape-file-operation-pattern,
+  shape-workspace-full-document-diagnostic-report,
+  shape-workspace-unchanged-document-diagnostic-report,
+  shape-notebook-cell,
+  shape-notebook-cell-array-change,
+  shape-client-capabilities,
+  shape-save,
+  shape-text-document-sync-options,
+  shape-notebook-type,
+  shape-notebook-document-filter-scheme,
+  shape-notebook-document-filter-pattern,
+  shape-notebook-document-filter,
+  shape-notebook-selector-notebook,
+  shape-cells-cells,
+  shape-notebook-selector-cells,
+  shape-notebook-selector,
+  shape-notebook-document-sync-options,
+  shape-notebook-document-sync-registration-options,
+  shape-change-notifications,
+  shape-workspace-folders-server-capabilities,
+  shape-file-operation-options,
+  shape-code-description,
+  shape-diagnostic-related-information,
+  shape-parameter-information-label,
+  shape-parameter-information,
+  shape-notebook-cell-text-document-filter-notebook,
+  shape-notebook-cell-text-document-filter,
+  shape-file-operation-pattern-options,
+  shape-execution-summary,
+  shape-workspace-client-capabilities,
+  shape-text-document-client-capabilities,
+  shape-notebook-document-client-capabilities,
+  shape-window-client-capabilities,
+  shape-stale-request-support,
+  shape-general-client-capabilities,
+  shape-base-uri,
+  shape-relative-pattern,
+  shape-change-annotation-support,
+  shape-workspace-edit-client-capabilities,
+  shape-did-change-configuration-client-capabilities,
+  shape-did-change-watched-files-client-capabilities,
+  shape-workspace-symbol-client-capabilities,
+  shape-execute-command-client-capabilities,
+  shape-semantic-tokens-workspace-client-capabilities,
+  shape-code-lens-workspace-client-capabilities,
+  shape-file-operation-client-capabilities,
+  shape-inline-value-workspace-client-capabilities,
+  shape-inlay-hint-workspace-client-capabilities,
+  shape-diagnostic-workspace-client-capabilities,
+  shape-text-document-sync-client-capabilities,
+  shape-completion-item-tag-support,
+  shape-insert-text-mode-support,
+  shape-completion-client-capabilities-completion-item,
+  shape-completion-completion-item-kind,
+  shape-completion-completion-list,
+  shape-completion-client-capabilities,
+  shape-hover-client-capabilities,
+  shape-signature-information-parameter-information,
+  shape-signature-help-signature-information,
+  shape-signature-help-client-capabilities,
+  shape-declaration-client-capabilities,
+  shape-definition-client-capabilities,
+  shape-type-definition-client-capabilities,
+  shape-implementation-client-capabilities,
+  shape-reference-client-capabilities,
+  shape-document-highlight-client-capabilities,
+  shape-document-symbol-symbol-kind,
+  shape-document-symbol-tag-support,
+  shape-document-symbol-client-capabilities,
+  shape-code-action-literal-support-code-action-kind,
+  shape-code-action-literal-support,
+  shape-code-action-client-capabilities,
+  shape-code-lens-client-capabilities,
+  shape-document-link-client-capabilities,
+  shape-document-color-client-capabilities,
+  shape-document-formatting-client-capabilities,
+  shape-document-range-formatting-client-capabilities,
+  shape-document-on-type-formatting-client-capabilities,
+  shape-rename-client-capabilities,
+  shape-folding-range-folding-range-kind,
+  shape-folding-range-folding-range,
+  shape-folding-range-client-capabilities,
+  shape-selection-range-client-capabilities,
+  shape-publish-diagnostics-tag-support,
+  shape-publish-diagnostics-client-capabilities,
+  shape-call-hierarchy-client-capabilities,
+  shape-requests,
+  shape-semantic-tokens-client-capabilities,
+  shape-linked-editing-range-client-capabilities,
+  shape-moniker-client-capabilities,
+  shape-type-hierarchy-client-capabilities,
+  shape-inline-value-client-capabilities,
+  shape-resolve-support,
+  shape-inlay-hint-client-capabilities,
+  shape-diagnostic-client-capabilities,
+  shape-notebook-document-sync-client-capabilities,
+  shape-show-message-request-message-action-item,
+  shape-show-message-request-client-capabilities,
+  shape-show-document-client-capabilities,
+  shape-regular-expressions-client-capabilities,
+  shape-markdown-client-capabilities,
+  shape-semantic-token-types,
+  shape-semantic-token-modifiers,
+  shape-document-diagnostic-report-kind,
+  shape-error-codes,
+  shape-lsp-error-codes,
+  shape-folding-range-kind,
+  shape-symbol-kind,
+  shape-symbol-tag,
+  shape-uniqueness-level,
+  shape-moniker-kind,
+  shape-inlay-hint-kind,
+  shape-message-type,
+  shape-text-document-sync-kind,
+  shape-text-document-save-reason,
+  shape-completion-item-kind,
+  shape-completion-item-tag,
+  shape-insert-text-format,
+  shape-insert-text-mode,
+  shape-document-highlight-kind,
+  shape-code-action-kind,
+  shape-trace-values,
+  shape-markup-kind,
+  shape-position-encoding-kind,
+  shape-file-change-type,
+  shape-watch-kind,
+  shape-diagnostic-severity,
+  shape-diagnostic-tag,
+  shape-completion-trigger-kind,
+  shape-signature-help-trigger-kind,
+  shape-code-action-trigger-kind,
+  shape-file-operation-pattern-kind,
+  shape-notebook-cell-kind,
+  shape-resource-operation-kind,
+  shape-failure-handling-kind,
+  shape-prepare-support-default-behavior,
+  shape-token-format
+]
 
-pub val shape-definition : shape = SRef(0)
-pub val shape-text-document-implementation-result : shape = SRef(1)
-pub val shape-text-document-type-definition-result : shape = SRef(2)
-pub val shape-declaration : shape = SRef(3)
-pub val shape-text-document-declaration-result : shape = SRef(4)
-pub val shape-text-document-semantic-tokens-full-delta-result : shape = SRef(5)
-pub val shape-inline-value : shape = SRef(6)
-pub val shape-document-diagnostic-report : shape = SRef(7)
-pub val shape-text-document-completion-result : shape = SRef(8)
-pub val shape-text-document-definition-result : shape = SRef(9)
-pub val shape-text-document-document-symbol-result : shape = SRef(10)
-pub val shape-text-document-code-action-result : shape = SRef(11)
-pub val shape-workspace-symbol-result : shape = SRef(12)
-pub val shape-prepare-rename-result-range-placeholder : shape = SRef(13)
-pub val shape-prepare-rename-result-default-behavior : shape = SRef(14)
-pub val shape-prepare-rename-result : shape = SRef(15)
-pub val shape-progress-token : shape = SRef(16)
-pub val shape-implementation-params : shape = SRef(17)
-pub val shape-location : shape = SRef(18)
-pub val shape-text-document-filter-language : shape = SRef(19)
-pub val shape-text-document-filter-scheme : shape = SRef(20)
-pub val shape-text-document-filter-pattern : shape = SRef(21)
-pub val shape-text-document-filter : shape = SRef(22)
-pub val shape-document-filter : shape = SRef(23)
-pub val shape-implementation-registration-options : shape = SRef(24)
-pub val shape-type-definition-params : shape = SRef(25)
-pub val shape-type-definition-registration-options : shape = SRef(26)
-pub val shape-workspace-folder : shape = SRef(27)
-pub val shape-did-change-workspace-folders-params : shape = SRef(28)
-pub val shape-configuration-params : shape = SRef(29)
-pub val shape-document-color-params : shape = SRef(30)
-pub val shape-color-information : shape = SRef(31)
-pub val shape-document-color-registration-options : shape = SRef(32)
-pub val shape-color-presentation-params : shape = SRef(33)
-pub val shape-color-presentation : shape = SRef(34)
-pub val shape-work-done-progress-options : shape = SRef(35)
-pub val shape-text-document-registration-options : shape = SRef(36)
-pub val shape-folding-range-params : shape = SRef(37)
-pub val shape-folding-range : shape = SRef(38)
-pub val shape-folding-range-registration-options : shape = SRef(39)
-pub val shape-declaration-params : shape = SRef(40)
-pub val shape-declaration-registration-options : shape = SRef(41)
-pub val shape-selection-range-params : shape = SRef(42)
-pub val shape-selection-range : shape = SRef(43)
-pub val shape-selection-range-registration-options : shape = SRef(44)
-pub val shape-work-done-progress-create-params : shape = SRef(45)
-pub val shape-work-done-progress-cancel-params : shape = SRef(46)
-pub val shape-call-hierarchy-prepare-params : shape = SRef(47)
-pub val shape-call-hierarchy-item : shape = SRef(48)
-pub val shape-call-hierarchy-registration-options : shape = SRef(49)
-pub val shape-call-hierarchy-incoming-calls-params : shape = SRef(50)
-pub val shape-call-hierarchy-incoming-call : shape = SRef(51)
-pub val shape-call-hierarchy-outgoing-calls-params : shape = SRef(52)
-pub val shape-call-hierarchy-outgoing-call : shape = SRef(53)
-pub val shape-semantic-tokens-params : shape = SRef(54)
-pub val shape-semantic-tokens : shape = SRef(55)
-pub val shape-semantic-tokens-partial-result : shape = SRef(56)
-pub val shape-semantic-tokens-registration-options-range-object : shape = SRef(57)
-pub val shape-semantic-tokens-registration-options-range : shape = SRef(58)
-pub val shape-semantic-tokens-registration-options-full-delta : shape = SRef(59)
-pub val shape-semantic-tokens-registration-options-full : shape = SRef(60)
-pub val shape-semantic-tokens-registration-options : shape = SRef(61)
-pub val shape-semantic-tokens-delta-params : shape = SRef(62)
-pub val shape-semantic-tokens-delta : shape = SRef(63)
-pub val shape-semantic-tokens-delta-partial-result : shape = SRef(64)
-pub val shape-semantic-tokens-range-params : shape = SRef(65)
-pub val shape-show-document-params : shape = SRef(66)
-pub val shape-show-document-result : shape = SRef(67)
-pub val shape-linked-editing-range-params : shape = SRef(68)
-pub val shape-linked-editing-ranges : shape = SRef(69)
-pub val shape-linked-editing-range-registration-options : shape = SRef(70)
-pub val shape-create-files-params : shape = SRef(71)
-pub val shape-workspace-edit-document-changes : shape = SRef(72)
-pub val shape-workspace-edit : shape = SRef(73)
-pub val shape-file-operation-registration-options : shape = SRef(74)
-pub val shape-rename-files-params : shape = SRef(75)
-pub val shape-delete-files-params : shape = SRef(76)
-pub val shape-moniker-params : shape = SRef(77)
-pub val shape-moniker : shape = SRef(78)
-pub val shape-moniker-registration-options : shape = SRef(79)
-pub val shape-type-hierarchy-prepare-params : shape = SRef(80)
-pub val shape-type-hierarchy-item : shape = SRef(81)
-pub val shape-type-hierarchy-registration-options : shape = SRef(82)
-pub val shape-type-hierarchy-supertypes-params : shape = SRef(83)
-pub val shape-type-hierarchy-subtypes-params : shape = SRef(84)
-pub val shape-inline-value-params : shape = SRef(85)
-pub val shape-inline-value-registration-options : shape = SRef(86)
-pub val shape-inlay-hint-params : shape = SRef(87)
-pub val shape-inlay-hint-label : shape = SRef(88)
-pub val shape-inlay-hint-tooltip : shape = SRef(89)
-pub val shape-inlay-hint : shape = SRef(90)
-pub val shape-inlay-hint-registration-options : shape = SRef(91)
-pub val shape-document-diagnostic-params : shape = SRef(92)
-pub val shape-document-diagnostic-report-partial-result-related-documents : shape = SRef(93)
-pub val shape-document-diagnostic-report-partial-result : shape = SRef(94)
-pub val shape-diagnostic-server-cancellation-data : shape = SRef(95)
-pub val shape-diagnostic-registration-options : shape = SRef(96)
-pub val shape-workspace-diagnostic-params : shape = SRef(97)
-pub val shape-workspace-document-diagnostic-report : shape = SRef(98)
-pub val shape-workspace-diagnostic-report : shape = SRef(99)
-pub val shape-workspace-diagnostic-report-partial-result : shape = SRef(100)
-pub val shape-did-open-notebook-document-params : shape = SRef(101)
-pub val shape-did-change-notebook-document-params : shape = SRef(102)
-pub val shape-did-save-notebook-document-params : shape = SRef(103)
-pub val shape-did-close-notebook-document-params : shape = SRef(104)
-pub val shape-registration-params : shape = SRef(105)
-pub val shape-unregistration-params : shape = SRef(106)
-pub val shape-initialize-params-client-info : shape = SRef(107)
-pub val shape-initialize-params : shape = SRef(108)
-pub val shape-initialize-result-server-info : shape = SRef(109)
-pub val shape-initialize-result : shape = SRef(110)
-pub val shape-initialize-error : shape = SRef(111)
-pub val shape-initialized-params : shape = SRef(112)
-pub val shape-did-change-configuration-params : shape = SRef(113)
-pub val shape-did-change-configuration-registration-options-section : shape = SRef(114)
-pub val shape-did-change-configuration-registration-options : shape = SRef(115)
-pub val shape-show-message-params : shape = SRef(116)
-pub val shape-show-message-request-params : shape = SRef(117)
-pub val shape-message-action-item : shape = SRef(118)
-pub val shape-log-message-params : shape = SRef(119)
-pub val shape-did-open-text-document-params : shape = SRef(120)
-pub val shape-text-document-content-change-event-range-text : shape = SRef(121)
-pub val shape-text-document-content-change-event-text : shape = SRef(122)
-pub val shape-text-document-content-change-event : shape = SRef(123)
-pub val shape-did-change-text-document-params : shape = SRef(124)
-pub val shape-text-document-change-registration-options : shape = SRef(125)
-pub val shape-did-close-text-document-params : shape = SRef(126)
-pub val shape-did-save-text-document-params : shape = SRef(127)
-pub val shape-text-document-save-registration-options : shape = SRef(128)
-pub val shape-will-save-text-document-params : shape = SRef(129)
-pub val shape-text-edit : shape = SRef(130)
-pub val shape-did-change-watched-files-params : shape = SRef(131)
-pub val shape-did-change-watched-files-registration-options : shape = SRef(132)
-pub val shape-publish-diagnostics-params : shape = SRef(133)
-pub val shape-completion-params : shape = SRef(134)
-pub val shape-completion-item-documentation : shape = SRef(135)
-pub val shape-completion-item-text-edit : shape = SRef(136)
-pub val shape-completion-item : shape = SRef(137)
-pub val shape-completion-list-item-defaults-edit-range-insert-replace : shape = SRef(138)
-pub val shape-completion-list-item-defaults-edit-range : shape = SRef(139)
-pub val shape-completion-list-item-defaults : shape = SRef(140)
-pub val shape-completion-list : shape = SRef(141)
-pub val shape-completion-registration-options-completion-item : shape = SRef(142)
-pub val shape-completion-registration-options : shape = SRef(143)
-pub val shape-hover-params : shape = SRef(144)
-pub val shape-marked-string-language-value : shape = SRef(145)
-pub val shape-marked-string : shape = SRef(146)
-pub val shape-hover-contents : shape = SRef(147)
-pub val shape-hover : shape = SRef(148)
-pub val shape-hover-registration-options : shape = SRef(149)
-pub val shape-signature-help-params : shape = SRef(150)
-pub val shape-signature-help : shape = SRef(151)
-pub val shape-signature-help-registration-options : shape = SRef(152)
-pub val shape-definition-params : shape = SRef(153)
-pub val shape-definition-registration-options : shape = SRef(154)
-pub val shape-reference-params : shape = SRef(155)
-pub val shape-reference-registration-options : shape = SRef(156)
-pub val shape-document-highlight-params : shape = SRef(157)
-pub val shape-document-highlight : shape = SRef(158)
-pub val shape-document-highlight-registration-options : shape = SRef(159)
-pub val shape-document-symbol-params : shape = SRef(160)
-pub val shape-symbol-information : shape = SRef(161)
-pub val shape-document-symbol : shape = SRef(162)
-pub val shape-document-symbol-registration-options : shape = SRef(163)
-pub val shape-code-action-params : shape = SRef(164)
-pub val shape-command : shape = SRef(165)
-pub val shape-code-action-disabled : shape = SRef(166)
-pub val shape-code-action : shape = SRef(167)
-pub val shape-code-action-registration-options : shape = SRef(168)
-pub val shape-workspace-symbol-params : shape = SRef(169)
-pub val shape-workspace-symbol-location-uri : shape = SRef(170)
-pub val shape-workspace-symbol-location : shape = SRef(171)
-pub val shape-workspace-symbol : shape = SRef(172)
-pub val shape-workspace-symbol-registration-options : shape = SRef(173)
-pub val shape-code-lens-params : shape = SRef(174)
-pub val shape-code-lens : shape = SRef(175)
-pub val shape-code-lens-registration-options : shape = SRef(176)
-pub val shape-document-link-params : shape = SRef(177)
-pub val shape-document-link : shape = SRef(178)
-pub val shape-document-link-registration-options : shape = SRef(179)
-pub val shape-document-formatting-params : shape = SRef(180)
-pub val shape-document-formatting-registration-options : shape = SRef(181)
-pub val shape-document-range-formatting-params : shape = SRef(182)
-pub val shape-document-range-formatting-registration-options : shape = SRef(183)
-pub val shape-document-on-type-formatting-params : shape = SRef(184)
-pub val shape-document-on-type-formatting-registration-options : shape = SRef(185)
-pub val shape-rename-params : shape = SRef(186)
-pub val shape-rename-registration-options : shape = SRef(187)
-pub val shape-prepare-rename-params : shape = SRef(188)
-pub val shape-execute-command-params : shape = SRef(189)
-pub val shape-execute-command-registration-options : shape = SRef(190)
-pub val shape-apply-workspace-edit-params : shape = SRef(191)
-pub val shape-apply-workspace-edit-result : shape = SRef(192)
-pub val shape-work-done-progress-begin : shape = SRef(193)
-pub val shape-work-done-progress-report : shape = SRef(194)
-pub val shape-work-done-progress-end : shape = SRef(195)
-pub val shape-set-trace-params : shape = SRef(196)
-pub val shape-log-trace-params : shape = SRef(197)
-pub val shape-cancel-params-id : shape = SRef(198)
-pub val shape-cancel-params : shape = SRef(199)
-pub val shape-progress-params : shape = SRef(200)
-pub val shape-text-document-position-params : shape = SRef(201)
-pub val shape-work-done-progress-params : shape = SRef(202)
-pub val shape-partial-result-params : shape = SRef(203)
-pub val shape-location-link : shape = SRef(204)
-pub val shape-range : shape = SRef(205)
-pub val shape-implementation-options : shape = SRef(206)
-pub val shape-static-registration-options : shape = SRef(207)
-pub val shape-type-definition-options : shape = SRef(208)
-pub val shape-workspace-folders-change-event : shape = SRef(209)
-pub val shape-configuration-item : shape = SRef(210)
-pub val shape-text-document-identifier : shape = SRef(211)
-pub val shape-color : shape = SRef(212)
-pub val shape-document-color-options : shape = SRef(213)
-pub val shape-folding-range-options : shape = SRef(214)
-pub val shape-declaration-options : shape = SRef(215)
-pub val shape-position : shape = SRef(216)
-pub val shape-selection-range-options : shape = SRef(217)
-pub val shape-call-hierarchy-options : shape = SRef(218)
-pub val shape-semantic-tokens-options-range-object : shape = SRef(219)
-pub val shape-semantic-tokens-options-range : shape = SRef(220)
-pub val shape-semantic-tokens-options-full-delta : shape = SRef(221)
-pub val shape-semantic-tokens-options-full : shape = SRef(222)
-pub val shape-semantic-tokens-options : shape = SRef(223)
-pub val shape-semantic-tokens-edit : shape = SRef(224)
-pub val shape-linked-editing-range-options : shape = SRef(225)
-pub val shape-file-create : shape = SRef(226)
-pub val shape-text-document-edit-edits : shape = SRef(227)
-pub val shape-text-document-edit : shape = SRef(228)
-pub val shape-create-file : shape = SRef(229)
-pub val shape-rename-file : shape = SRef(230)
-pub val shape-delete-file : shape = SRef(231)
-pub val shape-change-annotation : shape = SRef(232)
-pub val shape-file-operation-filter : shape = SRef(233)
-pub val shape-file-rename : shape = SRef(234)
-pub val shape-file-delete : shape = SRef(235)
-pub val shape-moniker-options : shape = SRef(236)
-pub val shape-type-hierarchy-options : shape = SRef(237)
-pub val shape-inline-value-context : shape = SRef(238)
-pub val shape-inline-value-text : shape = SRef(239)
-pub val shape-inline-value-variable-lookup : shape = SRef(240)
-pub val shape-inline-value-evaluatable-expression : shape = SRef(241)
-pub val shape-inline-value-options : shape = SRef(242)
-pub val shape-inlay-hint-label-part-tooltip : shape = SRef(243)
-pub val shape-inlay-hint-label-part : shape = SRef(244)
-pub val shape-markup-content : shape = SRef(245)
-pub val shape-inlay-hint-options : shape = SRef(246)
-pub val shape-related-full-document-diagnostic-report-related-documents : shape = SRef(247)
-pub val shape-related-full-document-diagnostic-report : shape = SRef(248)
-pub val shape-related-unchanged-document-diagnostic-report-related-documents : shape = SRef(249)
-pub val shape-related-unchanged-document-diagnostic-report : shape = SRef(250)
-pub val shape-full-document-diagnostic-report : shape = SRef(251)
-pub val shape-unchanged-document-diagnostic-report : shape = SRef(252)
-pub val shape-diagnostic-options : shape = SRef(253)
-pub val shape-previous-result-id : shape = SRef(254)
-pub val shape-notebook-document : shape = SRef(255)
-pub val shape-text-document-item : shape = SRef(256)
-pub val shape-versioned-notebook-document-identifier : shape = SRef(257)
-pub val shape-notebook-document-change-event-cells-structure : shape = SRef(258)
-pub val shape-notebook-document-change-event-cells-text-content : shape = SRef(259)
-pub val shape-notebook-document-change-event-cells : shape = SRef(260)
-pub val shape-notebook-document-change-event : shape = SRef(261)
-pub val shape-notebook-document-identifier : shape = SRef(262)
-pub val shape-registration : shape = SRef(263)
-pub val shape-unregistration : shape = SRef(264)
-pub val shape-workspace-folders-initialize-params : shape = SRef(265)
-pub val shape-server-capabilities-text-document-sync : shape = SRef(266)
-pub val shape-server-capabilities-notebook-document-sync : shape = SRef(267)
-pub val shape-server-capabilities-hover-provider : shape = SRef(268)
-pub val shape-server-capabilities-declaration-provider : shape = SRef(269)
-pub val shape-server-capabilities-definition-provider : shape = SRef(270)
-pub val shape-server-capabilities-type-definition-provider : shape = SRef(271)
-pub val shape-server-capabilities-implementation-provider : shape = SRef(272)
-pub val shape-server-capabilities-references-provider : shape = SRef(273)
-pub val shape-server-capabilities-document-highlight-provider : shape = SRef(274)
-pub val shape-server-capabilities-document-symbol-provider : shape = SRef(275)
-pub val shape-server-capabilities-code-action-provider : shape = SRef(276)
-pub val shape-server-capabilities-color-provider : shape = SRef(277)
-pub val shape-server-capabilities-workspace-symbol-provider : shape = SRef(278)
-pub val shape-server-capabilities-document-formatting-provider : shape = SRef(279)
-pub val shape-server-capabilities-document-range-formatting-provider : shape = SRef(280)
-pub val shape-server-capabilities-rename-provider : shape = SRef(281)
-pub val shape-server-capabilities-folding-range-provider : shape = SRef(282)
-pub val shape-server-capabilities-selection-range-provider : shape = SRef(283)
-pub val shape-server-capabilities-call-hierarchy-provider : shape = SRef(284)
-pub val shape-server-capabilities-linked-editing-range-provider : shape = SRef(285)
-pub val shape-server-capabilities-semantic-tokens-provider : shape = SRef(286)
-pub val shape-server-capabilities-moniker-provider : shape = SRef(287)
-pub val shape-server-capabilities-type-hierarchy-provider : shape = SRef(288)
-pub val shape-server-capabilities-inline-value-provider : shape = SRef(289)
-pub val shape-server-capabilities-inlay-hint-provider : shape = SRef(290)
-pub val shape-server-capabilities-diagnostic-provider : shape = SRef(291)
-pub val shape-server-capabilities-workspace : shape = SRef(292)
-pub val shape-server-capabilities : shape = SRef(293)
-pub val shape-versioned-text-document-identifier : shape = SRef(294)
-pub val shape-save-options : shape = SRef(295)
-pub val shape-file-event : shape = SRef(296)
-pub val shape-glob-pattern : shape = SRef(297)
-pub val shape-file-system-watcher : shape = SRef(298)
-pub val shape-diagnostic-code : shape = SRef(299)
-pub val shape-diagnostic : shape = SRef(300)
-pub val shape-completion-context : shape = SRef(301)
-pub val shape-completion-item-label-details : shape = SRef(302)
-pub val shape-insert-replace-edit : shape = SRef(303)
-pub val shape-completion-options-completion-item : shape = SRef(304)
-pub val shape-completion-options : shape = SRef(305)
-pub val shape-hover-options : shape = SRef(306)
-pub val shape-signature-help-context : shape = SRef(307)
-pub val shape-signature-information-documentation : shape = SRef(308)
-pub val shape-signature-information : shape = SRef(309)
-pub val shape-signature-help-options : shape = SRef(310)
-pub val shape-definition-options : shape = SRef(311)
-pub val shape-reference-context : shape = SRef(312)
-pub val shape-reference-options : shape = SRef(313)
-pub val shape-document-highlight-options : shape = SRef(314)
-pub val shape-base-symbol-information : shape = SRef(315)
-pub val shape-document-symbol-options : shape = SRef(316)
-pub val shape-code-action-context : shape = SRef(317)
-pub val shape-code-action-options : shape = SRef(318)
-pub val shape-workspace-symbol-options : shape = SRef(319)
-pub val shape-code-lens-options : shape = SRef(320)
-pub val shape-document-link-options : shape = SRef(321)
-pub val shape-formatting-options : shape = SRef(322)
-pub val shape-document-formatting-options : shape = SRef(323)
-pub val shape-document-range-formatting-options : shape = SRef(324)
-pub val shape-document-on-type-formatting-options : shape = SRef(325)
-pub val shape-rename-options : shape = SRef(326)
-pub val shape-execute-command-options : shape = SRef(327)
-pub val shape-semantic-tokens-legend : shape = SRef(328)
-pub val shape-optional-versioned-text-document-identifier : shape = SRef(329)
-pub val shape-annotated-text-edit : shape = SRef(330)
-pub val shape-resource-operation : shape = SRef(331)
-pub val shape-create-file-options : shape = SRef(332)
-pub val shape-rename-file-options : shape = SRef(333)
-pub val shape-delete-file-options : shape = SRef(334)
-pub val shape-file-operation-pattern : shape = SRef(335)
-pub val shape-workspace-full-document-diagnostic-report : shape = SRef(336)
-pub val shape-workspace-unchanged-document-diagnostic-report : shape = SRef(337)
-pub val shape-notebook-cell : shape = SRef(338)
-pub val shape-notebook-cell-array-change : shape = SRef(339)
-pub val shape-client-capabilities : shape = SRef(340)
-pub val shape-text-document-sync-options-save : shape = SRef(341)
-pub val shape-text-document-sync-options : shape = SRef(342)
-pub val shape-notebook-document-filter-notebook-type : shape = SRef(343)
-pub val shape-notebook-document-filter-scheme : shape = SRef(344)
-pub val shape-notebook-document-filter-pattern : shape = SRef(345)
-pub val shape-notebook-document-filter : shape = SRef(346)
-pub val shape-notebook-document-sync-options-notebook-selector-notebook-notebook : shape = SRef(347)
-pub val shape-notebook-document-sync-options-notebook-selector-notebook-cells : shape = SRef(348)
-pub val shape-notebook-document-sync-options-notebook-selector-notebook : shape = SRef(349)
-pub val shape-notebook-document-sync-options-notebook-selector-cells-notebook : shape = SRef(350)
-pub val shape-notebook-document-sync-options-notebook-selector-cells-cells : shape = SRef(351)
-pub val shape-notebook-document-sync-options-notebook-selector-cells : shape = SRef(352)
-pub val shape-notebook-document-sync-options-notebook-selector : shape = SRef(353)
-pub val shape-notebook-document-sync-options : shape = SRef(354)
-pub val shape-notebook-document-sync-registration-options-notebook-selector-notebook-notebook : shape = SRef(355)
-pub val shape-notebook-document-sync-registration-options-notebook-selector-notebook-cells : shape = SRef(356)
-pub val shape-notebook-document-sync-registration-options-notebook-selector-notebook : shape = SRef(357)
-pub val shape-notebook-document-sync-registration-options-notebook-selector-cells-notebook : shape = SRef(358)
-pub val shape-notebook-document-sync-registration-options-notebook-selector-cells-cells : shape = SRef(359)
-pub val shape-notebook-document-sync-registration-options-notebook-selector-cells : shape = SRef(360)
-pub val shape-notebook-document-sync-registration-options-notebook-selector : shape = SRef(361)
-pub val shape-notebook-document-sync-registration-options : shape = SRef(362)
-pub val shape-workspace-folders-server-capabilities-change-notifications : shape = SRef(363)
-pub val shape-workspace-folders-server-capabilities : shape = SRef(364)
-pub val shape-file-operation-options : shape = SRef(365)
-pub val shape-code-description : shape = SRef(366)
-pub val shape-diagnostic-related-information : shape = SRef(367)
-pub val shape-parameter-information-label : shape = SRef(368)
-pub val shape-parameter-information-documentation : shape = SRef(369)
-pub val shape-parameter-information : shape = SRef(370)
-pub val shape-notebook-cell-text-document-filter-notebook : shape = SRef(371)
-pub val shape-notebook-cell-text-document-filter : shape = SRef(372)
-pub val shape-file-operation-pattern-options : shape = SRef(373)
-pub val shape-execution-summary : shape = SRef(374)
-pub val shape-workspace-client-capabilities : shape = SRef(375)
-pub val shape-text-document-client-capabilities : shape = SRef(376)
-pub val shape-notebook-document-client-capabilities : shape = SRef(377)
-pub val shape-window-client-capabilities : shape = SRef(378)
-pub val shape-general-client-capabilities-stale-request-support : shape = SRef(379)
-pub val shape-general-client-capabilities : shape = SRef(380)
-pub val shape-relative-pattern-base-uri : shape = SRef(381)
-pub val shape-relative-pattern : shape = SRef(382)
-pub val shape-workspace-edit-client-capabilities-change-annotation-support : shape = SRef(383)
-pub val shape-workspace-edit-client-capabilities : shape = SRef(384)
-pub val shape-did-change-configuration-client-capabilities : shape = SRef(385)
-pub val shape-did-change-watched-files-client-capabilities : shape = SRef(386)
-pub val shape-workspace-symbol-client-capabilities-symbol-kind : shape = SRef(387)
-pub val shape-workspace-symbol-client-capabilities-tag-support : shape = SRef(388)
-pub val shape-workspace-symbol-client-capabilities-resolve-support : shape = SRef(389)
-pub val shape-workspace-symbol-client-capabilities : shape = SRef(390)
-pub val shape-execute-command-client-capabilities : shape = SRef(391)
-pub val shape-semantic-tokens-workspace-client-capabilities : shape = SRef(392)
-pub val shape-code-lens-workspace-client-capabilities : shape = SRef(393)
-pub val shape-file-operation-client-capabilities : shape = SRef(394)
-pub val shape-inline-value-workspace-client-capabilities : shape = SRef(395)
-pub val shape-inlay-hint-workspace-client-capabilities : shape = SRef(396)
-pub val shape-diagnostic-workspace-client-capabilities : shape = SRef(397)
-pub val shape-text-document-sync-client-capabilities : shape = SRef(398)
-pub val shape-completion-client-capabilities-completion-item-tag-support : shape = SRef(399)
-pub val shape-completion-client-capabilities-completion-item-resolve-support : shape = SRef(400)
-pub val shape-completion-client-capabilities-completion-item-insert-text-mode-support : shape = SRef(401)
-pub val shape-completion-client-capabilities-completion-item : shape = SRef(402)
-pub val shape-completion-client-capabilities-completion-item-kind : shape = SRef(403)
-pub val shape-completion-client-capabilities-completion-list : shape = SRef(404)
-pub val shape-completion-client-capabilities : shape = SRef(405)
-pub val shape-hover-client-capabilities : shape = SRef(406)
-pub val shape-signature-help-client-capabilities-signature-information-parameter-information : shape = SRef(407)
-pub val shape-signature-help-client-capabilities-signature-information : shape = SRef(408)
-pub val shape-signature-help-client-capabilities : shape = SRef(409)
-pub val shape-declaration-client-capabilities : shape = SRef(410)
-pub val shape-definition-client-capabilities : shape = SRef(411)
-pub val shape-type-definition-client-capabilities : shape = SRef(412)
-pub val shape-implementation-client-capabilities : shape = SRef(413)
-pub val shape-reference-client-capabilities : shape = SRef(414)
-pub val shape-document-highlight-client-capabilities : shape = SRef(415)
-pub val shape-document-symbol-client-capabilities-symbol-kind : shape = SRef(416)
-pub val shape-document-symbol-client-capabilities-tag-support : shape = SRef(417)
-pub val shape-document-symbol-client-capabilities : shape = SRef(418)
-pub val shape-code-action-client-capabilities-code-action-literal-support-code-action-kind : shape = SRef(419)
-pub val shape-code-action-client-capabilities-code-action-literal-support : shape = SRef(420)
-pub val shape-code-action-client-capabilities-resolve-support : shape = SRef(421)
-pub val shape-code-action-client-capabilities : shape = SRef(422)
-pub val shape-code-lens-client-capabilities : shape = SRef(423)
-pub val shape-document-link-client-capabilities : shape = SRef(424)
-pub val shape-document-color-client-capabilities : shape = SRef(425)
-pub val shape-document-formatting-client-capabilities : shape = SRef(426)
-pub val shape-document-range-formatting-client-capabilities : shape = SRef(427)
-pub val shape-document-on-type-formatting-client-capabilities : shape = SRef(428)
-pub val shape-rename-client-capabilities : shape = SRef(429)
-pub val shape-folding-range-client-capabilities-folding-range-kind : shape = SRef(430)
-pub val shape-folding-range-client-capabilities-folding-range : shape = SRef(431)
-pub val shape-folding-range-client-capabilities : shape = SRef(432)
-pub val shape-selection-range-client-capabilities : shape = SRef(433)
-pub val shape-publish-diagnostics-client-capabilities-tag-support : shape = SRef(434)
-pub val shape-publish-diagnostics-client-capabilities : shape = SRef(435)
-pub val shape-call-hierarchy-client-capabilities : shape = SRef(436)
-pub val shape-semantic-tokens-client-capabilities-requests-range-object : shape = SRef(437)
-pub val shape-semantic-tokens-client-capabilities-requests-range : shape = SRef(438)
-pub val shape-semantic-tokens-client-capabilities-requests-full-delta : shape = SRef(439)
-pub val shape-semantic-tokens-client-capabilities-requests-full : shape = SRef(440)
-pub val shape-semantic-tokens-client-capabilities-requests : shape = SRef(441)
-pub val shape-semantic-tokens-client-capabilities : shape = SRef(442)
-pub val shape-linked-editing-range-client-capabilities : shape = SRef(443)
-pub val shape-moniker-client-capabilities : shape = SRef(444)
-pub val shape-type-hierarchy-client-capabilities : shape = SRef(445)
-pub val shape-inline-value-client-capabilities : shape = SRef(446)
-pub val shape-inlay-hint-client-capabilities-resolve-support : shape = SRef(447)
-pub val shape-inlay-hint-client-capabilities : shape = SRef(448)
-pub val shape-diagnostic-client-capabilities : shape = SRef(449)
-pub val shape-notebook-document-sync-client-capabilities : shape = SRef(450)
-pub val shape-show-message-request-client-capabilities-message-action-item : shape = SRef(451)
-pub val shape-show-message-request-client-capabilities : shape = SRef(452)
-pub val shape-show-document-client-capabilities : shape = SRef(453)
-pub val shape-regular-expressions-client-capabilities : shape = SRef(454)
-pub val shape-markdown-client-capabilities : shape = SRef(455)
-pub val shape-semantic-token-types : shape = SRef(456)
-pub val shape-semantic-token-modifiers : shape = SRef(457)
-pub val shape-document-diagnostic-report-kind : shape = SRef(458)
-pub val shape-error-codes : shape = SRef(459)
-pub val shape-lsp-error-codes : shape = SRef(460)
-pub val shape-folding-range-kind : shape = SRef(461)
-pub val shape-symbol-kind : shape = SRef(462)
-pub val shape-symbol-tag : shape = SRef(463)
-pub val shape-uniqueness-level : shape = SRef(464)
-pub val shape-moniker-kind : shape = SRef(465)
-pub val shape-inlay-hint-kind : shape = SRef(466)
-pub val shape-message-type : shape = SRef(467)
-pub val shape-text-document-sync-kind : shape = SRef(468)
-pub val shape-text-document-save-reason : shape = SRef(469)
-pub val shape-completion-item-kind : shape = SRef(470)
-pub val shape-completion-item-tag : shape = SRef(471)
-pub val shape-insert-text-format : shape = SRef(472)
-pub val shape-insert-text-mode : shape = SRef(473)
-pub val shape-document-highlight-kind : shape = SRef(474)
-pub val shape-code-action-kind : shape = SRef(475)
-pub val shape-trace-values : shape = SRef(476)
-pub val shape-markup-kind : shape = SRef(477)
-pub val shape-position-encoding-kind : shape = SRef(478)
-pub val shape-file-change-type : shape = SRef(479)
-pub val shape-watch-kind : shape = SRef(480)
-pub val shape-diagnostic-severity : shape = SRef(481)
-pub val shape-diagnostic-tag : shape = SRef(482)
-pub val shape-completion-trigger-kind : shape = SRef(483)
-pub val shape-signature-help-trigger-kind : shape = SRef(484)
-pub val shape-code-action-trigger-kind : shape = SRef(485)
-pub val shape-file-operation-pattern-kind : shape = SRef(486)
-pub val shape-notebook-cell-kind : shape = SRef(487)
-pub val shape-resource-operation-kind : shape = SRef(488)
-pub val shape-failure-handling-kind : shape = SRef(489)
-pub val shape-prepare-support-default-behavior : shape = SRef(490)
-pub val shape-token-format : shape = SRef(491)
+pub val shape-definition : shape = SOr([SRef(16), SList(SRef(16))])  // 0
+pub val shape-declaration : shape = SOr([SRef(16), SList(SRef(16))])  // 1
+pub val shape-text-document-declaration-result : shape = SOr([SRef(1), SList(SRef(193))])  // 2
+pub val shape-text-document-semantic-tokens-full-delta-result : shape = SOr([SRef(53), SRef(57)])  // 3
+pub val shape-inline-value : shape = SOr([SRef(228), SRef(229), SRef(230)])  // 4
+pub val shape-document-diagnostic-report : shape = SOr([SRef(236), SRef(237)])  // 5
+pub val shape-text-document-completion-result : shape = SOr([SList(SRef(128)), SRef(132)])  // 6
+pub val shape-text-document-definition-result : shape = SOr([SRef(0), SList(SRef(193))])  // 7
+pub val shape-text-document-document-symbol-result : shape = SOr([SList(SRef(151)), SList(SRef(152))])  // 8
+pub val shape-text-document-code-action-result : shape = SOr([SRef(155), SRef(157)])  // 9
+pub val shape-workspace-symbol-result : shape = SOr([SList(SRef(151)), SList(SRef(162))])  // 10
+pub val shape-range-placeholder : shape = SObj([("range", SRef(194)), ("placeholder", SString)])  // 11
+pub val shape-default-behavior : shape = SObj([("defaultBehavior", SBool)])  // 12
+pub val shape-prepare-rename-result : shape = SOr([SRef(194), SRef(11), SRef(12)])  // 13
+pub val shape-progress-token : shape = SOr([SInt, SString])  // 14
+pub val shape-implementation-params : shape = SObj([("textDocument", SRef(200)), ("position", SRef(205))])  // 15
+pub val shape-location : shape = SObj([("uri", SString), ("range", SRef(194))])  // 16
+pub val shape-language : shape = SObj([("language", SString)])  // 17
+pub val shape-text-document-filter-scheme : shape = SObj([("scheme", SString)])  // 18
+pub val shape-text-document-filter-pattern : shape = SObj([("pattern", SString)])  // 19
+pub val shape-text-document-filter : shape = SOr([SRef(17), SRef(18), SRef(19)])  // 20
+pub val shape-document-filter : shape = SOr([SRef(20), SRef(347)])  // 21
+pub val shape-implementation-registration-options : shape = SObj([("documentSelector", SNullable(SList(SRef(21))))])  // 22
+pub val shape-type-definition-params : shape = SObj([("textDocument", SRef(200)), ("position", SRef(205))])  // 23
+pub val shape-type-definition-registration-options : shape = SObj([("documentSelector", SNullable(SList(SRef(21))))])  // 24
+pub val shape-workspace-folder : shape = SObj([("uri", SString), ("name", SString)])  // 25
+pub val shape-did-change-workspace-folders-params : shape = SObj([("event", SRef(198))])  // 26
+pub val shape-configuration-params : shape = SObj([("items", SList(SRef(199)))])  // 27
+pub val shape-document-color-params : shape = SObj([("textDocument", SRef(200))])  // 28
+pub val shape-color-information : shape = SObj([("range", SRef(194)), ("color", SRef(201))])  // 29
+pub val shape-document-color-registration-options : shape = SObj([("documentSelector", SNullable(SList(SRef(21))))])  // 30
+pub val shape-color-presentation-params : shape = SObj([("textDocument", SRef(200)), ("color", SRef(201)), ("range", SRef(194))])  // 31
+pub val shape-color-presentation : shape = SObj([("label", SString)])  // 32
+pub val shape-work-done-progress-options : shape = SObj([])  // 33
+pub val shape-text-document-registration-options : shape = SObj([("documentSelector", SNullable(SList(SRef(21))))])  // 34
+pub val shape-folding-range-params : shape = SObj([("textDocument", SRef(200))])  // 35
+pub val shape-folding-range : shape = SObj([("startLine", SInt), ("endLine", SInt)])  // 36
+pub val shape-folding-range-registration-options : shape = SObj([("documentSelector", SNullable(SList(SRef(21))))])  // 37
+pub val shape-declaration-params : shape = SObj([("textDocument", SRef(200)), ("position", SRef(205))])  // 38
+pub val shape-declaration-registration-options : shape = SObj([("documentSelector", SNullable(SList(SRef(21))))])  // 39
+pub val shape-selection-range-params : shape = SObj([("textDocument", SRef(200)), ("positions", SList(SRef(205)))])  // 40
+pub val shape-selection-range : shape = SObj([("range", SRef(194))])  // 41
+pub val shape-selection-range-registration-options : shape = SObj([("documentSelector", SNullable(SList(SRef(21))))])  // 42
+pub val shape-work-done-progress-create-params : shape = SObj([("token", SRef(14))])  // 43
+pub val shape-work-done-progress-cancel-params : shape = SObj([("token", SRef(14))])  // 44
+pub val shape-call-hierarchy-prepare-params : shape = SObj([("textDocument", SRef(200)), ("position", SRef(205))])  // 45
+pub val shape-call-hierarchy-item : shape = SObj([("name", SString), ("kind", SRef(428)), ("uri", SString), ("range", SRef(194)), ("selectionRange", SRef(194))])  // 46
+pub val shape-call-hierarchy-registration-options : shape = SObj([("documentSelector", SNullable(SList(SRef(21))))])  // 47
+pub val shape-call-hierarchy-incoming-calls-params : shape = SObj([("item", SRef(46))])  // 48
+pub val shape-call-hierarchy-incoming-call : shape = SObj([("from", SRef(46)), ("fromRanges", SList(SRef(194)))])  // 49
+pub val shape-call-hierarchy-outgoing-calls-params : shape = SObj([("item", SRef(46))])  // 50
+pub val shape-call-hierarchy-outgoing-call : shape = SObj([("to", SRef(46)), ("fromRanges", SList(SRef(194)))])  // 51
+pub val shape-semantic-tokens-params : shape = SObj([("textDocument", SRef(200))])  // 52
+pub val shape-semantic-tokens : shape = SObj([("data", SList(SInt))])  // 53
+pub val shape-semantic-tokens-partial-result : shape = SObj([("data", SList(SInt))])  // 54
+pub val shape-semantic-tokens-registration-options : shape = SObj([("documentSelector", SNullable(SList(SRef(21)))), ("legend", SRef(314))])  // 55
+pub val shape-semantic-tokens-delta-params : shape = SObj([("textDocument", SRef(200)), ("previousResultId", SString)])  // 56
+pub val shape-semantic-tokens-delta : shape = SObj([("edits", SList(SRef(213)))])  // 57
+pub val shape-semantic-tokens-delta-partial-result : shape = SObj([("edits", SList(SRef(213)))])  // 58
+pub val shape-semantic-tokens-range-params : shape = SObj([("textDocument", SRef(200)), ("range", SRef(194))])  // 59
+pub val shape-show-document-params : shape = SObj([("uri", SString)])  // 60
+pub val shape-show-document-result : shape = SObj([("success", SBool)])  // 61
+pub val shape-linked-editing-range-params : shape = SObj([("textDocument", SRef(200)), ("position", SRef(205))])  // 62
+pub val shape-linked-editing-ranges : shape = SObj([("ranges", SList(SRef(194)))])  // 63
+pub val shape-linked-editing-range-registration-options : shape = SObj([("documentSelector", SNullable(SList(SRef(21))))])  // 64
+pub val shape-create-files-params : shape = SObj([("files", SList(SRef(215)))])  // 65
+pub val shape-document-changes : shape = SOr([SRef(217), SRef(218), SRef(219), SRef(220)])  // 66
+pub val shape-workspace-edit : shape = SObj([])  // 67
+pub val shape-file-operation-registration-options : shape = SObj([("filters", SList(SRef(222)))])  // 68
+pub val shape-rename-files-params : shape = SObj([("files", SList(SRef(223)))])  // 69
+pub val shape-delete-files-params : shape = SObj([("files", SList(SRef(224)))])  // 70
+pub val shape-moniker-params : shape = SObj([("textDocument", SRef(200)), ("position", SRef(205))])  // 71
+pub val shape-moniker : shape = SObj([("scheme", SString), ("identifier", SString), ("unique", SRef(430))])  // 72
+pub val shape-moniker-registration-options : shape = SObj([("documentSelector", SNullable(SList(SRef(21))))])  // 73
+pub val shape-type-hierarchy-prepare-params : shape = SObj([("textDocument", SRef(200)), ("position", SRef(205))])  // 74
+pub val shape-type-hierarchy-item : shape = SObj([("name", SString), ("kind", SRef(428)), ("uri", SString), ("range", SRef(194)), ("selectionRange", SRef(194))])  // 75
+pub val shape-type-hierarchy-registration-options : shape = SObj([("documentSelector", SNullable(SList(SRef(21))))])  // 76
+pub val shape-type-hierarchy-supertypes-params : shape = SObj([("item", SRef(75))])  // 77
+pub val shape-type-hierarchy-subtypes-params : shape = SObj([("item", SRef(75))])  // 78
+pub val shape-inline-value-params : shape = SObj([("textDocument", SRef(200)), ("range", SRef(194)), ("context", SRef(227))])  // 79
+pub val shape-inline-value-registration-options : shape = SObj([("documentSelector", SNullable(SList(SRef(21))))])  // 80
+pub val shape-inlay-hint-params : shape = SObj([("textDocument", SRef(200)), ("range", SRef(194))])  // 81
+pub val shape-inlay-hint-label : shape = SOr([SString, SList(SRef(232))])  // 82
+pub val shape-tooltip : shape = SOr([SString, SRef(233)])  // 83
+pub val shape-inlay-hint : shape = SObj([("position", SRef(205)), ("label", SRef(82))])  // 84
+pub val shape-inlay-hint-registration-options : shape = SObj([("documentSelector", SNullable(SList(SRef(21))))])  // 85
+pub val shape-document-diagnostic-params : shape = SObj([("textDocument", SRef(200))])  // 86
+pub val shape-document-diagnostic-report-partial-result : shape = SObj([("relatedDocuments", SMap(SRef(235)))])  // 87
+pub val shape-diagnostic-server-cancellation-data : shape = SObj([("retriggerRequest", SBool)])  // 88
+pub val shape-diagnostic-registration-options : shape = SObj([("documentSelector", SNullable(SList(SRef(21)))), ("interFileDependencies", SBool), ("workspaceDiagnostics", SBool)])  // 89
+pub val shape-workspace-diagnostic-params : shape = SObj([("previousResultIds", SList(SRef(241)))])  // 90
+pub val shape-workspace-document-diagnostic-report : shape = SOr([SRef(322), SRef(323)])  // 91
+pub val shape-workspace-diagnostic-report : shape = SObj([("items", SList(SRef(91)))])  // 92
+pub val shape-workspace-diagnostic-report-partial-result : shape = SObj([("items", SList(SRef(91)))])  // 93
+pub val shape-did-open-notebook-document-params : shape = SObj([("notebookDocument", SRef(242)), ("cellTextDocuments", SList(SRef(243)))])  // 94
+pub val shape-did-change-notebook-document-params : shape = SObj([("notebookDocument", SRef(244)), ("change", SRef(248))])  // 95
+pub val shape-did-save-notebook-document-params : shape = SObj([("notebookDocument", SRef(249))])  // 96
+pub val shape-did-close-notebook-document-params : shape = SObj([("notebookDocument", SRef(249)), ("cellTextDocuments", SList(SRef(200)))])  // 97
+pub val shape-registration-params : shape = SObj([("registrations", SList(SRef(250)))])  // 98
+pub val shape-unregistration-params : shape = SObj([("unregisterations", SList(SRef(251)))])  // 99
+pub val shape-client-info : shape = SObj([("name", SString)])  // 100
+pub val shape-initialize-params : shape = SObj([("processId", SNullable(SInt)), ("rootUri", SNullable(SString)), ("capabilities", SRef(326))])  // 101
+pub val shape-initialize-result : shape = SObj([("capabilities", SRef(280))])  // 102
+pub val shape-initialize-error : shape = SObj([("retry", SBool)])  // 103
+pub val shape-initialized-params : shape = SObj([])  // 104
+pub val shape-did-change-configuration-params : shape = SObj([("settings", SAny)])  // 105
+pub val shape-section : shape = SOr([SString, SList(SString)])  // 106
+pub val shape-did-change-configuration-registration-options : shape = SObj([])  // 107
+pub val shape-show-message-params : shape = SObj([("type", SRef(433)), ("message", SString)])  // 108
+pub val shape-show-message-request-params : shape = SObj([("type", SRef(433)), ("message", SString)])  // 109
+pub val shape-message-action-item : shape = SObj([("title", SString)])  // 110
+pub val shape-log-message-params : shape = SObj([("type", SRef(433)), ("message", SString)])  // 111
+pub val shape-did-open-text-document-params : shape = SObj([("textDocument", SRef(243))])  // 112
+pub val shape-range-text : shape = SObj([("range", SRef(194)), ("text", SString)])  // 113
+pub val shape-text : shape = SObj([("text", SString)])  // 114
+pub val shape-text-document-content-change-event : shape = SOr([SRef(113), SRef(114)])  // 115
+pub val shape-did-change-text-document-params : shape = SObj([("textDocument", SRef(281)), ("contentChanges", SList(SRef(115)))])  // 116
+pub val shape-text-document-change-registration-options : shape = SObj([("documentSelector", SNullable(SList(SRef(21)))), ("syncKind", SRef(434))])  // 117
+pub val shape-did-close-text-document-params : shape = SObj([("textDocument", SRef(200))])  // 118
+pub val shape-did-save-text-document-params : shape = SObj([("textDocument", SRef(200))])  // 119
+pub val shape-text-document-save-registration-options : shape = SObj([("documentSelector", SNullable(SList(SRef(21))))])  // 120
+pub val shape-will-save-text-document-params : shape = SObj([("textDocument", SRef(200)), ("reason", SRef(435))])  // 121
+pub val shape-text-edit : shape = SObj([("range", SRef(194)), ("newText", SString)])  // 122
+pub val shape-did-change-watched-files-params : shape = SObj([("changes", SList(SRef(283)))])  // 123
+pub val shape-did-change-watched-files-registration-options : shape = SObj([("watchers", SList(SRef(285)))])  // 124
+pub val shape-publish-diagnostics-params : shape = SObj([("uri", SString), ("diagnostics", SList(SRef(287)))])  // 125
+pub val shape-completion-params : shape = SObj([("textDocument", SRef(200)), ("position", SRef(205))])  // 126
+pub val shape-completion-item-text-edit : shape = SOr([SRef(122), SRef(290)])  // 127
+pub val shape-completion-item : shape = SObj([("label", SString)])  // 128
+pub val shape-insert-replace : shape = SObj([("insert", SRef(194)), ("replace", SRef(194))])  // 129
+pub val shape-edit-range : shape = SOr([SRef(194), SRef(129)])  // 130
+pub val shape-item-defaults : shape = SObj([])  // 131
+pub val shape-completion-list : shape = SObj([("isIncomplete", SBool), ("items", SList(SRef(128)))])  // 132
+pub val shape-completion-registration-options : shape = SObj([("documentSelector", SNullable(SList(SRef(21))))])  // 133
+pub val shape-hover-params : shape = SObj([("textDocument", SRef(200)), ("position", SRef(205))])  // 134
+pub val shape-language-value : shape = SObj([("language", SString), ("value", SString)])  // 135
+pub val shape-marked-string : shape = SOr([SString, SRef(135)])  // 136
+pub val shape-contents : shape = SOr([SRef(233), SRef(136), SList(SRef(136))])  // 137
+pub val shape-hover : shape = SObj([("contents", SRef(137))])  // 138
+pub val shape-hover-registration-options : shape = SObj([("documentSelector", SNullable(SList(SRef(21))))])  // 139
+pub val shape-signature-help-params : shape = SObj([("textDocument", SRef(200)), ("position", SRef(205))])  // 140
+pub val shape-signature-help : shape = SObj([("signatures", SList(SRef(295)))])  // 141
+pub val shape-signature-help-registration-options : shape = SObj([("documentSelector", SNullable(SList(SRef(21))))])  // 142
+pub val shape-definition-params : shape = SObj([("textDocument", SRef(200)), ("position", SRef(205))])  // 143
+pub val shape-definition-registration-options : shape = SObj([("documentSelector", SNullable(SList(SRef(21))))])  // 144
+pub val shape-reference-params : shape = SObj([("textDocument", SRef(200)), ("position", SRef(205)), ("context", SRef(298))])  // 145
+pub val shape-reference-registration-options : shape = SObj([("documentSelector", SNullable(SList(SRef(21))))])  // 146
+pub val shape-document-highlight-params : shape = SObj([("textDocument", SRef(200)), ("position", SRef(205))])  // 147
+pub val shape-document-highlight : shape = SObj([("range", SRef(194))])  // 148
+pub val shape-document-highlight-registration-options : shape = SObj([("documentSelector", SNullable(SList(SRef(21))))])  // 149
+pub val shape-document-symbol-params : shape = SObj([("textDocument", SRef(200))])  // 150
+pub val shape-symbol-information : shape = SObj([("name", SString), ("kind", SRef(428)), ("location", SRef(16))])  // 151
+pub val shape-document-symbol : shape = SObj([("name", SString), ("kind", SRef(428)), ("range", SRef(194)), ("selectionRange", SRef(194))])  // 152
+pub val shape-document-symbol-registration-options : shape = SObj([("documentSelector", SNullable(SList(SRef(21))))])  // 153
+pub val shape-code-action-params : shape = SObj([("textDocument", SRef(200)), ("range", SRef(194)), ("context", SRef(303))])  // 154
+pub val shape-command : shape = SObj([("title", SString), ("command", SString)])  // 155
+pub val shape-disabled : shape = SObj([("reason", SString)])  // 156
+pub val shape-code-action : shape = SObj([("title", SString)])  // 157
+pub val shape-code-action-registration-options : shape = SObj([("documentSelector", SNullable(SList(SRef(21))))])  // 158
+pub val shape-workspace-symbol-params : shape = SObj([("query", SString)])  // 159
+pub val shape-uri : shape = SObj([("uri", SString)])  // 160
+pub val shape-workspace-symbol-location : shape = SOr([SRef(16), SRef(160)])  // 161
+pub val shape-workspace-symbol : shape = SObj([("name", SString), ("kind", SRef(428)), ("location", SRef(161))])  // 162
+pub val shape-workspace-symbol-registration-options : shape = SObj([])  // 163
+pub val shape-code-lens-params : shape = SObj([("textDocument", SRef(200))])  // 164
+pub val shape-code-lens : shape = SObj([("range", SRef(194))])  // 165
+pub val shape-code-lens-registration-options : shape = SObj([("documentSelector", SNullable(SList(SRef(21))))])  // 166
+pub val shape-document-link-params : shape = SObj([("textDocument", SRef(200))])  // 167
+pub val shape-document-link : shape = SObj([("range", SRef(194))])  // 168
+pub val shape-document-link-registration-options : shape = SObj([("documentSelector", SNullable(SList(SRef(21))))])  // 169
+pub val shape-document-formatting-params : shape = SObj([("textDocument", SRef(200)), ("options", SRef(308))])  // 170
+pub val shape-document-formatting-registration-options : shape = SObj([("documentSelector", SNullable(SList(SRef(21))))])  // 171
+pub val shape-document-range-formatting-params : shape = SObj([("textDocument", SRef(200)), ("range", SRef(194)), ("options", SRef(308))])  // 172
+pub val shape-document-range-formatting-registration-options : shape = SObj([("documentSelector", SNullable(SList(SRef(21))))])  // 173
+pub val shape-document-on-type-formatting-params : shape = SObj([("textDocument", SRef(200)), ("position", SRef(205)), ("ch", SString), ("options", SRef(308))])  // 174
+pub val shape-document-on-type-formatting-registration-options : shape = SObj([("documentSelector", SNullable(SList(SRef(21)))), ("firstTriggerCharacter", SString)])  // 175
+pub val shape-rename-params : shape = SObj([("textDocument", SRef(200)), ("position", SRef(205)), ("newName", SString)])  // 176
+pub val shape-rename-registration-options : shape = SObj([("documentSelector", SNullable(SList(SRef(21))))])  // 177
+pub val shape-prepare-rename-params : shape = SObj([("textDocument", SRef(200)), ("position", SRef(205))])  // 178
+pub val shape-execute-command-params : shape = SObj([("command", SString)])  // 179
+pub val shape-execute-command-registration-options : shape = SObj([("commands", SList(SString))])  // 180
+pub val shape-apply-workspace-edit-params : shape = SObj([("edit", SRef(67))])  // 181
+pub val shape-apply-workspace-edit-result : shape = SObj([("applied", SBool)])  // 182
+pub val shape-work-done-progress-begin : shape = SObj([("kind", SStr("begin")), ("title", SString)])  // 183
+pub val shape-work-done-progress-report : shape = SObj([("kind", SStr("report"))])  // 184
+pub val shape-work-done-progress-end : shape = SObj([("kind", SStr("end"))])  // 185
+pub val shape-set-trace-params : shape = SObj([("value", SRef(442))])  // 186
+pub val shape-log-trace-params : shape = SObj([("message", SString)])  // 187
+pub val shape-cancel-params : shape = SObj([("id", SRef(286))])  // 188
+pub val shape-progress-params : shape = SObj([("token", SRef(14)), ("value", SAny)])  // 189
+pub val shape-text-document-position-params : shape = SObj([("textDocument", SRef(200)), ("position", SRef(205))])  // 190
+pub val shape-work-done-progress-params : shape = SObj([])  // 191
+pub val shape-partial-result-params : shape = SObj([])  // 192
+pub val shape-location-link : shape = SObj([("targetUri", SString), ("targetRange", SRef(194)), ("targetSelectionRange", SRef(194))])  // 193
+pub val shape-range : shape = SObj([("start", SRef(205)), ("end", SRef(205))])  // 194
+pub val shape-implementation-options : shape = SObj([])  // 195
+pub val shape-static-registration-options : shape = SObj([])  // 196
+pub val shape-type-definition-options : shape = SObj([])  // 197
+pub val shape-workspace-folders-change-event : shape = SObj([("added", SList(SRef(25))), ("removed", SList(SRef(25)))])  // 198
+pub val shape-configuration-item : shape = SObj([])  // 199
+pub val shape-text-document-identifier : shape = SObj([("uri", SString)])  // 200
+pub val shape-color : shape = SObj([("red", SNum), ("green", SNum), ("blue", SNum), ("alpha", SNum)])  // 201
+pub val shape-document-color-options : shape = SObj([])  // 202
+pub val shape-folding-range-options : shape = SObj([])  // 203
+pub val shape-declaration-options : shape = SObj([])  // 204
+pub val shape-position : shape = SObj([("line", SInt), ("character", SInt)])  // 205
+pub val shape-selection-range-options : shape = SObj([])  // 206
+pub val shape-call-hierarchy-options : shape = SObj([])  // 207
+pub val shape-range-object : shape = SObj([])  // 208
+pub val shape-semantic-tokens-range : shape = SOr([SBool, SRef(208)])  // 209
+pub val shape-delta : shape = SObj([])  // 210
+pub val shape-full : shape = SOr([SBool, SRef(210)])  // 211
+pub val shape-semantic-tokens-options : shape = SObj([("legend", SRef(314))])  // 212
+pub val shape-semantic-tokens-edit : shape = SObj([("start", SInt), ("deleteCount", SInt)])  // 213
+pub val shape-linked-editing-range-options : shape = SObj([])  // 214
+pub val shape-file-create : shape = SObj([("uri", SString)])  // 215
+pub val shape-edits : shape = SOr([SRef(122), SRef(316)])  // 216
+pub val shape-text-document-edit : shape = SObj([("textDocument", SRef(315)), ("edits", SList(SRef(216)))])  // 217
+pub val shape-create-file : shape = SObj([("kind", SStr("create")), ("uri", SString)])  // 218
+pub val shape-rename-file : shape = SObj([("kind", SStr("rename")), ("oldUri", SString), ("newUri", SString)])  // 219
+pub val shape-delete-file : shape = SObj([("kind", SStr("delete")), ("uri", SString)])  // 220
+pub val shape-change-annotation : shape = SObj([("label", SString)])  // 221
+pub val shape-file-operation-filter : shape = SObj([("pattern", SRef(321))])  // 222
+pub val shape-file-rename : shape = SObj([("oldUri", SString), ("newUri", SString)])  // 223
+pub val shape-file-delete : shape = SObj([("uri", SString)])  // 224
+pub val shape-moniker-options : shape = SObj([])  // 225
+pub val shape-type-hierarchy-options : shape = SObj([])  // 226
+pub val shape-inline-value-context : shape = SObj([("frameId", SInt), ("stoppedLocation", SRef(194))])  // 227
+pub val shape-inline-value-text : shape = SObj([("range", SRef(194)), ("text", SString)])  // 228
+pub val shape-inline-value-variable-lookup : shape = SObj([("range", SRef(194)), ("caseSensitiveLookup", SBool)])  // 229
+pub val shape-inline-value-evaluatable-expression : shape = SObj([("range", SRef(194))])  // 230
+pub val shape-inline-value-options : shape = SObj([])  // 231
+pub val shape-inlay-hint-label-part : shape = SObj([("value", SString)])  // 232
+pub val shape-markup-content : shape = SObj([("kind", SRef(443)), ("value", SString)])  // 233
+pub val shape-inlay-hint-options : shape = SObj([])  // 234
+pub val shape-related-documents : shape = SOr([SRef(238), SRef(239)])  // 235
+pub val shape-related-full-document-diagnostic-report : shape = SObj([("kind", SStr("full")), ("items", SList(SRef(287)))])  // 236
+pub val shape-related-unchanged-document-diagnostic-report : shape = SObj([("kind", SStr("unchanged")), ("resultId", SString)])  // 237
+pub val shape-full-document-diagnostic-report : shape = SObj([("kind", SStr("full")), ("items", SList(SRef(287)))])  // 238
+pub val shape-unchanged-document-diagnostic-report : shape = SObj([("kind", SStr("unchanged")), ("resultId", SString)])  // 239
+pub val shape-diagnostic-options : shape = SObj([("interFileDependencies", SBool), ("workspaceDiagnostics", SBool)])  // 240
+pub val shape-previous-result-id : shape = SObj([("uri", SString), ("value", SString)])  // 241
+pub val shape-notebook-document : shape = SObj([("uri", SString), ("notebookType", SString), ("version", SInt), ("cells", SList(SRef(324)))])  // 242
+pub val shape-text-document-item : shape = SObj([("uri", SString), ("languageId", SString), ("version", SInt), ("text", SString)])  // 243
+pub val shape-versioned-notebook-document-identifier : shape = SObj([("version", SInt), ("uri", SString)])  // 244
+pub val shape-structure : shape = SObj([("array", SRef(325))])  // 245
+pub val shape-text-content : shape = SObj([("document", SRef(281)), ("changes", SList(SRef(115)))])  // 246
+pub val shape-notebook-document-change-event-cells : shape = SObj([])  // 247
+pub val shape-notebook-document-change-event : shape = SObj([])  // 248
+pub val shape-notebook-document-identifier : shape = SObj([("uri", SString)])  // 249
+pub val shape-registration : shape = SObj([("id", SString), ("method", SString)])  // 250
+pub val shape-unregistration : shape = SObj([("id", SString), ("method", SString)])  // 251
+pub val shape-workspace-folders-initialize-params : shape = SObj([])  // 252
+pub val shape-text-document-sync : shape = SOr([SRef(328), SRef(434)])  // 253
+pub val shape-notebook-document-sync : shape = SOr([SRef(337), SRef(338)])  // 254
+pub val shape-hover-provider : shape = SOr([SBool, SRef(293)])  // 255
+pub val shape-declaration-provider : shape = SOr([SBool, SRef(204), SRef(39)])  // 256
+pub val shape-definition-provider : shape = SOr([SBool, SRef(297)])  // 257
+pub val shape-type-definition-provider : shape = SOr([SBool, SRef(197), SRef(24)])  // 258
+pub val shape-implementation-provider : shape = SOr([SBool, SRef(195), SRef(22)])  // 259
+pub val shape-references-provider : shape = SOr([SBool, SRef(299)])  // 260
+pub val shape-document-highlight-provider : shape = SOr([SBool, SRef(300)])  // 261
+pub val shape-document-symbol-provider : shape = SOr([SBool, SRef(302)])  // 262
+pub val shape-code-action-provider : shape = SOr([SBool, SRef(304)])  // 263
+pub val shape-color-provider : shape = SOr([SBool, SRef(202), SRef(30)])  // 264
+pub val shape-workspace-symbol-provider : shape = SOr([SBool, SRef(305)])  // 265
+pub val shape-document-formatting-provider : shape = SOr([SBool, SRef(309)])  // 266
+pub val shape-document-range-formatting-provider : shape = SOr([SBool, SRef(310)])  // 267
+pub val shape-rename-provider : shape = SOr([SBool, SRef(312)])  // 268
+pub val shape-folding-range-provider : shape = SOr([SBool, SRef(203), SRef(37)])  // 269
+pub val shape-selection-range-provider : shape = SOr([SBool, SRef(206), SRef(42)])  // 270
+pub val shape-call-hierarchy-provider : shape = SOr([SBool, SRef(207), SRef(47)])  // 271
+pub val shape-linked-editing-range-provider : shape = SOr([SBool, SRef(214), SRef(64)])  // 272
+pub val shape-semantic-tokens-provider : shape = SOr([SRef(212), SRef(55)])  // 273
+pub val shape-moniker-provider : shape = SOr([SBool, SRef(225), SRef(73)])  // 274
+pub val shape-type-hierarchy-provider : shape = SOr([SBool, SRef(226), SRef(76)])  // 275
+pub val shape-inline-value-provider : shape = SOr([SBool, SRef(231), SRef(80)])  // 276
+pub val shape-inlay-hint-provider : shape = SOr([SBool, SRef(234), SRef(85)])  // 277
+pub val shape-diagnostic-provider : shape = SOr([SRef(240), SRef(89)])  // 278
+pub val shape-workspace : shape = SObj([])  // 279
+pub val shape-server-capabilities : shape = SObj([])  // 280
+pub val shape-versioned-text-document-identifier : shape = SObj([("uri", SString), ("version", SInt)])  // 281
+pub val shape-save-options : shape = SObj([])  // 282
+pub val shape-file-event : shape = SObj([("uri", SString), ("type", SRef(445))])  // 283
+pub val shape-glob-pattern : shape = SOr([SString, SRef(357)])  // 284
+pub val shape-file-system-watcher : shape = SObj([("globPattern", SRef(284))])  // 285
+pub val shape-code : shape = SOr([SInt, SString])  // 286
+pub val shape-diagnostic : shape = SObj([("range", SRef(194)), ("message", SString)])  // 287
+pub val shape-completion-context : shape = SObj([("triggerKind", SRef(449))])  // 288
+pub val shape-completion-item-label-details : shape = SObj([])  // 289
+pub val shape-insert-replace-edit : shape = SObj([("newText", SString), ("insert", SRef(194)), ("replace", SRef(194))])  // 290
+pub val shape-completion-options-completion-item : shape = SObj([])  // 291
+pub val shape-completion-options : shape = SObj([])  // 292
+pub val shape-hover-options : shape = SObj([])  // 293
+pub val shape-signature-help-context : shape = SObj([("triggerKind", SRef(450)), ("isRetrigger", SBool)])  // 294
+pub val shape-signature-information : shape = SObj([("label", SString)])  // 295
+pub val shape-signature-help-options : shape = SObj([])  // 296
+pub val shape-definition-options : shape = SObj([])  // 297
+pub val shape-reference-context : shape = SObj([("includeDeclaration", SBool)])  // 298
+pub val shape-reference-options : shape = SObj([])  // 299
+pub val shape-document-highlight-options : shape = SObj([])  // 300
+pub val shape-base-symbol-information : shape = SObj([("name", SString), ("kind", SRef(428))])  // 301
+pub val shape-document-symbol-options : shape = SObj([])  // 302
+pub val shape-code-action-context : shape = SObj([("diagnostics", SList(SRef(287)))])  // 303
+pub val shape-code-action-options : shape = SObj([])  // 304
+pub val shape-workspace-symbol-options : shape = SObj([])  // 305
+pub val shape-code-lens-options : shape = SObj([])  // 306
+pub val shape-document-link-options : shape = SObj([])  // 307
+pub val shape-formatting-options : shape = SObj([("tabSize", SInt), ("insertSpaces", SBool)])  // 308
+pub val shape-document-formatting-options : shape = SObj([])  // 309
+pub val shape-document-range-formatting-options : shape = SObj([])  // 310
+pub val shape-document-on-type-formatting-options : shape = SObj([("firstTriggerCharacter", SString)])  // 311
+pub val shape-rename-options : shape = SObj([])  // 312
+pub val shape-execute-command-options : shape = SObj([("commands", SList(SString))])  // 313
+pub val shape-semantic-tokens-legend : shape = SObj([("tokenTypes", SList(SString)), ("tokenModifiers", SList(SString))])  // 314
+pub val shape-optional-versioned-text-document-identifier : shape = SObj([("uri", SString), ("version", SNullable(SInt))])  // 315
+pub val shape-annotated-text-edit : shape = SObj([("range", SRef(194)), ("newText", SString), ("annotationId", SString)])  // 316
+pub val shape-resource-operation : shape = SObj([("kind", SString)])  // 317
+pub val shape-create-file-options : shape = SObj([])  // 318
+pub val shape-rename-file-options : shape = SObj([])  // 319
+pub val shape-delete-file-options : shape = SObj([])  // 320
+pub val shape-file-operation-pattern : shape = SObj([("glob", SString)])  // 321
+pub val shape-workspace-full-document-diagnostic-report : shape = SObj([("kind", SStr("full")), ("items", SList(SRef(287))), ("uri", SString), ("version", SNullable(SInt))])  // 322
+pub val shape-workspace-unchanged-document-diagnostic-report : shape = SObj([("kind", SStr("unchanged")), ("resultId", SString), ("uri", SString), ("version", SNullable(SInt))])  // 323
+pub val shape-notebook-cell : shape = SObj([("kind", SRef(453)), ("document", SString)])  // 324
+pub val shape-notebook-cell-array-change : shape = SObj([("start", SInt), ("deleteCount", SInt)])  // 325
+pub val shape-client-capabilities : shape = SObj([])  // 326
+pub val shape-save : shape = SOr([SBool, SRef(282)])  // 327
+pub val shape-text-document-sync-options : shape = SObj([])  // 328
+pub val shape-notebook-type : shape = SObj([("notebookType", SString)])  // 329
+pub val shape-notebook-document-filter-scheme : shape = SObj([("scheme", SString)])  // 330
+pub val shape-notebook-document-filter-pattern : shape = SObj([("pattern", SString)])  // 331
+pub val shape-notebook-document-filter : shape = SOr([SRef(329), SRef(330), SRef(331)])  // 332
+pub val shape-notebook-selector-notebook : shape = SObj([("notebook", SRef(346))])  // 333
+pub val shape-cells-cells : shape = SObj([("language", SString)])  // 334
+pub val shape-notebook-selector-cells : shape = SObj([("cells", SList(SRef(334)))])  // 335
+pub val shape-notebook-selector : shape = SOr([SRef(333), SRef(335)])  // 336
+pub val shape-notebook-document-sync-options : shape = SObj([("notebookSelector", SList(SRef(336)))])  // 337
+pub val shape-notebook-document-sync-registration-options : shape = SObj([("notebookSelector", SList(SRef(336)))])  // 338
+pub val shape-change-notifications : shape = SOr([SString, SBool])  // 339
+pub val shape-workspace-folders-server-capabilities : shape = SObj([])  // 340
+pub val shape-file-operation-options : shape = SObj([])  // 341
+pub val shape-code-description : shape = SObj([("href", SString)])  // 342
+pub val shape-diagnostic-related-information : shape = SObj([("location", SRef(16)), ("message", SString)])  // 343
+pub val shape-parameter-information-label : shape = SOr([SString, STuple([SInt, SInt])])  // 344
+pub val shape-parameter-information : shape = SObj([("label", SRef(344))])  // 345
+pub val shape-notebook-cell-text-document-filter-notebook : shape = SOr([SString, SRef(332)])  // 346
+pub val shape-notebook-cell-text-document-filter : shape = SObj([("notebook", SRef(346))])  // 347
+pub val shape-file-operation-pattern-options : shape = SObj([])  // 348
+pub val shape-execution-summary : shape = SObj([("executionOrder", SInt)])  // 349
+pub val shape-workspace-client-capabilities : shape = SObj([])  // 350
+pub val shape-text-document-client-capabilities : shape = SObj([])  // 351
+pub val shape-notebook-document-client-capabilities : shape = SObj([("synchronization", SRef(416))])  // 352
+pub val shape-window-client-capabilities : shape = SObj([])  // 353
+pub val shape-stale-request-support : shape = SObj([("cancel", SBool), ("retryOnContentModified", SList(SString))])  // 354
+pub val shape-general-client-capabilities : shape = SObj([])  // 355
+pub val shape-base-uri : shape = SOr([SRef(25), SString])  // 356
+pub val shape-relative-pattern : shape = SObj([("baseUri", SRef(356)), ("pattern", SString)])  // 357
+pub val shape-change-annotation-support : shape = SObj([])  // 358
+pub val shape-workspace-edit-client-capabilities : shape = SObj([])  // 359
+pub val shape-did-change-configuration-client-capabilities : shape = SObj([])  // 360
+pub val shape-did-change-watched-files-client-capabilities : shape = SObj([])  // 361
+pub val shape-workspace-symbol-client-capabilities : shape = SObj([])  // 362
+pub val shape-execute-command-client-capabilities : shape = SObj([])  // 363
+pub val shape-semantic-tokens-workspace-client-capabilities : shape = SObj([])  // 364
+pub val shape-code-lens-workspace-client-capabilities : shape = SObj([])  // 365
+pub val shape-file-operation-client-capabilities : shape = SObj([])  // 366
+pub val shape-inline-value-workspace-client-capabilities : shape = SObj([])  // 367
+pub val shape-inlay-hint-workspace-client-capabilities : shape = SObj([])  // 368
+pub val shape-diagnostic-workspace-client-capabilities : shape = SObj([])  // 369
+pub val shape-text-document-sync-client-capabilities : shape = SObj([])  // 370
+pub val shape-completion-item-tag-support : shape = SObj([("valueSet", SList(SRef(437)))])  // 371
+pub val shape-insert-text-mode-support : shape = SObj([("valueSet", SList(SRef(439)))])  // 372
+pub val shape-completion-client-capabilities-completion-item : shape = SObj([])  // 373
+pub val shape-completion-completion-item-kind : shape = SObj([])  // 374
+pub val shape-completion-completion-list : shape = SObj([])  // 375
+pub val shape-completion-client-capabilities : shape = SObj([])  // 376
+pub val shape-hover-client-capabilities : shape = SObj([])  // 377
+pub val shape-signature-information-parameter-information : shape = SObj([])  // 378
+pub val shape-signature-help-signature-information : shape = SObj([])  // 379
+pub val shape-signature-help-client-capabilities : shape = SObj([])  // 380
+pub val shape-declaration-client-capabilities : shape = SObj([])  // 381
+pub val shape-definition-client-capabilities : shape = SObj([])  // 382
+pub val shape-type-definition-client-capabilities : shape = SObj([])  // 383
+pub val shape-implementation-client-capabilities : shape = SObj([])  // 384
+pub val shape-reference-client-capabilities : shape = SObj([])  // 385
+pub val shape-document-highlight-client-capabilities : shape = SObj([])  // 386
+pub val shape-document-symbol-symbol-kind : shape = SObj([])  // 387
+pub val shape-document-symbol-tag-support : shape = SObj([("valueSet", SList(SRef(429)))])  // 388
+pub val shape-document-symbol-client-capabilities : shape = SObj([])  // 389
+pub val shape-code-action-literal-support-code-action-kind : shape = SObj([("valueSet", SList(SRef(441)))])  // 390
+pub val shape-code-action-literal-support : shape = SObj([("codeActionKind", SRef(390))])  // 391
+pub val shape-code-action-client-capabilities : shape = SObj([])  // 392
+pub val shape-code-lens-client-capabilities : shape = SObj([])  // 393
+pub val shape-document-link-client-capabilities : shape = SObj([])  // 394
+pub val shape-document-color-client-capabilities : shape = SObj([])  // 395
+pub val shape-document-formatting-client-capabilities : shape = SObj([])  // 396
+pub val shape-document-range-formatting-client-capabilities : shape = SObj([])  // 397
+pub val shape-document-on-type-formatting-client-capabilities : shape = SObj([])  // 398
+pub val shape-rename-client-capabilities : shape = SObj([])  // 399
+pub val shape-folding-range-folding-range-kind : shape = SObj([])  // 400
+pub val shape-folding-range-folding-range : shape = SObj([])  // 401
+pub val shape-folding-range-client-capabilities : shape = SObj([])  // 402
+pub val shape-selection-range-client-capabilities : shape = SObj([])  // 403
+pub val shape-publish-diagnostics-tag-support : shape = SObj([("valueSet", SList(SRef(448)))])  // 404
+pub val shape-publish-diagnostics-client-capabilities : shape = SObj([])  // 405
+pub val shape-call-hierarchy-client-capabilities : shape = SObj([])  // 406
+pub val shape-requests : shape = SObj([])  // 407
+pub val shape-semantic-tokens-client-capabilities : shape = SObj([("requests", SRef(407)), ("tokenTypes", SList(SString)), ("tokenModifiers", SList(SString)), ("formats", SList(SRef(457)))])  // 408
+pub val shape-linked-editing-range-client-capabilities : shape = SObj([])  // 409
+pub val shape-moniker-client-capabilities : shape = SObj([])  // 410
+pub val shape-type-hierarchy-client-capabilities : shape = SObj([])  // 411
+pub val shape-inline-value-client-capabilities : shape = SObj([])  // 412
+pub val shape-resolve-support : shape = SObj([("properties", SList(SString))])  // 413
+pub val shape-inlay-hint-client-capabilities : shape = SObj([])  // 414
+pub val shape-diagnostic-client-capabilities : shape = SObj([])  // 415
+pub val shape-notebook-document-sync-client-capabilities : shape = SObj([])  // 416
+pub val shape-show-message-request-message-action-item : shape = SObj([])  // 417
+pub val shape-show-message-request-client-capabilities : shape = SObj([])  // 418
+pub val shape-show-document-client-capabilities : shape = SObj([("support", SBool)])  // 419
+pub val shape-regular-expressions-client-capabilities : shape = SObj([("engine", SString)])  // 420
+pub val shape-markdown-client-capabilities : shape = SObj([("parser", SString)])  // 421
+pub val shape-semantic-token-types : shape = SEnum(True, [])  // 422
+pub val shape-semantic-token-modifiers : shape = SEnum(True, [])  // 423
+pub val shape-document-diagnostic-report-kind : shape = SEnum(True, [JSString("full"), JSString("unchanged")])  // 424
+pub val shape-error-codes : shape = SEnum(False, [])  // 425
+pub val shape-lsp-error-codes : shape = SEnum(False, [])  // 426
+pub val shape-folding-range-kind : shape = SEnum(True, [])  // 427
+pub val shape-symbol-kind : shape = SEnum(False, [JSInt(1), JSInt(2), JSInt(3), JSInt(4), JSInt(5), JSInt(6), JSInt(7), JSInt(8), JSInt(9), JSInt(10), JSInt(11), JSInt(12), JSInt(13), JSInt(14), JSInt(15), JSInt(16), JSInt(17), JSInt(18), JSInt(19), JSInt(20), JSInt(21), JSInt(22), JSInt(23), JSInt(24), JSInt(25), JSInt(26)])  // 428
+pub val shape-symbol-tag : shape = SEnum(False, [JSInt(1)])  // 429
+pub val shape-uniqueness-level : shape = SEnum(True, [JSString("document"), JSString("project"), JSString("group"), JSString("scheme"), JSString("global")])  // 430
+pub val shape-moniker-kind : shape = SEnum(True, [JSString("import"), JSString("export"), JSString("local")])  // 431
+pub val shape-inlay-hint-kind : shape = SEnum(False, [JSInt(1), JSInt(2)])  // 432
+pub val shape-message-type : shape = SEnum(False, [JSInt(1), JSInt(2), JSInt(3), JSInt(4), JSInt(5)])  // 433
+pub val shape-text-document-sync-kind : shape = SEnum(False, [JSInt(0), JSInt(1), JSInt(2)])  // 434
+pub val shape-text-document-save-reason : shape = SEnum(False, [JSInt(1), JSInt(2), JSInt(3)])  // 435
+pub val shape-completion-item-kind : shape = SEnum(False, [JSInt(1), JSInt(2), JSInt(3), JSInt(4), JSInt(5), JSInt(6), JSInt(7), JSInt(8), JSInt(9), JSInt(10), JSInt(11), JSInt(12), JSInt(13), JSInt(14), JSInt(15), JSInt(16), JSInt(17), JSInt(18), JSInt(19), JSInt(20), JSInt(21), JSInt(22), JSInt(23), JSInt(24), JSInt(25)])  // 436
+pub val shape-completion-item-tag : shape = SEnum(False, [JSInt(1)])  // 437
+pub val shape-insert-text-format : shape = SEnum(False, [JSInt(1), JSInt(2)])  // 438
+pub val shape-insert-text-mode : shape = SEnum(False, [JSInt(1), JSInt(2)])  // 439
+pub val shape-document-highlight-kind : shape = SEnum(False, [JSInt(1), JSInt(2), JSInt(3)])  // 440
+pub val shape-code-action-kind : shape = SEnum(True, [])  // 441
+pub val shape-trace-values : shape = SEnum(True, [JSString("off"), JSString("messages"), JSString("verbose")])  // 442
+pub val shape-markup-kind : shape = SEnum(True, [JSString("plaintext"), JSString("markdown")])  // 443
+pub val shape-position-encoding-kind : shape = SEnum(True, [])  // 444
+pub val shape-file-change-type : shape = SEnum(False, [JSInt(1), JSInt(2), JSInt(3)])  // 445
+pub val shape-watch-kind : shape = SEnum(False, [])  // 446
+pub val shape-diagnostic-severity : shape = SEnum(False, [JSInt(1), JSInt(2), JSInt(3), JSInt(4)])  // 447
+pub val shape-diagnostic-tag : shape = SEnum(False, [JSInt(1), JSInt(2)])  // 448
+pub val shape-completion-trigger-kind : shape = SEnum(False, [JSInt(1), JSInt(2), JSInt(3)])  // 449
+pub val shape-signature-help-trigger-kind : shape = SEnum(False, [JSInt(1), JSInt(2), JSInt(3)])  // 450
+pub val shape-code-action-trigger-kind : shape = SEnum(False, [JSInt(1), JSInt(2)])  // 451
+pub val shape-file-operation-pattern-kind : shape = SEnum(True, [JSString("file"), JSString("folder")])  // 452
+pub val shape-notebook-cell-kind : shape = SEnum(False, [JSInt(1), JSInt(2)])  // 453
+pub val shape-resource-operation-kind : shape = SEnum(True, [JSString("create"), JSString("rename"), JSString("delete")])  // 454
+pub val shape-failure-handling-kind : shape = SEnum(True, [JSString("abort"), JSString("transactional"), JSString("textOnlyTransactional"), JSString("undo")])  // 455
+pub val shape-prepare-support-default-behavior : shape = SEnum(False, [JSInt(1)])  // 456
+pub val shape-token-format : shape = SEnum(True, [JSString("relative")])  // 457

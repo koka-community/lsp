@@ -21,6 +21,9 @@ import lsp/protocol/internal/validate
 pub type json-workspace-document-diagnostic-report
 pub alias workspace-document-diagnostic-report = t-json<json-workspace-document-diagnostic-report>
 
+pub type json-related-documents
+pub alias related-documents = t-json<json-related-documents>
+
 // A diagnostic report with a full set of problems.
 pub type json-full-document-diagnostic-report
 pub alias full-document-diagnostic-report = t-json<json-full-document-diagnostic-report>
@@ -29,8 +32,8 @@ pub alias full-document-diagnostic-report = t-json<json-full-document-diagnostic
 pub type json-unchanged-document-diagnostic-report
 pub alias unchanged-document-diagnostic-report = t-json<json-unchanged-document-diagnostic-report>
 
-pub type json-diagnostic-code
-pub alias diagnostic-code = t-json<json-diagnostic-code>
+pub type json-code
+pub alias code = t-json<json-code>
 
 // Represents a diagnostic, such as a compiler error or warning. Diagnostic objects are only valid in the scope of a resource.
 pub type json-diagnostic
@@ -61,30 +64,55 @@ pub type json-diagnostic-tag
 pub alias diagnostic-tag = t-json<json-diagnostic-tag>
 
 // A workspace diagnostic document report.
-pub fun workspace-full-document-diagnostic-report/workspace-document-diagnostic-report(x: workspace-full-document-diagnostic-report): workspace-document-diagnostic-report
+pub fun full/workspace-document-diagnostic-report(x: workspace-full-document-diagnostic-report): workspace-document-diagnostic-report
   unsafe/t-json(unsafe/json(x))
-pub fun workspace-unchanged-document-diagnostic-report/workspace-document-diagnostic-report(x: workspace-unchanged-document-diagnostic-report): workspace-document-diagnostic-report
+pub fun unchanged/workspace-document-diagnostic-report(x: workspace-unchanged-document-diagnostic-report): workspace-document-diagnostic-report
   unsafe/t-json(unsafe/json(x))
 
 // The alternative a `workspace-document-diagnostic-report` holds.
 pub type workspace-document-diagnostic-report-view
-  workspace-document-diagnostic-report/WorkspaceFullDocumentDiagnosticReport(workspace-full-document-diagnostic-report: workspace-full-document-diagnostic-report)
-  workspace-document-diagnostic-report/WorkspaceUnchangedDocumentDiagnosticReport(workspace-unchanged-document-diagnostic-report: workspace-unchanged-document-diagnostic-report)
+  workspace-document-diagnostic-report/Full(full: workspace-full-document-diagnostic-report)
+  workspace-document-diagnostic-report/Unchanged(unchanged: workspace-unchanged-document-diagnostic-report)
 
 pub fun workspace-document-diagnostic-report/view(v: workspace-document-diagnostic-report): workspace-document-diagnostic-report-view
   val j = unsafe/json(v)
-  if conforms(j, shape-workspace-full-document-diagnostic-report) then workspace-document-diagnostic-report/WorkspaceFullDocumentDiagnosticReport(unsafe/t-json(j))
-  else workspace-document-diagnostic-report/WorkspaceUnchangedDocumentDiagnosticReport(unsafe/t-json(j))
+  if conforms(j, shape-workspace-full-document-diagnostic-report) then workspace-document-diagnostic-report/Full(unsafe/t-json(j))
+  else workspace-document-diagnostic-report/Unchanged(unsafe/t-json(j))
 
-pub fun workspace-document-diagnostic-report/cases(v: workspace-document-diagnostic-report, workspace-full-document-diagnostic-report: workspace-full-document-diagnostic-report -> e a, workspace-unchanged-document-diagnostic-report: workspace-unchanged-document-diagnostic-report -> e a): e a
+pub fun workspace-document-diagnostic-report/cases(v: workspace-document-diagnostic-report, full: workspace-full-document-diagnostic-report -> e a, unchanged: workspace-unchanged-document-diagnostic-report -> e a): e a
   match v.view
-    workspace-document-diagnostic-report/WorkspaceFullDocumentDiagnosticReport(x) -> workspace-full-document-diagnostic-report(x)
-    workspace-document-diagnostic-report/WorkspaceUnchangedDocumentDiagnosticReport(x) -> workspace-unchanged-document-diagnostic-report(x)
+    workspace-document-diagnostic-report/Full(x) -> full(x)
+    workspace-document-diagnostic-report/Unchanged(x) -> unchanged(x)
 
-pub fun workspace-document-diagnostic-report/as-workspace-full-document-diagnostic-report(v: workspace-document-diagnostic-report): maybe<workspace-full-document-diagnostic-report>
-  match v.view { workspace-document-diagnostic-report/WorkspaceFullDocumentDiagnosticReport(x) -> Just(x); _ -> Nothing }
-pub fun workspace-document-diagnostic-report/as-workspace-unchanged-document-diagnostic-report(v: workspace-document-diagnostic-report): maybe<workspace-unchanged-document-diagnostic-report>
-  match v.view { workspace-document-diagnostic-report/WorkspaceUnchangedDocumentDiagnosticReport(x) -> Just(x); _ -> Nothing }
+pub fun workspace-document-diagnostic-report/as-full(v: workspace-document-diagnostic-report): maybe<workspace-full-document-diagnostic-report>
+  match v.view { workspace-document-diagnostic-report/Full(x) -> Just(x); _ -> Nothing }
+pub fun workspace-document-diagnostic-report/as-unchanged(v: workspace-document-diagnostic-report): maybe<workspace-unchanged-document-diagnostic-report>
+  match v.view { workspace-document-diagnostic-report/Unchanged(x) -> Just(x); _ -> Nothing }
+
+pub fun full/related-documents(x: full-document-diagnostic-report): related-documents
+  unsafe/t-json(unsafe/json(x))
+pub fun unchanged/related-documents(x: unchanged-document-diagnostic-report): related-documents
+  unsafe/t-json(unsafe/json(x))
+
+// The alternative a `related-documents` holds.
+pub type related-documents-view
+  related-documents/Full(full: full-document-diagnostic-report)
+  related-documents/Unchanged(unchanged: unchanged-document-diagnostic-report)
+
+pub fun related-documents/view(v: related-documents): related-documents-view
+  val j = unsafe/json(v)
+  if conforms(j, shape-full-document-diagnostic-report) then related-documents/Full(unsafe/t-json(j))
+  else related-documents/Unchanged(unsafe/t-json(j))
+
+pub fun related-documents/cases(v: related-documents, full: full-document-diagnostic-report -> e a, unchanged: unchanged-document-diagnostic-report -> e a): e a
+  match v.view
+    related-documents/Full(x) -> full(x)
+    related-documents/Unchanged(x) -> unchanged(x)
+
+pub fun related-documents/as-full(v: related-documents): maybe<full-document-diagnostic-report>
+  match v.view { related-documents/Full(x) -> Just(x); _ -> Nothing }
+pub fun related-documents/as-unchanged(v: related-documents): maybe<unchanged-document-diagnostic-report>
+  match v.view { related-documents/Unchanged(x) -> Just(x); _ -> Nothing }
 
 // A diagnostic report with a full set of problems.
 pub fun full-document-diagnostic-report(items: list<diagnostic>, result-id: maybe<string> = Nothing): full-document-diagnostic-report
@@ -105,33 +133,33 @@ pub fun unchanged-document-diagnostic-report(result-id: string): unchanged-docum
 pub fun unchanged-document-diagnostic-report/result-id(v: unchanged-document-diagnostic-report): string
   j-string(j-req(unsafe/json(v), "resultId"))
 
-pub fun int/diagnostic-code(x: int): diagnostic-code
+pub fun int/code(x: int): code
   unsafe/t-json(JSInt(x))
-pub fun string/diagnostic-code(x: string): diagnostic-code
+pub fun string/code(x: string): code
   unsafe/t-json(JSString(x))
 
-// The alternative a `diagnostic-code` holds.
-pub type diagnostic-code-view
-  diagnostic-code/Int(int: int)
-  diagnostic-code/String(string: string)
+// The alternative a `code` holds.
+pub type code-view
+  code/Int(int: int)
+  code/String(string: string)
 
-pub fun diagnostic-code/view(v: diagnostic-code): diagnostic-code-view
+pub fun code/view(v: code): code-view
   val j = unsafe/json(v)
-  if conforms(j, SInt) then diagnostic-code/Int(j-int(j))
-  else diagnostic-code/String(j-string(j))
+  if conforms(j, SInt) then code/Int(j-int(j))
+  else code/String(j-string(j))
 
-pub fun diagnostic-code/cases(v: diagnostic-code, int: int -> e a, string: string -> e a): e a
+pub fun code/cases(v: code, int: int -> e a, string: string -> e a): e a
   match v.view
-    diagnostic-code/Int(x) -> int(x)
-    diagnostic-code/String(x) -> string(x)
+    code/Int(x) -> int(x)
+    code/String(x) -> string(x)
 
-pub fun diagnostic-code/as-int(v: diagnostic-code): maybe<int>
-  match v.view { diagnostic-code/Int(x) -> Just(x); _ -> Nothing }
-pub fun diagnostic-code/as-string(v: diagnostic-code): maybe<string>
-  match v.view { diagnostic-code/String(x) -> Just(x); _ -> Nothing }
+pub fun code/as-int(v: code): maybe<int>
+  match v.view { code/Int(x) -> Just(x); _ -> Nothing }
+pub fun code/as-string(v: code): maybe<string>
+  match v.view { code/String(x) -> Just(x); _ -> Nothing }
 
 // Represents a diagnostic, such as a compiler error or warning. Diagnostic objects are only valid in the scope of a resource.
-pub fun diagnostic(range: range, message: string, severity: maybe<diagnostic-severity> = Nothing, code: maybe<diagnostic-code> = Nothing, code-description: maybe<code-description> = Nothing, source: maybe<string> = Nothing, tags: maybe<list<diagnostic-tag>> = Nothing, related-information: maybe<list<diagnostic-related-information>> = Nothing, data: maybe<lsp-any> = Nothing): diagnostic
+pub fun diagnostic(range: range, message: string, severity: maybe<diagnostic-severity> = Nothing, code: maybe<code> = Nothing, code-description: maybe<code-description> = Nothing, source: maybe<string> = Nothing, tags: maybe<list<diagnostic-tag>> = Nothing, related-information: maybe<list<diagnostic-related-information>> = Nothing, data: maybe<lsp-any> = Nothing): diagnostic
   unsafe/t-json(j-obj([Just(("range", unsafe/json(range))), severity.maybe/map(fn(y) ("severity", unsafe/json(y))), code.maybe/map(fn(y) ("code", unsafe/json(y))), code-description.maybe/map(fn(y) ("codeDescription", unsafe/json(y))), source.maybe/map(fn(y) ("source", JSString(y))), Just(("message", JSString(message))), tags.maybe/map(fn(y) ("tags", JSList(y.list/map(fn(x0) unsafe/json(x0))))), related-information.maybe/map(fn(y) ("relatedInformation", JSList(y.list/map(fn(x0) unsafe/json(x0))))), data.maybe/map(fn(y) ("data", unsafe/json(y)))]))
 
 // The range at which the message applies
@@ -141,8 +169,8 @@ pub fun diagnostic/range(v: diagnostic): range
 pub fun diagnostic/severity(v: diagnostic): maybe<diagnostic-severity>
   j-opt(unsafe/json(v), "severity", fn(x0) conforms(x0, shape-diagnostic-severity), fn(y) unsafe/t-json(y))
 // The diagnostic's code, which usually appear in the user interface.
-pub fun diagnostic/code(v: diagnostic): maybe<diagnostic-code>
-  j-opt(unsafe/json(v), "code", fn(x0) conforms(x0, shape-diagnostic-code), fn(y) unsafe/t-json(y))
+pub fun diagnostic/code(v: diagnostic): maybe<code>
+  j-opt(unsafe/json(v), "code", fn(x0) conforms(x0, shape-code), fn(y) unsafe/t-json(y))
 // An optional property to describe the error code. Requires the code field (above) to be present/not null.
 pub fun diagnostic/code-description(v: diagnostic): maybe<code-description>
   j-opt(unsafe/json(v), "codeDescription", fn(x0) conforms(x0, shape-code-description), fn(y) unsafe/t-json(y))

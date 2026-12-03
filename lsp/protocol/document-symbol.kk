@@ -32,30 +32,30 @@ pub alias document-symbol = t-json<json-document-symbol>
 pub type json-document-symbol-registration-options
 pub alias document-symbol-registration-options = t-json<json-document-symbol-registration-options>
 
-pub fun symbol-information-list/text-document-document-symbol-result(x: list<symbol-information>): text-document-document-symbol-result
+pub fun symbol-information/text-document-document-symbol-result(x: list<symbol-information>): text-document-document-symbol-result
   unsafe/t-json(JSList(x.list/map(fn(x0) unsafe/json(x0))))
-pub fun document-symbol-list/text-document-document-symbol-result(x: list<document-symbol>): text-document-document-symbol-result
+pub fun document-symbol/text-document-document-symbol-result(x: list<document-symbol>): text-document-document-symbol-result
   unsafe/t-json(JSList(x.list/map(fn(x0) unsafe/json(x0))))
 
 // The alternative a `text-document-document-symbol-result` holds.
 pub type text-document-document-symbol-result-view
-  text-document-document-symbol-result/SymbolInformationList(symbol-information-list: list<symbol-information>)
-  text-document-document-symbol-result/DocumentSymbolList(document-symbol-list: list<document-symbol>)
+  text-document-document-symbol-result/SymbolInformation(symbol-information: list<symbol-information>)
+  text-document-document-symbol-result/DocumentSymbol(document-symbol: list<document-symbol>)
 
 pub fun text-document-document-symbol-result/view(v: text-document-document-symbol-result): text-document-document-symbol-result-view
   val j = unsafe/json(v)
-  if conforms(j, SList(shape-symbol-information)) then text-document-document-symbol-result/SymbolInformationList(j-list(j).list/map(fn(x0) unsafe/t-json(x0)))
-  else text-document-document-symbol-result/DocumentSymbolList(j-list(j).list/map(fn(x0) unsafe/t-json(x0)))
+  if conforms(j, SList(shape-symbol-information)) then text-document-document-symbol-result/SymbolInformation(j-list(j).list/map(fn(x0) unsafe/t-json(x0)))
+  else text-document-document-symbol-result/DocumentSymbol(j-list(j).list/map(fn(x0) unsafe/t-json(x0)))
 
-pub fun text-document-document-symbol-result/cases(v: text-document-document-symbol-result, symbol-information-list: list<symbol-information> -> e a, document-symbol-list: list<document-symbol> -> e a): e a
+pub fun text-document-document-symbol-result/cases(v: text-document-document-symbol-result, symbol-information: list<symbol-information> -> e a, document-symbol: list<document-symbol> -> e a): e a
   match v.view
-    text-document-document-symbol-result/SymbolInformationList(x) -> symbol-information-list(x)
-    text-document-document-symbol-result/DocumentSymbolList(x) -> document-symbol-list(x)
+    text-document-document-symbol-result/SymbolInformation(x) -> symbol-information(x)
+    text-document-document-symbol-result/DocumentSymbol(x) -> document-symbol(x)
 
-pub fun text-document-document-symbol-result/as-symbol-information-list(v: text-document-document-symbol-result): maybe<list<symbol-information>>
-  match v.view { text-document-document-symbol-result/SymbolInformationList(x) -> Just(x); _ -> Nothing }
-pub fun text-document-document-symbol-result/as-document-symbol-list(v: text-document-document-symbol-result): maybe<list<document-symbol>>
-  match v.view { text-document-document-symbol-result/DocumentSymbolList(x) -> Just(x); _ -> Nothing }
+pub fun text-document-document-symbol-result/as-symbol-information(v: text-document-document-symbol-result): maybe<list<symbol-information>>
+  match v.view { text-document-document-symbol-result/SymbolInformation(x) -> Just(x); _ -> Nothing }
+pub fun text-document-document-symbol-result/as-document-symbol(v: text-document-document-symbol-result): maybe<list<document-symbol>>
+  match v.view { text-document-document-symbol-result/DocumentSymbol(x) -> Just(x); _ -> Nothing }
 
 // Parameters for a DocumentSymbolRequest.
 pub fun document-symbol-params(text-document: text-document-identifier, work-done-token: maybe<progress-token> = Nothing, partial-result-token: maybe<progress-token> = Nothing): document-symbol-params

@@ -36,15 +36,15 @@ pub alias notebook-document-client-capabilities = t-json<json-notebook-document-
 pub type json-window-client-capabilities
 pub alias window-client-capabilities = t-json<json-window-client-capabilities>
 
-pub type json-general-client-capabilities-stale-request-support
-pub alias general-client-capabilities-stale-request-support = t-json<json-general-client-capabilities-stale-request-support>
+pub type json-stale-request-support
+pub alias stale-request-support = t-json<json-stale-request-support>
 
 // General client capabilities.
 pub type json-general-client-capabilities
 pub alias general-client-capabilities = t-json<json-general-client-capabilities>
 
-pub type json-workspace-edit-client-capabilities-change-annotation-support
-pub alias workspace-edit-client-capabilities-change-annotation-support = t-json<json-workspace-edit-client-capabilities-change-annotation-support>
+pub type json-change-annotation-support
+pub alias change-annotation-support = t-json<json-change-annotation-support>
 
 pub type json-workspace-edit-client-capabilities
 pub alias workspace-edit-client-capabilities = t-json<json-workspace-edit-client-capabilities>
@@ -54,15 +54,6 @@ pub alias did-change-configuration-client-capabilities = t-json<json-did-change-
 
 pub type json-did-change-watched-files-client-capabilities
 pub alias did-change-watched-files-client-capabilities = t-json<json-did-change-watched-files-client-capabilities>
-
-pub type json-workspace-symbol-client-capabilities-symbol-kind
-pub alias workspace-symbol-client-capabilities-symbol-kind = t-json<json-workspace-symbol-client-capabilities-symbol-kind>
-
-pub type json-workspace-symbol-client-capabilities-tag-support
-pub alias workspace-symbol-client-capabilities-tag-support = t-json<json-workspace-symbol-client-capabilities-tag-support>
-
-pub type json-workspace-symbol-client-capabilities-resolve-support
-pub alias workspace-symbol-client-capabilities-resolve-support = t-json<json-workspace-symbol-client-capabilities-resolve-support>
 
 // Client capabilities for a WorkspaceSymbolRequest.
 pub type json-workspace-symbol-client-capabilities
@@ -99,23 +90,20 @@ pub alias diagnostic-workspace-client-capabilities = t-json<json-diagnostic-work
 pub type json-text-document-sync-client-capabilities
 pub alias text-document-sync-client-capabilities = t-json<json-text-document-sync-client-capabilities>
 
-pub type json-completion-client-capabilities-completion-item-tag-support
-pub alias completion-client-capabilities-completion-item-tag-support = t-json<json-completion-client-capabilities-completion-item-tag-support>
+pub type json-completion-item-tag-support
+pub alias completion-item-tag-support = t-json<json-completion-item-tag-support>
 
-pub type json-completion-client-capabilities-completion-item-resolve-support
-pub alias completion-client-capabilities-completion-item-resolve-support = t-json<json-completion-client-capabilities-completion-item-resolve-support>
-
-pub type json-completion-client-capabilities-completion-item-insert-text-mode-support
-pub alias completion-client-capabilities-completion-item-insert-text-mode-support = t-json<json-completion-client-capabilities-completion-item-insert-text-mode-support>
+pub type json-insert-text-mode-support
+pub alias insert-text-mode-support = t-json<json-insert-text-mode-support>
 
 pub type json-completion-client-capabilities-completion-item
 pub alias completion-client-capabilities-completion-item = t-json<json-completion-client-capabilities-completion-item>
 
-pub type json-completion-client-capabilities-completion-item-kind
-pub alias completion-client-capabilities-completion-item-kind = t-json<json-completion-client-capabilities-completion-item-kind>
+pub type json-completion-completion-item-kind
+pub alias completion-completion-item-kind = t-json<json-completion-completion-item-kind>
 
-pub type json-completion-client-capabilities-completion-list
-pub alias completion-client-capabilities-completion-list = t-json<json-completion-client-capabilities-completion-list>
+pub type json-completion-completion-list
+pub alias completion-completion-list = t-json<json-completion-completion-list>
 
 // Completion client capabilities
 pub type json-completion-client-capabilities
@@ -124,11 +112,11 @@ pub alias completion-client-capabilities = t-json<json-completion-client-capabil
 pub type json-hover-client-capabilities
 pub alias hover-client-capabilities = t-json<json-hover-client-capabilities>
 
-pub type json-signature-help-client-capabilities-signature-information-parameter-information
-pub alias signature-help-client-capabilities-signature-information-parameter-information = t-json<json-signature-help-client-capabilities-signature-information-parameter-information>
+pub type json-signature-information-parameter-information
+pub alias signature-information-parameter-information = t-json<json-signature-information-parameter-information>
 
-pub type json-signature-help-client-capabilities-signature-information
-pub alias signature-help-client-capabilities-signature-information = t-json<json-signature-help-client-capabilities-signature-information>
+pub type json-signature-help-signature-information
+pub alias signature-help-signature-information = t-json<json-signature-help-signature-information>
 
 // Client Capabilities for a SignatureHelpRequest.
 pub type json-signature-help-client-capabilities
@@ -158,24 +146,21 @@ pub alias reference-client-capabilities = t-json<json-reference-client-capabilit
 pub type json-document-highlight-client-capabilities
 pub alias document-highlight-client-capabilities = t-json<json-document-highlight-client-capabilities>
 
-pub type json-document-symbol-client-capabilities-symbol-kind
-pub alias document-symbol-client-capabilities-symbol-kind = t-json<json-document-symbol-client-capabilities-symbol-kind>
+pub type json-document-symbol-symbol-kind
+pub alias document-symbol-symbol-kind = t-json<json-document-symbol-symbol-kind>
 
-pub type json-document-symbol-client-capabilities-tag-support
-pub alias document-symbol-client-capabilities-tag-support = t-json<json-document-symbol-client-capabilities-tag-support>
+pub type json-document-symbol-tag-support
+pub alias document-symbol-tag-support = t-json<json-document-symbol-tag-support>
 
 // Client Capabilities for a DocumentSymbolRequest.
 pub type json-document-symbol-client-capabilities
 pub alias document-symbol-client-capabilities = t-json<json-document-symbol-client-capabilities>
 
-pub type json-code-action-client-capabilities-code-action-literal-support-code-action-kind
-pub alias code-action-client-capabilities-code-action-literal-support-code-action-kind = t-json<json-code-action-client-capabilities-code-action-literal-support-code-action-kind>
+pub type json-code-action-literal-support-code-action-kind
+pub alias code-action-literal-support-code-action-kind = t-json<json-code-action-literal-support-code-action-kind>
 
-pub type json-code-action-client-capabilities-code-action-literal-support
-pub alias code-action-client-capabilities-code-action-literal-support = t-json<json-code-action-client-capabilities-code-action-literal-support>
-
-pub type json-code-action-client-capabilities-resolve-support
-pub alias code-action-client-capabilities-resolve-support = t-json<json-code-action-client-capabilities-resolve-support>
+pub type json-code-action-literal-support
+pub alias code-action-literal-support = t-json<json-code-action-literal-support>
 
 // The Client Capabilities of a CodeActionRequest.
 pub type json-code-action-client-capabilities
@@ -207,11 +192,11 @@ pub alias document-on-type-formatting-client-capabilities = t-json<json-document
 pub type json-rename-client-capabilities
 pub alias rename-client-capabilities = t-json<json-rename-client-capabilities>
 
-pub type json-folding-range-client-capabilities-folding-range-kind
-pub alias folding-range-client-capabilities-folding-range-kind = t-json<json-folding-range-client-capabilities-folding-range-kind>
+pub type json-folding-range-folding-range-kind
+pub alias folding-range-folding-range-kind = t-json<json-folding-range-folding-range-kind>
 
-pub type json-folding-range-client-capabilities-folding-range
-pub alias folding-range-client-capabilities-folding-range = t-json<json-folding-range-client-capabilities-folding-range>
+pub type json-folding-range-folding-range
+pub alias folding-range-folding-range = t-json<json-folding-range-folding-range>
 
 pub type json-folding-range-client-capabilities
 pub alias folding-range-client-capabilities = t-json<json-folding-range-client-capabilities>
@@ -219,8 +204,8 @@ pub alias folding-range-client-capabilities = t-json<json-folding-range-client-c
 pub type json-selection-range-client-capabilities
 pub alias selection-range-client-capabilities = t-json<json-selection-range-client-capabilities>
 
-pub type json-publish-diagnostics-client-capabilities-tag-support
-pub alias publish-diagnostics-client-capabilities-tag-support = t-json<json-publish-diagnostics-client-capabilities-tag-support>
+pub type json-publish-diagnostics-tag-support
+pub alias publish-diagnostics-tag-support = t-json<json-publish-diagnostics-tag-support>
 
 // The publish diagnostic client capabilities.
 pub type json-publish-diagnostics-client-capabilities
@@ -230,20 +215,8 @@ pub alias publish-diagnostics-client-capabilities = t-json<json-publish-diagnost
 pub type json-call-hierarchy-client-capabilities
 pub alias call-hierarchy-client-capabilities = t-json<json-call-hierarchy-client-capabilities>
 
-pub type json-semantic-tokens-client-capabilities-requests-range-object
-pub alias semantic-tokens-client-capabilities-requests-range-object = t-json<json-semantic-tokens-client-capabilities-requests-range-object>
-
-pub type json-semantic-tokens-client-capabilities-requests-range
-pub alias semantic-tokens-client-capabilities-requests-range = t-json<json-semantic-tokens-client-capabilities-requests-range>
-
-pub type json-semantic-tokens-client-capabilities-requests-full-delta
-pub alias semantic-tokens-client-capabilities-requests-full-delta = t-json<json-semantic-tokens-client-capabilities-requests-full-delta>
-
-pub type json-semantic-tokens-client-capabilities-requests-full
-pub alias semantic-tokens-client-capabilities-requests-full = t-json<json-semantic-tokens-client-capabilities-requests-full>
-
-pub type json-semantic-tokens-client-capabilities-requests
-pub alias semantic-tokens-client-capabilities-requests = t-json<json-semantic-tokens-client-capabilities-requests>
+pub type json-requests
+pub alias requests = t-json<json-requests>
 
 // @since 3.16.0
 pub type json-semantic-tokens-client-capabilities
@@ -265,8 +238,8 @@ pub alias type-hierarchy-client-capabilities = t-json<json-type-hierarchy-client
 pub type json-inline-value-client-capabilities
 pub alias inline-value-client-capabilities = t-json<json-inline-value-client-capabilities>
 
-pub type json-inlay-hint-client-capabilities-resolve-support
-pub alias inlay-hint-client-capabilities-resolve-support = t-json<json-inlay-hint-client-capabilities-resolve-support>
+pub type json-resolve-support
+pub alias resolve-support = t-json<json-resolve-support>
 
 // Inlay hint client capabilities.
 pub type json-inlay-hint-client-capabilities
@@ -280,8 +253,8 @@ pub alias diagnostic-client-capabilities = t-json<json-diagnostic-client-capabil
 pub type json-notebook-document-sync-client-capabilities
 pub alias notebook-document-sync-client-capabilities = t-json<json-notebook-document-sync-client-capabilities>
 
-pub type json-show-message-request-client-capabilities-message-action-item
-pub alias show-message-request-client-capabilities-message-action-item = t-json<json-show-message-request-client-capabilities-message-action-item>
+pub type json-show-message-request-message-action-item
+pub alias show-message-request-message-action-item = t-json<json-show-message-request-message-action-item>
 
 // Show message request client capabilities
 pub type json-show-message-request-client-capabilities
@@ -497,23 +470,23 @@ pub fun window-client-capabilities/show-message(v: window-client-capabilities): 
 pub fun window-client-capabilities/show-document(v: window-client-capabilities): maybe<show-document-client-capabilities>
   j-opt(unsafe/json(v), "showDocument", fn(x0) conforms(x0, shape-show-document-client-capabilities), fn(y) unsafe/t-json(y))
 
-pub fun general-client-capabilities-stale-request-support(cancel: bool, retry-on-content-modified: list<string>): general-client-capabilities-stale-request-support
+pub fun stale-request-support(cancel: bool, retry-on-content-modified: list<string>): stale-request-support
   unsafe/t-json(j-obj([Just(("cancel", JSBool(cancel))), Just(("retryOnContentModified", JSList(retry-on-content-modified.list/map(fn(x0) JSString(x0)))))]))
 
 // The client will actively cancel the request.
-pub fun general-client-capabilities-stale-request-support/cancel(v: general-client-capabilities-stale-request-support): bool
+pub fun stale-request-support/cancel(v: stale-request-support): bool
   j-bool(j-req(unsafe/json(v), "cancel"))
 // The list of requests for which the client will retry the request if it receives a response with error code `ContentModified`
-pub fun general-client-capabilities-stale-request-support/retry-on-content-modified(v: general-client-capabilities-stale-request-support): list<string>
+pub fun stale-request-support/retry-on-content-modified(v: stale-request-support): list<string>
   j-list(j-req(unsafe/json(v), "retryOnContentModified")).list/map(fn(x0) j-string(x0))
 
 // General client capabilities.
-pub fun general-client-capabilities(stale-request-support: maybe<general-client-capabilities-stale-request-support> = Nothing, regular-expressions: maybe<regular-expressions-client-capabilities> = Nothing, markdown: maybe<markdown-client-capabilities> = Nothing, position-encodings: maybe<list<position-encoding-kind>> = Nothing): general-client-capabilities
+pub fun general-client-capabilities(stale-request-support: maybe<stale-request-support> = Nothing, regular-expressions: maybe<regular-expressions-client-capabilities> = Nothing, markdown: maybe<markdown-client-capabilities> = Nothing, position-encodings: maybe<list<position-encoding-kind>> = Nothing): general-client-capabilities
   unsafe/t-json(j-obj([stale-request-support.maybe/map(fn(y) ("staleRequestSupport", unsafe/json(y))), regular-expressions.maybe/map(fn(y) ("regularExpressions", unsafe/json(y))), markdown.maybe/map(fn(y) ("markdown", unsafe/json(y))), position-encodings.maybe/map(fn(y) ("positionEncodings", JSList(y.list/map(fn(x0) unsafe/json(x0)))))]))
 
 // Client capability that signals how the client handles stale requests (e.g. a request for which the client will not process the response anymore since the information is outdated).
-pub fun general-client-capabilities/stale-request-support(v: general-client-capabilities): maybe<general-client-capabilities-stale-request-support>
-  j-opt(unsafe/json(v), "staleRequestSupport", fn(x0) conforms(x0, shape-general-client-capabilities-stale-request-support), fn(y) unsafe/t-json(y))
+pub fun general-client-capabilities/stale-request-support(v: general-client-capabilities): maybe<stale-request-support>
+  j-opt(unsafe/json(v), "staleRequestSupport", fn(x0) conforms(x0, shape-stale-request-support), fn(y) unsafe/t-json(y))
 // Client capabilities specific to regular expressions.
 pub fun general-client-capabilities/regular-expressions(v: general-client-capabilities): maybe<regular-expressions-client-capabilities>
   j-opt(unsafe/json(v), "regularExpressions", fn(x0) conforms(x0, shape-regular-expressions-client-capabilities), fn(y) unsafe/t-json(y))
@@ -524,14 +497,14 @@ pub fun general-client-capabilities/markdown(v: general-client-capabilities): ma
 pub fun general-client-capabilities/position-encodings(v: general-client-capabilities): maybe<list<position-encoding-kind>>
   j-opt(unsafe/json(v), "positionEncodings", fn(x0) conforms(x0, SList(shape-position-encoding-kind)), fn(y) j-list(y).list/map(fn(x0) unsafe/t-json(x0)))
 
-pub fun workspace-edit-client-capabilities-change-annotation-support(groups-on-label: maybe<bool> = Nothing): workspace-edit-client-capabilities-change-annotation-support
+pub fun change-annotation-support(groups-on-label: maybe<bool> = Nothing): change-annotation-support
   unsafe/t-json(j-obj([groups-on-label.maybe/map(fn(y) ("groupsOnLabel", JSBool(y)))]))
 
 // Whether the client groups edits with equal labels into tree nodes, for instance all edits labelled with "Changes in Strings" would be a tree node.
-pub fun workspace-edit-client-capabilities-change-annotation-support/groups-on-label(v: workspace-edit-client-capabilities-change-annotation-support): maybe<bool>
+pub fun change-annotation-support/groups-on-label(v: change-annotation-support): maybe<bool>
   j-opt(unsafe/json(v), "groupsOnLabel", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
 
-pub fun workspace-edit-client-capabilities(document-changes: maybe<bool> = Nothing, resource-operations: maybe<list<resource-operation-kind>> = Nothing, failure-handling: maybe<failure-handling-kind> = Nothing, normalizes-line-endings: maybe<bool> = Nothing, change-annotation-support: maybe<workspace-edit-client-capabilities-change-annotation-support> = Nothing): workspace-edit-client-capabilities
+pub fun workspace-edit-client-capabilities(document-changes: maybe<bool> = Nothing, resource-operations: maybe<list<resource-operation-kind>> = Nothing, failure-handling: maybe<failure-handling-kind> = Nothing, normalizes-line-endings: maybe<bool> = Nothing, change-annotation-support: maybe<change-annotation-support> = Nothing): workspace-edit-client-capabilities
   unsafe/t-json(j-obj([document-changes.maybe/map(fn(y) ("documentChanges", JSBool(y))), resource-operations.maybe/map(fn(y) ("resourceOperations", JSList(y.list/map(fn(x0) unsafe/json(x0))))), failure-handling.maybe/map(fn(y) ("failureHandling", unsafe/json(y))), normalizes-line-endings.maybe/map(fn(y) ("normalizesLineEndings", JSBool(y))), change-annotation-support.maybe/map(fn(y) ("changeAnnotationSupport", unsafe/json(y)))]))
 
 // The client supports versioned document changes in `WorkspaceEdit`s
@@ -547,8 +520,8 @@ pub fun workspace-edit-client-capabilities/failure-handling(v: workspace-edit-cl
 pub fun workspace-edit-client-capabilities/normalizes-line-endings(v: workspace-edit-client-capabilities): maybe<bool>
   j-opt(unsafe/json(v), "normalizesLineEndings", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
 // Whether the client in general supports change annotations on text edits, create file, rename file and delete file changes.
-pub fun workspace-edit-client-capabilities/change-annotation-support(v: workspace-edit-client-capabilities): maybe<workspace-edit-client-capabilities-change-annotation-support>
-  j-opt(unsafe/json(v), "changeAnnotationSupport", fn(x0) conforms(x0, shape-workspace-edit-client-capabilities-change-annotation-support), fn(y) unsafe/t-json(y))
+pub fun workspace-edit-client-capabilities/change-annotation-support(v: workspace-edit-client-capabilities): maybe<change-annotation-support>
+  j-opt(unsafe/json(v), "changeAnnotationSupport", fn(x0) conforms(x0, shape-change-annotation-support), fn(y) unsafe/t-json(y))
 
 pub fun did-change-configuration-client-capabilities(dynamic-registration: maybe<bool> = Nothing): did-change-configuration-client-capabilities
   unsafe/t-json(j-obj([dynamic-registration.maybe/map(fn(y) ("dynamicRegistration", JSBool(y)))]))
@@ -567,43 +540,22 @@ pub fun did-change-watched-files-client-capabilities/dynamic-registration(v: did
 pub fun did-change-watched-files-client-capabilities/relative-pattern-support(v: did-change-watched-files-client-capabilities): maybe<bool>
   j-opt(unsafe/json(v), "relativePatternSupport", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
 
-pub fun workspace-symbol-client-capabilities-symbol-kind(value-set: maybe<list<symbol-kind>> = Nothing): workspace-symbol-client-capabilities-symbol-kind
-  unsafe/t-json(j-obj([value-set.maybe/map(fn(y) ("valueSet", JSList(y.list/map(fn(x0) unsafe/json(x0)))))]))
-
-// The symbol kind values the client supports. When this property exists the client also guarantees that it will handle values outside its set gracefully and falls back to a default value when unknown.
-pub fun workspace-symbol-client-capabilities-symbol-kind/value-set(v: workspace-symbol-client-capabilities-symbol-kind): maybe<list<symbol-kind>>
-  j-opt(unsafe/json(v), "valueSet", fn(x0) conforms(x0, SList(shape-symbol-kind)), fn(y) j-list(y).list/map(fn(x0) unsafe/t-json(x0)))
-
-pub fun workspace-symbol-client-capabilities-tag-support(value-set: list<symbol-tag>): workspace-symbol-client-capabilities-tag-support
-  unsafe/t-json(j-obj([Just(("valueSet", JSList(value-set.list/map(fn(x0) unsafe/json(x0)))))]))
-
-// The tags supported by the client.
-pub fun workspace-symbol-client-capabilities-tag-support/value-set(v: workspace-symbol-client-capabilities-tag-support): list<symbol-tag>
-  j-list(j-req(unsafe/json(v), "valueSet")).list/map(fn(x0) unsafe/t-json(x0))
-
-pub fun workspace-symbol-client-capabilities-resolve-support(properties: list<string>): workspace-symbol-client-capabilities-resolve-support
-  unsafe/t-json(j-obj([Just(("properties", JSList(properties.list/map(fn(x0) JSString(x0)))))]))
-
-// The properties that a client can resolve lazily. Usually `location.range`
-pub fun workspace-symbol-client-capabilities-resolve-support/properties(v: workspace-symbol-client-capabilities-resolve-support): list<string>
-  j-list(j-req(unsafe/json(v), "properties")).list/map(fn(x0) j-string(x0))
-
 // Client capabilities for a WorkspaceSymbolRequest.
-pub fun workspace-symbol-client-capabilities(dynamic-registration: maybe<bool> = Nothing, symbol-kind: maybe<workspace-symbol-client-capabilities-symbol-kind> = Nothing, tag-support: maybe<workspace-symbol-client-capabilities-tag-support> = Nothing, resolve-support: maybe<workspace-symbol-client-capabilities-resolve-support> = Nothing): workspace-symbol-client-capabilities
+pub fun workspace-symbol-client-capabilities(dynamic-registration: maybe<bool> = Nothing, symbol-kind: maybe<document-symbol-symbol-kind> = Nothing, tag-support: maybe<document-symbol-tag-support> = Nothing, resolve-support: maybe<resolve-support> = Nothing): workspace-symbol-client-capabilities
   unsafe/t-json(j-obj([dynamic-registration.maybe/map(fn(y) ("dynamicRegistration", JSBool(y))), symbol-kind.maybe/map(fn(y) ("symbolKind", unsafe/json(y))), tag-support.maybe/map(fn(y) ("tagSupport", unsafe/json(y))), resolve-support.maybe/map(fn(y) ("resolveSupport", unsafe/json(y)))]))
 
 // Symbol request supports dynamic registration.
 pub fun workspace-symbol-client-capabilities/dynamic-registration(v: workspace-symbol-client-capabilities): maybe<bool>
   j-opt(unsafe/json(v), "dynamicRegistration", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
 // Specific capabilities for the `SymbolKind` in the `workspace/symbol` request.
-pub fun workspace-symbol-client-capabilities/symbol-kind(v: workspace-symbol-client-capabilities): maybe<workspace-symbol-client-capabilities-symbol-kind>
-  j-opt(unsafe/json(v), "symbolKind", fn(x0) conforms(x0, shape-workspace-symbol-client-capabilities-symbol-kind), fn(y) unsafe/t-json(y))
+pub fun workspace-symbol-client-capabilities/symbol-kind(v: workspace-symbol-client-capabilities): maybe<document-symbol-symbol-kind>
+  j-opt(unsafe/json(v), "symbolKind", fn(x0) conforms(x0, shape-document-symbol-symbol-kind), fn(y) unsafe/t-json(y))
 // The client supports tags on `SymbolInformation`. Clients supporting tags have to handle unknown tags gracefully.
-pub fun workspace-symbol-client-capabilities/tag-support(v: workspace-symbol-client-capabilities): maybe<workspace-symbol-client-capabilities-tag-support>
-  j-opt(unsafe/json(v), "tagSupport", fn(x0) conforms(x0, shape-workspace-symbol-client-capabilities-tag-support), fn(y) unsafe/t-json(y))
+pub fun workspace-symbol-client-capabilities/tag-support(v: workspace-symbol-client-capabilities): maybe<document-symbol-tag-support>
+  j-opt(unsafe/json(v), "tagSupport", fn(x0) conforms(x0, shape-document-symbol-tag-support), fn(y) unsafe/t-json(y))
 // The client support partial workspace symbols. The client will send the request `workspaceSymbol/resolve` to the server to resolve additional properties.
-pub fun workspace-symbol-client-capabilities/resolve-support(v: workspace-symbol-client-capabilities): maybe<workspace-symbol-client-capabilities-resolve-support>
-  j-opt(unsafe/json(v), "resolveSupport", fn(x0) conforms(x0, shape-workspace-symbol-client-capabilities-resolve-support), fn(y) unsafe/t-json(y))
+pub fun workspace-symbol-client-capabilities/resolve-support(v: workspace-symbol-client-capabilities): maybe<resolve-support>
+  j-opt(unsafe/json(v), "resolveSupport", fn(x0) conforms(x0, shape-resolve-support), fn(y) unsafe/t-json(y))
 
 // The client capabilities of a ExecuteCommandRequest.
 pub fun execute-command-client-capabilities(dynamic-registration: maybe<bool> = Nothing): execute-command-client-capabilities
@@ -695,27 +647,20 @@ pub fun text-document-sync-client-capabilities/will-save-wait-until(v: text-docu
 pub fun text-document-sync-client-capabilities/did-save(v: text-document-sync-client-capabilities): maybe<bool>
   j-opt(unsafe/json(v), "didSave", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
 
-pub fun completion-client-capabilities-completion-item-tag-support(value-set: list<completion-item-tag>): completion-client-capabilities-completion-item-tag-support
+pub fun completion-item-tag-support(value-set: list<completion-item-tag>): completion-item-tag-support
   unsafe/t-json(j-obj([Just(("valueSet", JSList(value-set.list/map(fn(x0) unsafe/json(x0)))))]))
 
 // The tags supported by the client.
-pub fun completion-client-capabilities-completion-item-tag-support/value-set(v: completion-client-capabilities-completion-item-tag-support): list<completion-item-tag>
+pub fun completion-item-tag-support/value-set(v: completion-item-tag-support): list<completion-item-tag>
   j-list(j-req(unsafe/json(v), "valueSet")).list/map(fn(x0) unsafe/t-json(x0))
 
-pub fun completion-client-capabilities-completion-item-resolve-support(properties: list<string>): completion-client-capabilities-completion-item-resolve-support
-  unsafe/t-json(j-obj([Just(("properties", JSList(properties.list/map(fn(x0) JSString(x0)))))]))
-
-// The properties that a client can resolve lazily.
-pub fun completion-client-capabilities-completion-item-resolve-support/properties(v: completion-client-capabilities-completion-item-resolve-support): list<string>
-  j-list(j-req(unsafe/json(v), "properties")).list/map(fn(x0) j-string(x0))
-
-pub fun completion-client-capabilities-completion-item-insert-text-mode-support(value-set: list<insert-text-mode>): completion-client-capabilities-completion-item-insert-text-mode-support
+pub fun insert-text-mode-support(value-set: list<insert-text-mode>): insert-text-mode-support
   unsafe/t-json(j-obj([Just(("valueSet", JSList(value-set.list/map(fn(x0) unsafe/json(x0)))))]))
 
-pub fun completion-client-capabilities-completion-item-insert-text-mode-support/value-set(v: completion-client-capabilities-completion-item-insert-text-mode-support): list<insert-text-mode>
+pub fun insert-text-mode-support/value-set(v: insert-text-mode-support): list<insert-text-mode>
   j-list(j-req(unsafe/json(v), "valueSet")).list/map(fn(x0) unsafe/t-json(x0))
 
-pub fun completion-client-capabilities-completion-item(snippet-support: maybe<bool> = Nothing, commit-characters-support: maybe<bool> = Nothing, documentation-format: maybe<list<markup-kind>> = Nothing, deprecated-support: maybe<bool> = Nothing, preselect-support: maybe<bool> = Nothing, tag-support: maybe<completion-client-capabilities-completion-item-tag-support> = Nothing, insert-replace-support: maybe<bool> = Nothing, resolve-support: maybe<completion-client-capabilities-completion-item-resolve-support> = Nothing, insert-text-mode-support: maybe<completion-client-capabilities-completion-item-insert-text-mode-support> = Nothing, label-details-support: maybe<bool> = Nothing): completion-client-capabilities-completion-item
+pub fun completion-client-capabilities-completion-item(snippet-support: maybe<bool> = Nothing, commit-characters-support: maybe<bool> = Nothing, documentation-format: maybe<list<markup-kind>> = Nothing, deprecated-support: maybe<bool> = Nothing, preselect-support: maybe<bool> = Nothing, tag-support: maybe<completion-item-tag-support> = Nothing, insert-replace-support: maybe<bool> = Nothing, resolve-support: maybe<resolve-support> = Nothing, insert-text-mode-support: maybe<insert-text-mode-support> = Nothing, label-details-support: maybe<bool> = Nothing): completion-client-capabilities-completion-item
   unsafe/t-json(j-obj([snippet-support.maybe/map(fn(y) ("snippetSupport", JSBool(y))), commit-characters-support.maybe/map(fn(y) ("commitCharactersSupport", JSBool(y))), documentation-format.maybe/map(fn(y) ("documentationFormat", JSList(y.list/map(fn(x0) unsafe/json(x0))))), deprecated-support.maybe/map(fn(y) ("deprecatedSupport", JSBool(y))), preselect-support.maybe/map(fn(y) ("preselectSupport", JSBool(y))), tag-support.maybe/map(fn(y) ("tagSupport", unsafe/json(y))), insert-replace-support.maybe/map(fn(y) ("insertReplaceSupport", JSBool(y))), resolve-support.maybe/map(fn(y) ("resolveSupport", unsafe/json(y))), insert-text-mode-support.maybe/map(fn(y) ("insertTextModeSupport", unsafe/json(y))), label-details-support.maybe/map(fn(y) ("labelDetailsSupport", JSBool(y)))]))
 
 // Client supports snippets as insert text.
@@ -734,37 +679,37 @@ pub fun completion-client-capabilities-completion-item/deprecated-support(v: com
 pub fun completion-client-capabilities-completion-item/preselect-support(v: completion-client-capabilities-completion-item): maybe<bool>
   j-opt(unsafe/json(v), "preselectSupport", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
 // Client supports the tag property on a completion item. Clients supporting tags have to handle unknown tags gracefully. Clients especially need to preserve unknown tags when sending a completion item back to the server in a resolve call.
-pub fun completion-client-capabilities-completion-item/tag-support(v: completion-client-capabilities-completion-item): maybe<completion-client-capabilities-completion-item-tag-support>
-  j-opt(unsafe/json(v), "tagSupport", fn(x0) conforms(x0, shape-completion-client-capabilities-completion-item-tag-support), fn(y) unsafe/t-json(y))
+pub fun completion-client-capabilities-completion-item/tag-support(v: completion-client-capabilities-completion-item): maybe<completion-item-tag-support>
+  j-opt(unsafe/json(v), "tagSupport", fn(x0) conforms(x0, shape-completion-item-tag-support), fn(y) unsafe/t-json(y))
 // Client support insert replace edit to control different behavior if a completion item is inserted in the text or should replace text.
 pub fun completion-client-capabilities-completion-item/insert-replace-support(v: completion-client-capabilities-completion-item): maybe<bool>
   j-opt(unsafe/json(v), "insertReplaceSupport", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
 // Indicates which properties a client can resolve lazily on a completion item. Before version 3.16.0 only the predefined properties `documentation` and `details` could be resolved lazily.
-pub fun completion-client-capabilities-completion-item/resolve-support(v: completion-client-capabilities-completion-item): maybe<completion-client-capabilities-completion-item-resolve-support>
-  j-opt(unsafe/json(v), "resolveSupport", fn(x0) conforms(x0, shape-completion-client-capabilities-completion-item-resolve-support), fn(y) unsafe/t-json(y))
+pub fun completion-client-capabilities-completion-item/resolve-support(v: completion-client-capabilities-completion-item): maybe<resolve-support>
+  j-opt(unsafe/json(v), "resolveSupport", fn(x0) conforms(x0, shape-resolve-support), fn(y) unsafe/t-json(y))
 // The client supports the `insertTextMode` property on a completion item to override the whitespace handling mode as defined by the client (see `insertTextMode`).
-pub fun completion-client-capabilities-completion-item/insert-text-mode-support(v: completion-client-capabilities-completion-item): maybe<completion-client-capabilities-completion-item-insert-text-mode-support>
-  j-opt(unsafe/json(v), "insertTextModeSupport", fn(x0) conforms(x0, shape-completion-client-capabilities-completion-item-insert-text-mode-support), fn(y) unsafe/t-json(y))
+pub fun completion-client-capabilities-completion-item/insert-text-mode-support(v: completion-client-capabilities-completion-item): maybe<insert-text-mode-support>
+  j-opt(unsafe/json(v), "insertTextModeSupport", fn(x0) conforms(x0, shape-insert-text-mode-support), fn(y) unsafe/t-json(y))
 // The client has support for completion item label details (see also `CompletionItemLabelDetails`).
 pub fun completion-client-capabilities-completion-item/label-details-support(v: completion-client-capabilities-completion-item): maybe<bool>
   j-opt(unsafe/json(v), "labelDetailsSupport", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
 
-pub fun completion-client-capabilities-completion-item-kind(value-set: maybe<list<completion-item-kind>> = Nothing): completion-client-capabilities-completion-item-kind
+pub fun completion-completion-item-kind(value-set: maybe<list<completion-item-kind>> = Nothing): completion-completion-item-kind
   unsafe/t-json(j-obj([value-set.maybe/map(fn(y) ("valueSet", JSList(y.list/map(fn(x0) unsafe/json(x0)))))]))
 
 // The completion item kind values the client supports. When this property exists the client also guarantees that it will handle values outside its set gracefully and falls back to a default value when unknown.
-pub fun completion-client-capabilities-completion-item-kind/value-set(v: completion-client-capabilities-completion-item-kind): maybe<list<completion-item-kind>>
+pub fun completion-completion-item-kind/value-set(v: completion-completion-item-kind): maybe<list<completion-item-kind>>
   j-opt(unsafe/json(v), "valueSet", fn(x0) conforms(x0, SList(shape-completion-item-kind)), fn(y) j-list(y).list/map(fn(x0) unsafe/t-json(x0)))
 
-pub fun completion-client-capabilities-completion-list(item-defaults: maybe<list<string>> = Nothing): completion-client-capabilities-completion-list
+pub fun completion-completion-list(item-defaults: maybe<list<string>> = Nothing): completion-completion-list
   unsafe/t-json(j-obj([item-defaults.maybe/map(fn(y) ("itemDefaults", JSList(y.list/map(fn(x0) JSString(x0)))))]))
 
 // The client supports the following itemDefaults on a completion list.
-pub fun completion-client-capabilities-completion-list/item-defaults(v: completion-client-capabilities-completion-list): maybe<list<string>>
+pub fun completion-completion-list/item-defaults(v: completion-completion-list): maybe<list<string>>
   j-opt(unsafe/json(v), "itemDefaults", fn(x0) conforms(x0, SList(SString)), fn(y) j-list(y).list/map(fn(x0) j-string(x0)))
 
 // Completion client capabilities
-pub fun completion-client-capabilities(dynamic-registration: maybe<bool> = Nothing, completion-item: maybe<completion-client-capabilities-completion-item> = Nothing, completion-item-kind: maybe<completion-client-capabilities-completion-item-kind> = Nothing, insert-text-mode: maybe<insert-text-mode> = Nothing, context-support: maybe<bool> = Nothing, completion-list: maybe<completion-client-capabilities-completion-list> = Nothing): completion-client-capabilities
+pub fun completion-client-capabilities(dynamic-registration: maybe<bool> = Nothing, completion-item: maybe<completion-client-capabilities-completion-item> = Nothing, completion-item-kind: maybe<completion-completion-item-kind> = Nothing, insert-text-mode: maybe<insert-text-mode> = Nothing, context-support: maybe<bool> = Nothing, completion-list: maybe<completion-completion-list> = Nothing): completion-client-capabilities
   unsafe/t-json(j-obj([dynamic-registration.maybe/map(fn(y) ("dynamicRegistration", JSBool(y))), completion-item.maybe/map(fn(y) ("completionItem", unsafe/json(y))), completion-item-kind.maybe/map(fn(y) ("completionItemKind", unsafe/json(y))), insert-text-mode.maybe/map(fn(y) ("insertTextMode", unsafe/json(y))), context-support.maybe/map(fn(y) ("contextSupport", JSBool(y))), completion-list.maybe/map(fn(y) ("completionList", unsafe/json(y)))]))
 
 // Whether completion supports dynamic registration.
@@ -773,8 +718,8 @@ pub fun completion-client-capabilities/dynamic-registration(v: completion-client
 // The client supports the following `CompletionItem` specific capabilities.
 pub fun completion-client-capabilities/completion-item(v: completion-client-capabilities): maybe<completion-client-capabilities-completion-item>
   j-opt(unsafe/json(v), "completionItem", fn(x0) conforms(x0, shape-completion-client-capabilities-completion-item), fn(y) unsafe/t-json(y))
-pub fun completion-client-capabilities/completion-item-kind(v: completion-client-capabilities): maybe<completion-client-capabilities-completion-item-kind>
-  j-opt(unsafe/json(v), "completionItemKind", fn(x0) conforms(x0, shape-completion-client-capabilities-completion-item-kind), fn(y) unsafe/t-json(y))
+pub fun completion-client-capabilities/completion-item-kind(v: completion-client-capabilities): maybe<completion-completion-item-kind>
+  j-opt(unsafe/json(v), "completionItemKind", fn(x0) conforms(x0, shape-completion-completion-item-kind), fn(y) unsafe/t-json(y))
 // Defines how the client handles whitespace and indentation when accepting a completion item that uses multi line text in either `insertText` or `textEdit`.
 pub fun completion-client-capabilities/insert-text-mode(v: completion-client-capabilities): maybe<insert-text-mode>
   j-opt(unsafe/json(v), "insertTextMode", fn(x0) conforms(x0, shape-insert-text-mode), fn(y) unsafe/t-json(y))
@@ -782,8 +727,8 @@ pub fun completion-client-capabilities/insert-text-mode(v: completion-client-cap
 pub fun completion-client-capabilities/context-support(v: completion-client-capabilities): maybe<bool>
   j-opt(unsafe/json(v), "contextSupport", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
 // The client supports the following `CompletionList` specific capabilities.
-pub fun completion-client-capabilities/completion-list(v: completion-client-capabilities): maybe<completion-client-capabilities-completion-list>
-  j-opt(unsafe/json(v), "completionList", fn(x0) conforms(x0, shape-completion-client-capabilities-completion-list), fn(y) unsafe/t-json(y))
+pub fun completion-client-capabilities/completion-list(v: completion-client-capabilities): maybe<completion-completion-list>
+  j-opt(unsafe/json(v), "completionList", fn(x0) conforms(x0, shape-completion-completion-list), fn(y) unsafe/t-json(y))
 
 pub fun hover-client-capabilities(dynamic-registration: maybe<bool> = Nothing, content-format: maybe<list<markup-kind>> = Nothing): hover-client-capabilities
   unsafe/t-json(j-obj([dynamic-registration.maybe/map(fn(y) ("dynamicRegistration", JSBool(y))), content-format.maybe/map(fn(y) ("contentFormat", JSList(y.list/map(fn(x0) unsafe/json(x0)))))]))
@@ -795,36 +740,36 @@ pub fun hover-client-capabilities/dynamic-registration(v: hover-client-capabilit
 pub fun hover-client-capabilities/content-format(v: hover-client-capabilities): maybe<list<markup-kind>>
   j-opt(unsafe/json(v), "contentFormat", fn(x0) conforms(x0, SList(shape-markup-kind)), fn(y) j-list(y).list/map(fn(x0) unsafe/t-json(x0)))
 
-pub fun signature-help-client-capabilities-signature-information-parameter-information(label-offset-support: maybe<bool> = Nothing): signature-help-client-capabilities-signature-information-parameter-information
+pub fun signature-information-parameter-information(label-offset-support: maybe<bool> = Nothing): signature-information-parameter-information
   unsafe/t-json(j-obj([label-offset-support.maybe/map(fn(y) ("labelOffsetSupport", JSBool(y)))]))
 
 // The client supports processing label offsets instead of a simple label string.
-pub fun signature-help-client-capabilities-signature-information-parameter-information/label-offset-support(v: signature-help-client-capabilities-signature-information-parameter-information): maybe<bool>
+pub fun signature-information-parameter-information/label-offset-support(v: signature-information-parameter-information): maybe<bool>
   j-opt(unsafe/json(v), "labelOffsetSupport", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
 
-pub fun signature-help-client-capabilities-signature-information(documentation-format: maybe<list<markup-kind>> = Nothing, parameter-information: maybe<signature-help-client-capabilities-signature-information-parameter-information> = Nothing, active-parameter-support: maybe<bool> = Nothing): signature-help-client-capabilities-signature-information
+pub fun signature-help-signature-information(documentation-format: maybe<list<markup-kind>> = Nothing, parameter-information: maybe<signature-information-parameter-information> = Nothing, active-parameter-support: maybe<bool> = Nothing): signature-help-signature-information
   unsafe/t-json(j-obj([documentation-format.maybe/map(fn(y) ("documentationFormat", JSList(y.list/map(fn(x0) unsafe/json(x0))))), parameter-information.maybe/map(fn(y) ("parameterInformation", unsafe/json(y))), active-parameter-support.maybe/map(fn(y) ("activeParameterSupport", JSBool(y)))]))
 
 // Client supports the following content formats for the documentation property. The order describes the preferred format of the client.
-pub fun signature-help-client-capabilities-signature-information/documentation-format(v: signature-help-client-capabilities-signature-information): maybe<list<markup-kind>>
+pub fun signature-help-signature-information/documentation-format(v: signature-help-signature-information): maybe<list<markup-kind>>
   j-opt(unsafe/json(v), "documentationFormat", fn(x0) conforms(x0, SList(shape-markup-kind)), fn(y) j-list(y).list/map(fn(x0) unsafe/t-json(x0)))
 // Client capabilities specific to parameter information.
-pub fun signature-help-client-capabilities-signature-information/parameter-information(v: signature-help-client-capabilities-signature-information): maybe<signature-help-client-capabilities-signature-information-parameter-information>
-  j-opt(unsafe/json(v), "parameterInformation", fn(x0) conforms(x0, shape-signature-help-client-capabilities-signature-information-parameter-information), fn(y) unsafe/t-json(y))
+pub fun signature-help-signature-information/parameter-information(v: signature-help-signature-information): maybe<signature-information-parameter-information>
+  j-opt(unsafe/json(v), "parameterInformation", fn(x0) conforms(x0, shape-signature-information-parameter-information), fn(y) unsafe/t-json(y))
 // The client supports the `activeParameter` property on `SignatureInformation` literal.
-pub fun signature-help-client-capabilities-signature-information/active-parameter-support(v: signature-help-client-capabilities-signature-information): maybe<bool>
+pub fun signature-help-signature-information/active-parameter-support(v: signature-help-signature-information): maybe<bool>
   j-opt(unsafe/json(v), "activeParameterSupport", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
 
 // Client Capabilities for a SignatureHelpRequest.
-pub fun signature-help-client-capabilities(dynamic-registration: maybe<bool> = Nothing, signature-information: maybe<signature-help-client-capabilities-signature-information> = Nothing, context-support: maybe<bool> = Nothing): signature-help-client-capabilities
+pub fun signature-help-client-capabilities(dynamic-registration: maybe<bool> = Nothing, signature-information: maybe<signature-help-signature-information> = Nothing, context-support: maybe<bool> = Nothing): signature-help-client-capabilities
   unsafe/t-json(j-obj([dynamic-registration.maybe/map(fn(y) ("dynamicRegistration", JSBool(y))), signature-information.maybe/map(fn(y) ("signatureInformation", unsafe/json(y))), context-support.maybe/map(fn(y) ("contextSupport", JSBool(y)))]))
 
 // Whether signature help supports dynamic registration.
 pub fun signature-help-client-capabilities/dynamic-registration(v: signature-help-client-capabilities): maybe<bool>
   j-opt(unsafe/json(v), "dynamicRegistration", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
 // The client supports the following `SignatureInformation` specific properties.
-pub fun signature-help-client-capabilities/signature-information(v: signature-help-client-capabilities): maybe<signature-help-client-capabilities-signature-information>
-  j-opt(unsafe/json(v), "signatureInformation", fn(x0) conforms(x0, shape-signature-help-client-capabilities-signature-information), fn(y) unsafe/t-json(y))
+pub fun signature-help-client-capabilities/signature-information(v: signature-help-client-capabilities): maybe<signature-help-signature-information>
+  j-opt(unsafe/json(v), "signatureInformation", fn(x0) conforms(x0, shape-signature-help-signature-information), fn(y) unsafe/t-json(y))
 // The client supports to send additional context information for a `textDocument/signatureHelp` request. A client that opts into contextSupport will also support the `retriggerCharacters` on `SignatureHelpOptions`.
 pub fun signature-help-client-capabilities/context-support(v: signature-help-client-capabilities): maybe<bool>
   j-opt(unsafe/json(v), "contextSupport", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
@@ -889,71 +834,64 @@ pub fun document-highlight-client-capabilities(dynamic-registration: maybe<bool>
 pub fun document-highlight-client-capabilities/dynamic-registration(v: document-highlight-client-capabilities): maybe<bool>
   j-opt(unsafe/json(v), "dynamicRegistration", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
 
-pub fun document-symbol-client-capabilities-symbol-kind(value-set: maybe<list<symbol-kind>> = Nothing): document-symbol-client-capabilities-symbol-kind
+pub fun document-symbol-symbol-kind(value-set: maybe<list<symbol-kind>> = Nothing): document-symbol-symbol-kind
   unsafe/t-json(j-obj([value-set.maybe/map(fn(y) ("valueSet", JSList(y.list/map(fn(x0) unsafe/json(x0)))))]))
 
 // The symbol kind values the client supports. When this property exists the client also guarantees that it will handle values outside its set gracefully and falls back to a default value when unknown.
-pub fun document-symbol-client-capabilities-symbol-kind/value-set(v: document-symbol-client-capabilities-symbol-kind): maybe<list<symbol-kind>>
+pub fun document-symbol-symbol-kind/value-set(v: document-symbol-symbol-kind): maybe<list<symbol-kind>>
   j-opt(unsafe/json(v), "valueSet", fn(x0) conforms(x0, SList(shape-symbol-kind)), fn(y) j-list(y).list/map(fn(x0) unsafe/t-json(x0)))
 
-pub fun document-symbol-client-capabilities-tag-support(value-set: list<symbol-tag>): document-symbol-client-capabilities-tag-support
+pub fun document-symbol-tag-support(value-set: list<symbol-tag>): document-symbol-tag-support
   unsafe/t-json(j-obj([Just(("valueSet", JSList(value-set.list/map(fn(x0) unsafe/json(x0)))))]))
 
 // The tags supported by the client.
-pub fun document-symbol-client-capabilities-tag-support/value-set(v: document-symbol-client-capabilities-tag-support): list<symbol-tag>
+pub fun document-symbol-tag-support/value-set(v: document-symbol-tag-support): list<symbol-tag>
   j-list(j-req(unsafe/json(v), "valueSet")).list/map(fn(x0) unsafe/t-json(x0))
 
 // Client Capabilities for a DocumentSymbolRequest.
-pub fun document-symbol-client-capabilities(dynamic-registration: maybe<bool> = Nothing, symbol-kind: maybe<document-symbol-client-capabilities-symbol-kind> = Nothing, hierarchical-document-symbol-support: maybe<bool> = Nothing, tag-support: maybe<document-symbol-client-capabilities-tag-support> = Nothing, label-support: maybe<bool> = Nothing): document-symbol-client-capabilities
+pub fun document-symbol-client-capabilities(dynamic-registration: maybe<bool> = Nothing, symbol-kind: maybe<document-symbol-symbol-kind> = Nothing, hierarchical-document-symbol-support: maybe<bool> = Nothing, tag-support: maybe<document-symbol-tag-support> = Nothing, label-support: maybe<bool> = Nothing): document-symbol-client-capabilities
   unsafe/t-json(j-obj([dynamic-registration.maybe/map(fn(y) ("dynamicRegistration", JSBool(y))), symbol-kind.maybe/map(fn(y) ("symbolKind", unsafe/json(y))), hierarchical-document-symbol-support.maybe/map(fn(y) ("hierarchicalDocumentSymbolSupport", JSBool(y))), tag-support.maybe/map(fn(y) ("tagSupport", unsafe/json(y))), label-support.maybe/map(fn(y) ("labelSupport", JSBool(y)))]))
 
 // Whether document symbol supports dynamic registration.
 pub fun document-symbol-client-capabilities/dynamic-registration(v: document-symbol-client-capabilities): maybe<bool>
   j-opt(unsafe/json(v), "dynamicRegistration", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
 // Specific capabilities for the `SymbolKind` in the `textDocument/documentSymbol` request.
-pub fun document-symbol-client-capabilities/symbol-kind(v: document-symbol-client-capabilities): maybe<document-symbol-client-capabilities-symbol-kind>
-  j-opt(unsafe/json(v), "symbolKind", fn(x0) conforms(x0, shape-document-symbol-client-capabilities-symbol-kind), fn(y) unsafe/t-json(y))
+pub fun document-symbol-client-capabilities/symbol-kind(v: document-symbol-client-capabilities): maybe<document-symbol-symbol-kind>
+  j-opt(unsafe/json(v), "symbolKind", fn(x0) conforms(x0, shape-document-symbol-symbol-kind), fn(y) unsafe/t-json(y))
 // The client supports hierarchical document symbols.
 pub fun document-symbol-client-capabilities/hierarchical-document-symbol-support(v: document-symbol-client-capabilities): maybe<bool>
   j-opt(unsafe/json(v), "hierarchicalDocumentSymbolSupport", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
 // The client supports tags on `SymbolInformation`. Tags are supported on `DocumentSymbol` if `hierarchicalDocumentSymbolSupport` is set to true. Clients supporting tags have to handle unknown tags gracefully.
-pub fun document-symbol-client-capabilities/tag-support(v: document-symbol-client-capabilities): maybe<document-symbol-client-capabilities-tag-support>
-  j-opt(unsafe/json(v), "tagSupport", fn(x0) conforms(x0, shape-document-symbol-client-capabilities-tag-support), fn(y) unsafe/t-json(y))
+pub fun document-symbol-client-capabilities/tag-support(v: document-symbol-client-capabilities): maybe<document-symbol-tag-support>
+  j-opt(unsafe/json(v), "tagSupport", fn(x0) conforms(x0, shape-document-symbol-tag-support), fn(y) unsafe/t-json(y))
 // The client supports an additional label presented in the UI when registering a document symbol provider.
 pub fun document-symbol-client-capabilities/label-support(v: document-symbol-client-capabilities): maybe<bool>
   j-opt(unsafe/json(v), "labelSupport", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
 
-pub fun code-action-client-capabilities-code-action-literal-support-code-action-kind(value-set: list<code-action-kind>): code-action-client-capabilities-code-action-literal-support-code-action-kind
+pub fun code-action-literal-support-code-action-kind(value-set: list<code-action-kind>): code-action-literal-support-code-action-kind
   unsafe/t-json(j-obj([Just(("valueSet", JSList(value-set.list/map(fn(x0) unsafe/json(x0)))))]))
 
 // The code action kind values the client supports. When this property exists the client also guarantees that it will handle values outside its set gracefully and falls back to a default value when unknown.
-pub fun code-action-client-capabilities-code-action-literal-support-code-action-kind/value-set(v: code-action-client-capabilities-code-action-literal-support-code-action-kind): list<code-action-kind>
+pub fun code-action-literal-support-code-action-kind/value-set(v: code-action-literal-support-code-action-kind): list<code-action-kind>
   j-list(j-req(unsafe/json(v), "valueSet")).list/map(fn(x0) unsafe/t-json(x0))
 
-pub fun code-action-client-capabilities-code-action-literal-support(code-action-kind: code-action-client-capabilities-code-action-literal-support-code-action-kind): code-action-client-capabilities-code-action-literal-support
+pub fun code-action-literal-support(code-action-kind: code-action-literal-support-code-action-kind): code-action-literal-support
   unsafe/t-json(j-obj([Just(("codeActionKind", unsafe/json(code-action-kind)))]))
 
 // The code action kind is support with the following value set.
-pub fun code-action-client-capabilities-code-action-literal-support/code-action-kind(v: code-action-client-capabilities-code-action-literal-support): code-action-client-capabilities-code-action-literal-support-code-action-kind
+pub fun code-action-literal-support/code-action-kind(v: code-action-literal-support): code-action-literal-support-code-action-kind
   unsafe/t-json(j-req(unsafe/json(v), "codeActionKind"))
 
-pub fun code-action-client-capabilities-resolve-support(properties: list<string>): code-action-client-capabilities-resolve-support
-  unsafe/t-json(j-obj([Just(("properties", JSList(properties.list/map(fn(x0) JSString(x0)))))]))
-
-// The properties that a client can resolve lazily.
-pub fun code-action-client-capabilities-resolve-support/properties(v: code-action-client-capabilities-resolve-support): list<string>
-  j-list(j-req(unsafe/json(v), "properties")).list/map(fn(x0) j-string(x0))
-
 // The Client Capabilities of a CodeActionRequest.
-pub fun code-action-client-capabilities(dynamic-registration: maybe<bool> = Nothing, code-action-literal-support: maybe<code-action-client-capabilities-code-action-literal-support> = Nothing, is-preferred-support: maybe<bool> = Nothing, disabled-support: maybe<bool> = Nothing, data-support: maybe<bool> = Nothing, resolve-support: maybe<code-action-client-capabilities-resolve-support> = Nothing, honors-change-annotations: maybe<bool> = Nothing): code-action-client-capabilities
+pub fun code-action-client-capabilities(dynamic-registration: maybe<bool> = Nothing, code-action-literal-support: maybe<code-action-literal-support> = Nothing, is-preferred-support: maybe<bool> = Nothing, disabled-support: maybe<bool> = Nothing, data-support: maybe<bool> = Nothing, resolve-support: maybe<resolve-support> = Nothing, honors-change-annotations: maybe<bool> = Nothing): code-action-client-capabilities
   unsafe/t-json(j-obj([dynamic-registration.maybe/map(fn(y) ("dynamicRegistration", JSBool(y))), code-action-literal-support.maybe/map(fn(y) ("codeActionLiteralSupport", unsafe/json(y))), is-preferred-support.maybe/map(fn(y) ("isPreferredSupport", JSBool(y))), disabled-support.maybe/map(fn(y) ("disabledSupport", JSBool(y))), data-support.maybe/map(fn(y) ("dataSupport", JSBool(y))), resolve-support.maybe/map(fn(y) ("resolveSupport", unsafe/json(y))), honors-change-annotations.maybe/map(fn(y) ("honorsChangeAnnotations", JSBool(y)))]))
 
 // Whether code action supports dynamic registration.
 pub fun code-action-client-capabilities/dynamic-registration(v: code-action-client-capabilities): maybe<bool>
   j-opt(unsafe/json(v), "dynamicRegistration", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
 // The client support code action literals of type `CodeAction` as a valid response of the `textDocument/codeAction` request. If the property is not set the request can only return `Command` literals.
-pub fun code-action-client-capabilities/code-action-literal-support(v: code-action-client-capabilities): maybe<code-action-client-capabilities-code-action-literal-support>
-  j-opt(unsafe/json(v), "codeActionLiteralSupport", fn(x0) conforms(x0, shape-code-action-client-capabilities-code-action-literal-support), fn(y) unsafe/t-json(y))
+pub fun code-action-client-capabilities/code-action-literal-support(v: code-action-client-capabilities): maybe<code-action-literal-support>
+  j-opt(unsafe/json(v), "codeActionLiteralSupport", fn(x0) conforms(x0, shape-code-action-literal-support), fn(y) unsafe/t-json(y))
 // Whether code action supports the `isPreferred` property.
 pub fun code-action-client-capabilities/is-preferred-support(v: code-action-client-capabilities): maybe<bool>
   j-opt(unsafe/json(v), "isPreferredSupport", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
@@ -964,8 +902,8 @@ pub fun code-action-client-capabilities/disabled-support(v: code-action-client-c
 pub fun code-action-client-capabilities/data-support(v: code-action-client-capabilities): maybe<bool>
   j-opt(unsafe/json(v), "dataSupport", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
 // Whether the client supports resolving additional code action properties via a separate `codeAction/resolve` request.
-pub fun code-action-client-capabilities/resolve-support(v: code-action-client-capabilities): maybe<code-action-client-capabilities-resolve-support>
-  j-opt(unsafe/json(v), "resolveSupport", fn(x0) conforms(x0, shape-code-action-client-capabilities-resolve-support), fn(y) unsafe/t-json(y))
+pub fun code-action-client-capabilities/resolve-support(v: code-action-client-capabilities): maybe<resolve-support>
+  j-opt(unsafe/json(v), "resolveSupport", fn(x0) conforms(x0, shape-resolve-support), fn(y) unsafe/t-json(y))
 // Whether the client honors the change annotations in text edits and resource operations returned via the `CodeAction#edit` property by for example presenting the workspace edit in the user interface and asking for confirmation.
 pub fun code-action-client-capabilities/honors-change-annotations(v: code-action-client-capabilities): maybe<bool>
   j-opt(unsafe/json(v), "honorsChangeAnnotations", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
@@ -1036,21 +974,21 @@ pub fun rename-client-capabilities/prepare-support-default-behavior(v: rename-cl
 pub fun rename-client-capabilities/honors-change-annotations(v: rename-client-capabilities): maybe<bool>
   j-opt(unsafe/json(v), "honorsChangeAnnotations", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
 
-pub fun folding-range-client-capabilities-folding-range-kind(value-set: maybe<list<folding-range-kind>> = Nothing): folding-range-client-capabilities-folding-range-kind
+pub fun folding-range-folding-range-kind(value-set: maybe<list<folding-range-kind>> = Nothing): folding-range-folding-range-kind
   unsafe/t-json(j-obj([value-set.maybe/map(fn(y) ("valueSet", JSList(y.list/map(fn(x0) unsafe/json(x0)))))]))
 
 // The folding range kind values the client supports. When this property exists the client also guarantees that it will handle values outside its set gracefully and falls back to a default value when unknown.
-pub fun folding-range-client-capabilities-folding-range-kind/value-set(v: folding-range-client-capabilities-folding-range-kind): maybe<list<folding-range-kind>>
+pub fun folding-range-folding-range-kind/value-set(v: folding-range-folding-range-kind): maybe<list<folding-range-kind>>
   j-opt(unsafe/json(v), "valueSet", fn(x0) conforms(x0, SList(shape-folding-range-kind)), fn(y) j-list(y).list/map(fn(x0) unsafe/t-json(x0)))
 
-pub fun folding-range-client-capabilities-folding-range(collapsed-text: maybe<bool> = Nothing): folding-range-client-capabilities-folding-range
+pub fun folding-range-folding-range(collapsed-text: maybe<bool> = Nothing): folding-range-folding-range
   unsafe/t-json(j-obj([collapsed-text.maybe/map(fn(y) ("collapsedText", JSBool(y)))]))
 
 // If set, the client signals that it supports setting collapsedText on folding ranges to display custom labels instead of the default text.
-pub fun folding-range-client-capabilities-folding-range/collapsed-text(v: folding-range-client-capabilities-folding-range): maybe<bool>
+pub fun folding-range-folding-range/collapsed-text(v: folding-range-folding-range): maybe<bool>
   j-opt(unsafe/json(v), "collapsedText", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
 
-pub fun folding-range-client-capabilities(dynamic-registration: maybe<bool> = Nothing, range-limit: maybe<int> = Nothing, line-folding-only: maybe<bool> = Nothing, folding-range-kind: maybe<folding-range-client-capabilities-folding-range-kind> = Nothing, folding-range: maybe<folding-range-client-capabilities-folding-range> = Nothing): folding-range-client-capabilities
+pub fun folding-range-client-capabilities(dynamic-registration: maybe<bool> = Nothing, range-limit: maybe<int> = Nothing, line-folding-only: maybe<bool> = Nothing, folding-range-kind: maybe<folding-range-folding-range-kind> = Nothing, folding-range: maybe<folding-range-folding-range> = Nothing): folding-range-client-capabilities
   unsafe/t-json(j-obj([dynamic-registration.maybe/map(fn(y) ("dynamicRegistration", JSBool(y))), range-limit.maybe/map(fn(y) ("rangeLimit", JSInt(y))), line-folding-only.maybe/map(fn(y) ("lineFoldingOnly", JSBool(y))), folding-range-kind.maybe/map(fn(y) ("foldingRangeKind", unsafe/json(y))), folding-range.maybe/map(fn(y) ("foldingRange", unsafe/json(y)))]))
 
 // Whether implementation supports dynamic registration for folding range providers. If this is set to `true` the client supports the new `FoldingRangeRegistrationOptions` return value for the corresponding server capability as well.
@@ -1063,11 +1001,11 @@ pub fun folding-range-client-capabilities/range-limit(v: folding-range-client-ca
 pub fun folding-range-client-capabilities/line-folding-only(v: folding-range-client-capabilities): maybe<bool>
   j-opt(unsafe/json(v), "lineFoldingOnly", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
 // Specific options for the folding range kind.
-pub fun folding-range-client-capabilities/folding-range-kind(v: folding-range-client-capabilities): maybe<folding-range-client-capabilities-folding-range-kind>
-  j-opt(unsafe/json(v), "foldingRangeKind", fn(x0) conforms(x0, shape-folding-range-client-capabilities-folding-range-kind), fn(y) unsafe/t-json(y))
+pub fun folding-range-client-capabilities/folding-range-kind(v: folding-range-client-capabilities): maybe<folding-range-folding-range-kind>
+  j-opt(unsafe/json(v), "foldingRangeKind", fn(x0) conforms(x0, shape-folding-range-folding-range-kind), fn(y) unsafe/t-json(y))
 // Specific options for the folding range.
-pub fun folding-range-client-capabilities/folding-range(v: folding-range-client-capabilities): maybe<folding-range-client-capabilities-folding-range>
-  j-opt(unsafe/json(v), "foldingRange", fn(x0) conforms(x0, shape-folding-range-client-capabilities-folding-range), fn(y) unsafe/t-json(y))
+pub fun folding-range-client-capabilities/folding-range(v: folding-range-client-capabilities): maybe<folding-range-folding-range>
+  j-opt(unsafe/json(v), "foldingRange", fn(x0) conforms(x0, shape-folding-range-folding-range), fn(y) unsafe/t-json(y))
 
 pub fun selection-range-client-capabilities(dynamic-registration: maybe<bool> = Nothing): selection-range-client-capabilities
   unsafe/t-json(j-obj([dynamic-registration.maybe/map(fn(y) ("dynamicRegistration", JSBool(y)))]))
@@ -1076,23 +1014,23 @@ pub fun selection-range-client-capabilities(dynamic-registration: maybe<bool> = 
 pub fun selection-range-client-capabilities/dynamic-registration(v: selection-range-client-capabilities): maybe<bool>
   j-opt(unsafe/json(v), "dynamicRegistration", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
 
-pub fun publish-diagnostics-client-capabilities-tag-support(value-set: list<diagnostic-tag>): publish-diagnostics-client-capabilities-tag-support
+pub fun publish-diagnostics-tag-support(value-set: list<diagnostic-tag>): publish-diagnostics-tag-support
   unsafe/t-json(j-obj([Just(("valueSet", JSList(value-set.list/map(fn(x0) unsafe/json(x0)))))]))
 
 // The tags supported by the client.
-pub fun publish-diagnostics-client-capabilities-tag-support/value-set(v: publish-diagnostics-client-capabilities-tag-support): list<diagnostic-tag>
+pub fun publish-diagnostics-tag-support/value-set(v: publish-diagnostics-tag-support): list<diagnostic-tag>
   j-list(j-req(unsafe/json(v), "valueSet")).list/map(fn(x0) unsafe/t-json(x0))
 
 // The publish diagnostic client capabilities.
-pub fun publish-diagnostics-client-capabilities(related-information: maybe<bool> = Nothing, tag-support: maybe<publish-diagnostics-client-capabilities-tag-support> = Nothing, version-support: maybe<bool> = Nothing, code-description-support: maybe<bool> = Nothing, data-support: maybe<bool> = Nothing): publish-diagnostics-client-capabilities
+pub fun publish-diagnostics-client-capabilities(related-information: maybe<bool> = Nothing, tag-support: maybe<publish-diagnostics-tag-support> = Nothing, version-support: maybe<bool> = Nothing, code-description-support: maybe<bool> = Nothing, data-support: maybe<bool> = Nothing): publish-diagnostics-client-capabilities
   unsafe/t-json(j-obj([related-information.maybe/map(fn(y) ("relatedInformation", JSBool(y))), tag-support.maybe/map(fn(y) ("tagSupport", unsafe/json(y))), version-support.maybe/map(fn(y) ("versionSupport", JSBool(y))), code-description-support.maybe/map(fn(y) ("codeDescriptionSupport", JSBool(y))), data-support.maybe/map(fn(y) ("dataSupport", JSBool(y)))]))
 
 // Whether the clients accepts diagnostics with related information.
 pub fun publish-diagnostics-client-capabilities/related-information(v: publish-diagnostics-client-capabilities): maybe<bool>
   j-opt(unsafe/json(v), "relatedInformation", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
 // Client supports the tag property to provide meta data about a diagnostic. Clients supporting tags have to handle unknown tags gracefully.
-pub fun publish-diagnostics-client-capabilities/tag-support(v: publish-diagnostics-client-capabilities): maybe<publish-diagnostics-client-capabilities-tag-support>
-  j-opt(unsafe/json(v), "tagSupport", fn(x0) conforms(x0, shape-publish-diagnostics-client-capabilities-tag-support), fn(y) unsafe/t-json(y))
+pub fun publish-diagnostics-client-capabilities/tag-support(v: publish-diagnostics-client-capabilities): maybe<publish-diagnostics-tag-support>
+  j-opt(unsafe/json(v), "tagSupport", fn(x0) conforms(x0, shape-publish-diagnostics-tag-support), fn(y) unsafe/t-json(y))
 // Whether the client interprets the version property of the `textDocument/publishDiagnostics` notification's parameter.
 pub fun publish-diagnostics-client-capabilities/version-support(v: publish-diagnostics-client-capabilities): maybe<bool>
   j-opt(unsafe/json(v), "versionSupport", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
@@ -1111,86 +1049,25 @@ pub fun call-hierarchy-client-capabilities(dynamic-registration: maybe<bool> = N
 pub fun call-hierarchy-client-capabilities/dynamic-registration(v: call-hierarchy-client-capabilities): maybe<bool>
   j-opt(unsafe/json(v), "dynamicRegistration", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
 
-pub fun semantic-tokens-client-capabilities-requests-range-object(): semantic-tokens-client-capabilities-requests-range-object
-  unsafe/t-json(j-obj([]))
-
-
-pub fun bool/semantic-tokens-client-capabilities-requests-range(x: bool): semantic-tokens-client-capabilities-requests-range
-  unsafe/t-json(JSBool(x))
-pub fun object/semantic-tokens-client-capabilities-requests-range(x: semantic-tokens-client-capabilities-requests-range-object): semantic-tokens-client-capabilities-requests-range
-  unsafe/t-json(unsafe/json(x))
-
-// The alternative a `semantic-tokens-client-capabilities-requests-range` holds.
-pub type semantic-tokens-client-capabilities-requests-range-view
-  semantic-tokens-client-capabilities-requests-range/Bool(bool: bool)
-  semantic-tokens-client-capabilities-requests-range/Object(object: semantic-tokens-client-capabilities-requests-range-object)
-
-pub fun semantic-tokens-client-capabilities-requests-range/view(v: semantic-tokens-client-capabilities-requests-range): semantic-tokens-client-capabilities-requests-range-view
-  val j = unsafe/json(v)
-  if conforms(j, SBool) then semantic-tokens-client-capabilities-requests-range/Bool(j-bool(j))
-  else semantic-tokens-client-capabilities-requests-range/Object(unsafe/t-json(j))
-
-pub fun semantic-tokens-client-capabilities-requests-range/cases(v: semantic-tokens-client-capabilities-requests-range, bool: bool -> e a, object: semantic-tokens-client-capabilities-requests-range-object -> e a): e a
-  match v.view
-    semantic-tokens-client-capabilities-requests-range/Bool(x) -> bool(x)
-    semantic-tokens-client-capabilities-requests-range/Object(x) -> object(x)
-
-pub fun semantic-tokens-client-capabilities-requests-range/as-bool(v: semantic-tokens-client-capabilities-requests-range): maybe<bool>
-  match v.view { semantic-tokens-client-capabilities-requests-range/Bool(x) -> Just(x); _ -> Nothing }
-pub fun semantic-tokens-client-capabilities-requests-range/as-object(v: semantic-tokens-client-capabilities-requests-range): maybe<semantic-tokens-client-capabilities-requests-range-object>
-  match v.view { semantic-tokens-client-capabilities-requests-range/Object(x) -> Just(x); _ -> Nothing }
-
-pub fun semantic-tokens-client-capabilities-requests-full-delta(delta: maybe<bool> = Nothing): semantic-tokens-client-capabilities-requests-full-delta
-  unsafe/t-json(j-obj([delta.maybe/map(fn(y) ("delta", JSBool(y)))]))
-
-// The client will send the `textDocument/semanticTokens/full/delta` request if the server provides a corresponding handler.
-pub fun semantic-tokens-client-capabilities-requests-full-delta/delta(v: semantic-tokens-client-capabilities-requests-full-delta): maybe<bool>
-  j-opt(unsafe/json(v), "delta", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
-
-pub fun bool/semantic-tokens-client-capabilities-requests-full(x: bool): semantic-tokens-client-capabilities-requests-full
-  unsafe/t-json(JSBool(x))
-pub fun delta/semantic-tokens-client-capabilities-requests-full(x: semantic-tokens-client-capabilities-requests-full-delta): semantic-tokens-client-capabilities-requests-full
-  unsafe/t-json(unsafe/json(x))
-
-// The alternative a `semantic-tokens-client-capabilities-requests-full` holds.
-pub type semantic-tokens-client-capabilities-requests-full-view
-  semantic-tokens-client-capabilities-requests-full/Bool(bool: bool)
-  semantic-tokens-client-capabilities-requests-full/Delta(delta: semantic-tokens-client-capabilities-requests-full-delta)
-
-pub fun semantic-tokens-client-capabilities-requests-full/view(v: semantic-tokens-client-capabilities-requests-full): semantic-tokens-client-capabilities-requests-full-view
-  val j = unsafe/json(v)
-  if conforms(j, SBool) then semantic-tokens-client-capabilities-requests-full/Bool(j-bool(j))
-  else semantic-tokens-client-capabilities-requests-full/Delta(unsafe/t-json(j))
-
-pub fun semantic-tokens-client-capabilities-requests-full/cases(v: semantic-tokens-client-capabilities-requests-full, bool: bool -> e a, delta: semantic-tokens-client-capabilities-requests-full-delta -> e a): e a
-  match v.view
-    semantic-tokens-client-capabilities-requests-full/Bool(x) -> bool(x)
-    semantic-tokens-client-capabilities-requests-full/Delta(x) -> delta(x)
-
-pub fun semantic-tokens-client-capabilities-requests-full/as-bool(v: semantic-tokens-client-capabilities-requests-full): maybe<bool>
-  match v.view { semantic-tokens-client-capabilities-requests-full/Bool(x) -> Just(x); _ -> Nothing }
-pub fun semantic-tokens-client-capabilities-requests-full/as-delta(v: semantic-tokens-client-capabilities-requests-full): maybe<semantic-tokens-client-capabilities-requests-full-delta>
-  match v.view { semantic-tokens-client-capabilities-requests-full/Delta(x) -> Just(x); _ -> Nothing }
-
-pub fun semantic-tokens-client-capabilities-requests(range: maybe<semantic-tokens-client-capabilities-requests-range> = Nothing, full: maybe<semantic-tokens-client-capabilities-requests-full> = Nothing): semantic-tokens-client-capabilities-requests
+pub fun requests(range: maybe<semantic-tokens-range> = Nothing, full: maybe<full> = Nothing): requests
   unsafe/t-json(j-obj([range.maybe/map(fn(y) ("range", unsafe/json(y))), full.maybe/map(fn(y) ("full", unsafe/json(y)))]))
 
 // The client will send the `textDocument/semanticTokens/range` request if the server provides a corresponding handler.
-pub fun semantic-tokens-client-capabilities-requests/range(v: semantic-tokens-client-capabilities-requests): maybe<semantic-tokens-client-capabilities-requests-range>
-  j-opt(unsafe/json(v), "range", fn(x0) conforms(x0, shape-semantic-tokens-client-capabilities-requests-range), fn(y) unsafe/t-json(y))
+pub fun requests/range(v: requests): maybe<semantic-tokens-range>
+  j-opt(unsafe/json(v), "range", fn(x0) conforms(x0, shape-semantic-tokens-range), fn(y) unsafe/t-json(y))
 // The client will send the `textDocument/semanticTokens/full` request if the server provides a corresponding handler.
-pub fun semantic-tokens-client-capabilities-requests/full(v: semantic-tokens-client-capabilities-requests): maybe<semantic-tokens-client-capabilities-requests-full>
-  j-opt(unsafe/json(v), "full", fn(x0) conforms(x0, shape-semantic-tokens-client-capabilities-requests-full), fn(y) unsafe/t-json(y))
+pub fun requests/full(v: requests): maybe<full>
+  j-opt(unsafe/json(v), "full", fn(x0) conforms(x0, shape-full), fn(y) unsafe/t-json(y))
 
 // @since 3.16.0
-pub fun semantic-tokens-client-capabilities(requests: semantic-tokens-client-capabilities-requests, token-types: list<string>, token-modifiers: list<string>, formats: list<token-format>, dynamic-registration: maybe<bool> = Nothing, overlapping-token-support: maybe<bool> = Nothing, multiline-token-support: maybe<bool> = Nothing, server-cancel-support: maybe<bool> = Nothing, augments-syntax-tokens: maybe<bool> = Nothing): semantic-tokens-client-capabilities
+pub fun semantic-tokens-client-capabilities(requests: requests, token-types: list<string>, token-modifiers: list<string>, formats: list<token-format>, dynamic-registration: maybe<bool> = Nothing, overlapping-token-support: maybe<bool> = Nothing, multiline-token-support: maybe<bool> = Nothing, server-cancel-support: maybe<bool> = Nothing, augments-syntax-tokens: maybe<bool> = Nothing): semantic-tokens-client-capabilities
   unsafe/t-json(j-obj([dynamic-registration.maybe/map(fn(y) ("dynamicRegistration", JSBool(y))), Just(("requests", unsafe/json(requests))), Just(("tokenTypes", JSList(token-types.list/map(fn(x0) JSString(x0))))), Just(("tokenModifiers", JSList(token-modifiers.list/map(fn(x0) JSString(x0))))), Just(("formats", JSList(formats.list/map(fn(x0) unsafe/json(x0))))), overlapping-token-support.maybe/map(fn(y) ("overlappingTokenSupport", JSBool(y))), multiline-token-support.maybe/map(fn(y) ("multilineTokenSupport", JSBool(y))), server-cancel-support.maybe/map(fn(y) ("serverCancelSupport", JSBool(y))), augments-syntax-tokens.maybe/map(fn(y) ("augmentsSyntaxTokens", JSBool(y)))]))
 
 // Whether implementation supports dynamic registration. If this is set to `true` the client supports the new `(TextDocumentRegistrationOptions & StaticRegistrationOptions)` return value for the corresponding server capability as well.
 pub fun semantic-tokens-client-capabilities/dynamic-registration(v: semantic-tokens-client-capabilities): maybe<bool>
   j-opt(unsafe/json(v), "dynamicRegistration", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
 // Which requests the client supports and might send to the server depending on the server's capability. Please note that clients might not show semantic tokens or degrade some of the user experience if a range or full request is advertised by the client but not provided by the server. If for example the client capability `requests.full` and `request.range` are both set to true but the server only provides a range provider the client might not render a minimap correctly or might even decide to not show any semantic tokens at all.
-pub fun semantic-tokens-client-capabilities/requests(v: semantic-tokens-client-capabilities): semantic-tokens-client-capabilities-requests
+pub fun semantic-tokens-client-capabilities/requests(v: semantic-tokens-client-capabilities): requests
   unsafe/t-json(j-req(unsafe/json(v), "requests"))
 // The token types that the client supports.
 pub fun semantic-tokens-client-capabilities/token-types(v: semantic-tokens-client-capabilities): list<string>
@@ -1246,23 +1123,23 @@ pub fun inline-value-client-capabilities(dynamic-registration: maybe<bool> = Not
 pub fun inline-value-client-capabilities/dynamic-registration(v: inline-value-client-capabilities): maybe<bool>
   j-opt(unsafe/json(v), "dynamicRegistration", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
 
-pub fun inlay-hint-client-capabilities-resolve-support(properties: list<string>): inlay-hint-client-capabilities-resolve-support
+pub fun resolve-support(properties: list<string>): resolve-support
   unsafe/t-json(j-obj([Just(("properties", JSList(properties.list/map(fn(x0) JSString(x0)))))]))
 
 // The properties that a client can resolve lazily.
-pub fun inlay-hint-client-capabilities-resolve-support/properties(v: inlay-hint-client-capabilities-resolve-support): list<string>
+pub fun resolve-support/properties(v: resolve-support): list<string>
   j-list(j-req(unsafe/json(v), "properties")).list/map(fn(x0) j-string(x0))
 
 // Inlay hint client capabilities.
-pub fun inlay-hint-client-capabilities(dynamic-registration: maybe<bool> = Nothing, resolve-support: maybe<inlay-hint-client-capabilities-resolve-support> = Nothing): inlay-hint-client-capabilities
+pub fun inlay-hint-client-capabilities(dynamic-registration: maybe<bool> = Nothing, resolve-support: maybe<resolve-support> = Nothing): inlay-hint-client-capabilities
   unsafe/t-json(j-obj([dynamic-registration.maybe/map(fn(y) ("dynamicRegistration", JSBool(y))), resolve-support.maybe/map(fn(y) ("resolveSupport", unsafe/json(y)))]))
 
 // Whether inlay hints support dynamic registration.
 pub fun inlay-hint-client-capabilities/dynamic-registration(v: inlay-hint-client-capabilities): maybe<bool>
   j-opt(unsafe/json(v), "dynamicRegistration", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
 // Indicates which properties a client can resolve lazily on an inlay hint.
-pub fun inlay-hint-client-capabilities/resolve-support(v: inlay-hint-client-capabilities): maybe<inlay-hint-client-capabilities-resolve-support>
-  j-opt(unsafe/json(v), "resolveSupport", fn(x0) conforms(x0, shape-inlay-hint-client-capabilities-resolve-support), fn(y) unsafe/t-json(y))
+pub fun inlay-hint-client-capabilities/resolve-support(v: inlay-hint-client-capabilities): maybe<resolve-support>
+  j-opt(unsafe/json(v), "resolveSupport", fn(x0) conforms(x0, shape-resolve-support), fn(y) unsafe/t-json(y))
 
 // Client capabilities specific to diagnostic pull requests.
 pub fun diagnostic-client-capabilities(dynamic-registration: maybe<bool> = Nothing, related-document-support: maybe<bool> = Nothing): diagnostic-client-capabilities
@@ -1286,20 +1163,20 @@ pub fun notebook-document-sync-client-capabilities/dynamic-registration(v: noteb
 pub fun notebook-document-sync-client-capabilities/execution-summary-support(v: notebook-document-sync-client-capabilities): maybe<bool>
   j-opt(unsafe/json(v), "executionSummarySupport", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
 
-pub fun show-message-request-client-capabilities-message-action-item(additional-properties-support: maybe<bool> = Nothing): show-message-request-client-capabilities-message-action-item
+pub fun show-message-request-message-action-item(additional-properties-support: maybe<bool> = Nothing): show-message-request-message-action-item
   unsafe/t-json(j-obj([additional-properties-support.maybe/map(fn(y) ("additionalPropertiesSupport", JSBool(y)))]))
 
 // Whether the client supports additional attributes which are preserved and send back to the server in the request's response.
-pub fun show-message-request-client-capabilities-message-action-item/additional-properties-support(v: show-message-request-client-capabilities-message-action-item): maybe<bool>
+pub fun show-message-request-message-action-item/additional-properties-support(v: show-message-request-message-action-item): maybe<bool>
   j-opt(unsafe/json(v), "additionalPropertiesSupport", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
 
 // Show message request client capabilities
-pub fun show-message-request-client-capabilities(message-action-item: maybe<show-message-request-client-capabilities-message-action-item> = Nothing): show-message-request-client-capabilities
+pub fun show-message-request-client-capabilities(message-action-item: maybe<show-message-request-message-action-item> = Nothing): show-message-request-client-capabilities
   unsafe/t-json(j-obj([message-action-item.maybe/map(fn(y) ("messageActionItem", unsafe/json(y)))]))
 
 // Capabilities specific to the `MessageActionItem` type.
-pub fun show-message-request-client-capabilities/message-action-item(v: show-message-request-client-capabilities): maybe<show-message-request-client-capabilities-message-action-item>
-  j-opt(unsafe/json(v), "messageActionItem", fn(x0) conforms(x0, shape-show-message-request-client-capabilities-message-action-item), fn(y) unsafe/t-json(y))
+pub fun show-message-request-client-capabilities/message-action-item(v: show-message-request-client-capabilities): maybe<show-message-request-message-action-item>
+  j-opt(unsafe/json(v), "messageActionItem", fn(x0) conforms(x0, shape-show-message-request-message-action-item), fn(y) unsafe/t-json(y))
 
 // Client capabilities for the showDocument request.
 pub fun show-document-client-capabilities(support: bool): show-document-client-capabilities

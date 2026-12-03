@@ -24,15 +24,9 @@ pub alias inlay-hint-params = t-json<json-inlay-hint-params>
 pub type json-inlay-hint-label
 pub alias inlay-hint-label = t-json<json-inlay-hint-label>
 
-pub type json-inlay-hint-tooltip
-pub alias inlay-hint-tooltip = t-json<json-inlay-hint-tooltip>
-
 // Inlay hint information.
 pub type json-inlay-hint
 pub alias inlay-hint = t-json<json-inlay-hint>
-
-pub type json-inlay-hint-label-part-tooltip
-pub alias inlay-hint-label-part-tooltip = t-json<json-inlay-hint-label-part-tooltip>
 
 // An inlay hint label part allows for interactive and composite labels of inlay hints.
 pub type json-inlay-hint-label-part
@@ -81,33 +75,8 @@ pub fun inlay-hint-label/as-string(v: inlay-hint-label): maybe<string>
 pub fun inlay-hint-label/as-part-list(v: inlay-hint-label): maybe<list<inlay-hint-label-part>>
   match v.view { inlay-hint-label/PartList(x) -> Just(x); _ -> Nothing }
 
-pub fun markup-content/inlay-hint-tooltip(x: markup-content): inlay-hint-tooltip
-  unsafe/t-json(unsafe/json(x))
-pub fun string/inlay-hint-tooltip(x: string): inlay-hint-tooltip
-  unsafe/t-json(JSString(x))
-
-// The alternative a `inlay-hint-tooltip` holds.
-pub type inlay-hint-tooltip-view
-  inlay-hint-tooltip/MarkupContent(markup-content: markup-content)
-  inlay-hint-tooltip/String(string: string)
-
-pub fun inlay-hint-tooltip/view(v: inlay-hint-tooltip): inlay-hint-tooltip-view
-  val j = unsafe/json(v)
-  if conforms(j, shape-markup-content) then inlay-hint-tooltip/MarkupContent(unsafe/t-json(j))
-  else inlay-hint-tooltip/String(j-string(j))
-
-pub fun inlay-hint-tooltip/cases(v: inlay-hint-tooltip, markup-content: markup-content -> e a, string: string -> e a): e a
-  match v.view
-    inlay-hint-tooltip/MarkupContent(x) -> markup-content(x)
-    inlay-hint-tooltip/String(x) -> string(x)
-
-pub fun inlay-hint-tooltip/as-markup-content(v: inlay-hint-tooltip): maybe<markup-content>
-  match v.view { inlay-hint-tooltip/MarkupContent(x) -> Just(x); _ -> Nothing }
-pub fun inlay-hint-tooltip/as-string(v: inlay-hint-tooltip): maybe<string>
-  match v.view { inlay-hint-tooltip/String(x) -> Just(x); _ -> Nothing }
-
 // Inlay hint information.
-pub fun inlay-hint(position: position, label: inlay-hint-label, kind: maybe<inlay-hint-kind> = Nothing, text-edits: maybe<list<text-edit>> = Nothing, tooltip: maybe<inlay-hint-tooltip> = Nothing, padding-left: maybe<bool> = Nothing, padding-right: maybe<bool> = Nothing, data: maybe<lsp-any> = Nothing): inlay-hint
+pub fun inlay-hint(position: position, label: inlay-hint-label, kind: maybe<inlay-hint-kind> = Nothing, text-edits: maybe<list<text-edit>> = Nothing, tooltip: maybe<tooltip> = Nothing, padding-left: maybe<bool> = Nothing, padding-right: maybe<bool> = Nothing, data: maybe<lsp-any> = Nothing): inlay-hint
   unsafe/t-json(j-obj([Just(("position", unsafe/json(position))), Just(("label", unsafe/json(label))), kind.maybe/map(fn(y) ("kind", unsafe/json(y))), text-edits.maybe/map(fn(y) ("textEdits", JSList(y.list/map(fn(x0) unsafe/json(x0))))), tooltip.maybe/map(fn(y) ("tooltip", unsafe/json(y))), padding-left.maybe/map(fn(y) ("paddingLeft", JSBool(y))), padding-right.maybe/map(fn(y) ("paddingRight", JSBool(y))), data.maybe/map(fn(y) ("data", unsafe/json(y)))]))
 
 // The position of this hint.
@@ -123,8 +92,8 @@ pub fun inlay-hint/kind(v: inlay-hint): maybe<inlay-hint-kind>
 pub fun inlay-hint/text-edits(v: inlay-hint): maybe<list<text-edit>>
   j-opt(unsafe/json(v), "textEdits", fn(x0) conforms(x0, SList(shape-text-edit)), fn(y) j-list(y).list/map(fn(x0) unsafe/t-json(x0)))
 // The tooltip text when you hover over this item.
-pub fun inlay-hint/tooltip(v: inlay-hint): maybe<inlay-hint-tooltip>
-  j-opt(unsafe/json(v), "tooltip", fn(x0) conforms(x0, shape-inlay-hint-tooltip), fn(y) unsafe/t-json(y))
+pub fun inlay-hint/tooltip(v: inlay-hint): maybe<tooltip>
+  j-opt(unsafe/json(v), "tooltip", fn(x0) conforms(x0, shape-tooltip), fn(y) unsafe/t-json(y))
 // Render padding before the hint.
 pub fun inlay-hint/padding-left(v: inlay-hint): maybe<bool>
   j-opt(unsafe/json(v), "paddingLeft", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
@@ -135,41 +104,16 @@ pub fun inlay-hint/padding-right(v: inlay-hint): maybe<bool>
 pub fun inlay-hint/data(v: inlay-hint): maybe<lsp-any>
   j-opt(unsafe/json(v), "data", fn(x0) conforms(x0, SAny), fn(y) unsafe/t-json(y))
 
-pub fun markup-content/inlay-hint-label-part-tooltip(x: markup-content): inlay-hint-label-part-tooltip
-  unsafe/t-json(unsafe/json(x))
-pub fun string/inlay-hint-label-part-tooltip(x: string): inlay-hint-label-part-tooltip
-  unsafe/t-json(JSString(x))
-
-// The alternative a `inlay-hint-label-part-tooltip` holds.
-pub type inlay-hint-label-part-tooltip-view
-  inlay-hint-label-part-tooltip/MarkupContent(markup-content: markup-content)
-  inlay-hint-label-part-tooltip/String(string: string)
-
-pub fun inlay-hint-label-part-tooltip/view(v: inlay-hint-label-part-tooltip): inlay-hint-label-part-tooltip-view
-  val j = unsafe/json(v)
-  if conforms(j, shape-markup-content) then inlay-hint-label-part-tooltip/MarkupContent(unsafe/t-json(j))
-  else inlay-hint-label-part-tooltip/String(j-string(j))
-
-pub fun inlay-hint-label-part-tooltip/cases(v: inlay-hint-label-part-tooltip, markup-content: markup-content -> e a, string: string -> e a): e a
-  match v.view
-    inlay-hint-label-part-tooltip/MarkupContent(x) -> markup-content(x)
-    inlay-hint-label-part-tooltip/String(x) -> string(x)
-
-pub fun inlay-hint-label-part-tooltip/as-markup-content(v: inlay-hint-label-part-tooltip): maybe<markup-content>
-  match v.view { inlay-hint-label-part-tooltip/MarkupContent(x) -> Just(x); _ -> Nothing }
-pub fun inlay-hint-label-part-tooltip/as-string(v: inlay-hint-label-part-tooltip): maybe<string>
-  match v.view { inlay-hint-label-part-tooltip/String(x) -> Just(x); _ -> Nothing }
-
 // An inlay hint label part allows for interactive and composite labels of inlay hints.
-pub fun inlay-hint-label-part(value': string, tooltip: maybe<inlay-hint-label-part-tooltip> = Nothing, location: maybe<location> = Nothing, command: maybe<command> = Nothing): inlay-hint-label-part
+pub fun inlay-hint-label-part(value': string, tooltip: maybe<tooltip> = Nothing, location: maybe<location> = Nothing, command: maybe<command> = Nothing): inlay-hint-label-part
   unsafe/t-json(j-obj([Just(("value", JSString(value'))), tooltip.maybe/map(fn(y) ("tooltip", unsafe/json(y))), location.maybe/map(fn(y) ("location", unsafe/json(y))), command.maybe/map(fn(y) ("command", unsafe/json(y)))]))
 
 // The value of this label part.
 pub fun inlay-hint-label-part/value'(v: inlay-hint-label-part): string
   j-string(j-req(unsafe/json(v), "value"))
 // The tooltip text when you hover over this label part. Depending on the client capability `inlayHint.resolveSupport` clients might resolve this property late using the resolve request.
-pub fun inlay-hint-label-part/tooltip(v: inlay-hint-label-part): maybe<inlay-hint-label-part-tooltip>
-  j-opt(unsafe/json(v), "tooltip", fn(x0) conforms(x0, shape-inlay-hint-label-part-tooltip), fn(y) unsafe/t-json(y))
+pub fun inlay-hint-label-part/tooltip(v: inlay-hint-label-part): maybe<tooltip>
+  j-opt(unsafe/json(v), "tooltip", fn(x0) conforms(x0, shape-tooltip), fn(y) unsafe/t-json(y))
 // An optional source code location that represents this label part.
 pub fun inlay-hint-label-part/location(v: inlay-hint-label-part): maybe<location>
   j-opt(unsafe/json(v), "location", fn(x0) conforms(x0, shape-location), fn(y) unsafe/t-json(y))

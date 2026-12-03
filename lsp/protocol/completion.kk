@@ -24,9 +24,6 @@ pub alias text-document-completion-result = t-json<json-text-document-completion
 pub type json-completion-params
 pub alias completion-params = t-json<json-completion-params>
 
-pub type json-completion-item-documentation
-pub alias completion-item-documentation = t-json<json-completion-item-documentation>
-
 pub type json-completion-item-text-edit
 pub alias completion-item-text-edit = t-json<json-completion-item-text-edit>
 
@@ -34,21 +31,18 @@ pub alias completion-item-text-edit = t-json<json-completion-item-text-edit>
 pub type json-completion-item
 pub alias completion-item = t-json<json-completion-item>
 
-pub type json-completion-list-item-defaults-edit-range-insert-replace
-pub alias completion-list-item-defaults-edit-range-insert-replace = t-json<json-completion-list-item-defaults-edit-range-insert-replace>
+pub type json-insert-replace
+pub alias insert-replace = t-json<json-insert-replace>
 
-pub type json-completion-list-item-defaults-edit-range
-pub alias completion-list-item-defaults-edit-range = t-json<json-completion-list-item-defaults-edit-range>
+pub type json-edit-range
+pub alias edit-range = t-json<json-edit-range>
 
-pub type json-completion-list-item-defaults
-pub alias completion-list-item-defaults = t-json<json-completion-list-item-defaults>
+pub type json-item-defaults
+pub alias item-defaults = t-json<json-item-defaults>
 
 // Represents a collection of CompletionItem completion items to be presented in the editor.
 pub type json-completion-list
 pub alias completion-list = t-json<json-completion-list>
-
-pub type json-completion-registration-options-completion-item
-pub alias completion-registration-options-completion-item = t-json<json-completion-registration-options-completion-item>
 
 // Registration options for a CompletionRequest.
 pub type json-completion-registration-options
@@ -74,30 +68,30 @@ pub alias insert-text-format = t-json<json-insert-text-format>
 pub type json-completion-trigger-kind
 pub alias completion-trigger-kind = t-json<json-completion-trigger-kind>
 
-pub fun completion-list/text-document-completion-result(x: completion-list): text-document-completion-result
+pub fun list/text-document-completion-result(x: completion-list): text-document-completion-result
   unsafe/t-json(unsafe/json(x))
-pub fun completion-item-list/text-document-completion-result(x: list<completion-item>): text-document-completion-result
+pub fun item-list/text-document-completion-result(x: list<completion-item>): text-document-completion-result
   unsafe/t-json(JSList(x.list/map(fn(x0) unsafe/json(x0))))
 
 // The alternative a `text-document-completion-result` holds.
 pub type text-document-completion-result-view
-  text-document-completion-result/CompletionList(completion-list: completion-list)
-  text-document-completion-result/CompletionItemList(completion-item-list: list<completion-item>)
+  text-document-completion-result/List(list: completion-list)
+  text-document-completion-result/ItemList(item-list: list<completion-item>)
 
 pub fun text-document-completion-result/view(v: text-document-completion-result): text-document-completion-result-view
   val j = unsafe/json(v)
-  if conforms(j, shape-completion-list) then text-document-completion-result/CompletionList(unsafe/t-json(j))
-  else text-document-completion-result/CompletionItemList(j-list(j).list/map(fn(x0) unsafe/t-json(x0)))
+  if conforms(j, shape-completion-list) then text-document-completion-result/List(unsafe/t-json(j))
+  else text-document-completion-result/ItemList(j-list(j).list/map(fn(x0) unsafe/t-json(x0)))
 
-pub fun text-document-completion-result/cases(v: text-document-completion-result, completion-list: completion-list -> e a, completion-item-list: list<completion-item> -> e a): e a
+pub fun text-document-completion-result/cases(v: text-document-completion-result, list: completion-list -> e a, item-list: list<completion-item> -> e a): e a
   match v.view
-    text-document-completion-result/CompletionList(x) -> completion-list(x)
-    text-document-completion-result/CompletionItemList(x) -> completion-item-list(x)
+    text-document-completion-result/List(x) -> list(x)
+    text-document-completion-result/ItemList(x) -> item-list(x)
 
-pub fun text-document-completion-result/as-completion-list(v: text-document-completion-result): maybe<completion-list>
-  match v.view { text-document-completion-result/CompletionList(x) -> Just(x); _ -> Nothing }
-pub fun text-document-completion-result/as-completion-item-list(v: text-document-completion-result): maybe<list<completion-item>>
-  match v.view { text-document-completion-result/CompletionItemList(x) -> Just(x); _ -> Nothing }
+pub fun text-document-completion-result/as-list(v: text-document-completion-result): maybe<completion-list>
+  match v.view { text-document-completion-result/List(x) -> Just(x); _ -> Nothing }
+pub fun text-document-completion-result/as-item-list(v: text-document-completion-result): maybe<list<completion-item>>
+  match v.view { text-document-completion-result/ItemList(x) -> Just(x); _ -> Nothing }
 
 // Completion parameters
 pub fun completion-params(text-document: text-document-identifier, position: position, work-done-token: maybe<progress-token> = Nothing, partial-result-token: maybe<progress-token> = Nothing, context': maybe<completion-context> = Nothing): completion-params
@@ -119,58 +113,33 @@ pub fun completion-params/partial-result-token(v: completion-params): maybe<prog
 pub fun completion-params/context'(v: completion-params): maybe<completion-context>
   j-opt(unsafe/json(v), "context", fn(x0) conforms(x0, shape-completion-context), fn(y) unsafe/t-json(y))
 
-pub fun markup-content/completion-item-documentation(x: markup-content): completion-item-documentation
+pub fun insert-replace/completion-item-text-edit(x: insert-replace-edit): completion-item-text-edit
   unsafe/t-json(unsafe/json(x))
-pub fun string/completion-item-documentation(x: string): completion-item-documentation
-  unsafe/t-json(JSString(x))
-
-// The alternative a `completion-item-documentation` holds.
-pub type completion-item-documentation-view
-  completion-item-documentation/MarkupContent(markup-content: markup-content)
-  completion-item-documentation/String(string: string)
-
-pub fun completion-item-documentation/view(v: completion-item-documentation): completion-item-documentation-view
-  val j = unsafe/json(v)
-  if conforms(j, shape-markup-content) then completion-item-documentation/MarkupContent(unsafe/t-json(j))
-  else completion-item-documentation/String(j-string(j))
-
-pub fun completion-item-documentation/cases(v: completion-item-documentation, markup-content: markup-content -> e a, string: string -> e a): e a
-  match v.view
-    completion-item-documentation/MarkupContent(x) -> markup-content(x)
-    completion-item-documentation/String(x) -> string(x)
-
-pub fun completion-item-documentation/as-markup-content(v: completion-item-documentation): maybe<markup-content>
-  match v.view { completion-item-documentation/MarkupContent(x) -> Just(x); _ -> Nothing }
-pub fun completion-item-documentation/as-string(v: completion-item-documentation): maybe<string>
-  match v.view { completion-item-documentation/String(x) -> Just(x); _ -> Nothing }
-
-pub fun insert-replace-edit/completion-item-text-edit(x: insert-replace-edit): completion-item-text-edit
-  unsafe/t-json(unsafe/json(x))
-pub fun text-edit/completion-item-text-edit(x: text-edit): completion-item-text-edit
+pub fun text/completion-item-text-edit(x: text-edit): completion-item-text-edit
   unsafe/t-json(unsafe/json(x))
 
 // The alternative a `completion-item-text-edit` holds.
 pub type completion-item-text-edit-view
-  completion-item-text-edit/InsertReplaceEdit(insert-replace-edit: insert-replace-edit)
-  completion-item-text-edit/TextEdit(text-edit: text-edit)
+  completion-item-text-edit/InsertReplace(insert-replace: insert-replace-edit)
+  completion-item-text-edit/Text(text: text-edit)
 
 pub fun completion-item-text-edit/view(v: completion-item-text-edit): completion-item-text-edit-view
   val j = unsafe/json(v)
-  if conforms(j, shape-insert-replace-edit) then completion-item-text-edit/InsertReplaceEdit(unsafe/t-json(j))
-  else completion-item-text-edit/TextEdit(unsafe/t-json(j))
+  if conforms(j, shape-insert-replace-edit) then completion-item-text-edit/InsertReplace(unsafe/t-json(j))
+  else completion-item-text-edit/Text(unsafe/t-json(j))
 
-pub fun completion-item-text-edit/cases(v: completion-item-text-edit, insert-replace-edit: insert-replace-edit -> e a, text-edit: text-edit -> e a): e a
+pub fun completion-item-text-edit/cases(v: completion-item-text-edit, insert-replace: insert-replace-edit -> e a, text: text-edit -> e a): e a
   match v.view
-    completion-item-text-edit/InsertReplaceEdit(x) -> insert-replace-edit(x)
-    completion-item-text-edit/TextEdit(x) -> text-edit(x)
+    completion-item-text-edit/InsertReplace(x) -> insert-replace(x)
+    completion-item-text-edit/Text(x) -> text(x)
 
-pub fun completion-item-text-edit/as-insert-replace-edit(v: completion-item-text-edit): maybe<insert-replace-edit>
-  match v.view { completion-item-text-edit/InsertReplaceEdit(x) -> Just(x); _ -> Nothing }
-pub fun completion-item-text-edit/as-text-edit(v: completion-item-text-edit): maybe<text-edit>
-  match v.view { completion-item-text-edit/TextEdit(x) -> Just(x); _ -> Nothing }
+pub fun completion-item-text-edit/as-insert-replace(v: completion-item-text-edit): maybe<insert-replace-edit>
+  match v.view { completion-item-text-edit/InsertReplace(x) -> Just(x); _ -> Nothing }
+pub fun completion-item-text-edit/as-text(v: completion-item-text-edit): maybe<text-edit>
+  match v.view { completion-item-text-edit/Text(x) -> Just(x); _ -> Nothing }
 
 // A completion item represents a text snippet that is proposed to complete text that is being typed.
-pub fun completion-item(label: string, label-details: maybe<completion-item-label-details> = Nothing, kind: maybe<completion-item-kind> = Nothing, tags: maybe<list<completion-item-tag>> = Nothing, detail: maybe<string> = Nothing, documentation: maybe<completion-item-documentation> = Nothing, deprecated: maybe<bool> = Nothing, preselect: maybe<bool> = Nothing, sort-text: maybe<string> = Nothing, filter-text: maybe<string> = Nothing, insert-text: maybe<string> = Nothing, insert-text-format: maybe<insert-text-format> = Nothing, insert-text-mode: maybe<insert-text-mode> = Nothing, text-edit: maybe<completion-item-text-edit> = Nothing, text-edit-text: maybe<string> = Nothing, additional-text-edits: maybe<list<text-edit>> = Nothing, commit-characters: maybe<list<string>> = Nothing, command: maybe<command> = Nothing, data: maybe<lsp-any> = Nothing): completion-item
+pub fun completion-item(label: string, label-details: maybe<completion-item-label-details> = Nothing, kind: maybe<completion-item-kind> = Nothing, tags: maybe<list<completion-item-tag>> = Nothing, detail: maybe<string> = Nothing, documentation: maybe<tooltip> = Nothing, deprecated: maybe<bool> = Nothing, preselect: maybe<bool> = Nothing, sort-text: maybe<string> = Nothing, filter-text: maybe<string> = Nothing, insert-text: maybe<string> = Nothing, insert-text-format: maybe<insert-text-format> = Nothing, insert-text-mode: maybe<insert-text-mode> = Nothing, text-edit: maybe<completion-item-text-edit> = Nothing, text-edit-text: maybe<string> = Nothing, additional-text-edits: maybe<list<text-edit>> = Nothing, commit-characters: maybe<list<string>> = Nothing, command: maybe<command> = Nothing, data: maybe<lsp-any> = Nothing): completion-item
   unsafe/t-json(j-obj([Just(("label", JSString(label))), label-details.maybe/map(fn(y) ("labelDetails", unsafe/json(y))), kind.maybe/map(fn(y) ("kind", unsafe/json(y))), tags.maybe/map(fn(y) ("tags", JSList(y.list/map(fn(x0) unsafe/json(x0))))), detail.maybe/map(fn(y) ("detail", JSString(y))), documentation.maybe/map(fn(y) ("documentation", unsafe/json(y))), deprecated.maybe/map(fn(y) ("deprecated", JSBool(y))), preselect.maybe/map(fn(y) ("preselect", JSBool(y))), sort-text.maybe/map(fn(y) ("sortText", JSString(y))), filter-text.maybe/map(fn(y) ("filterText", JSString(y))), insert-text.maybe/map(fn(y) ("insertText", JSString(y))), insert-text-format.maybe/map(fn(y) ("insertTextFormat", unsafe/json(y))), insert-text-mode.maybe/map(fn(y) ("insertTextMode", unsafe/json(y))), text-edit.maybe/map(fn(y) ("textEdit", unsafe/json(y))), text-edit-text.maybe/map(fn(y) ("textEditText", JSString(y))), additional-text-edits.maybe/map(fn(y) ("additionalTextEdits", JSList(y.list/map(fn(x0) unsafe/json(x0))))), commit-characters.maybe/map(fn(y) ("commitCharacters", JSList(y.list/map(fn(x0) JSString(x0))))), command.maybe/map(fn(y) ("command", unsafe/json(y))), data.maybe/map(fn(y) ("data", unsafe/json(y)))]))
 
 // The label of this completion item.
@@ -189,8 +158,8 @@ pub fun completion-item/tags(v: completion-item): maybe<list<completion-item-tag
 pub fun completion-item/detail(v: completion-item): maybe<string>
   j-opt(unsafe/json(v), "detail", fn(x0) conforms(x0, SString), fn(y) j-string(y))
 // A human-readable string that represents a doc-comment.
-pub fun completion-item/documentation(v: completion-item): maybe<completion-item-documentation>
-  j-opt(unsafe/json(v), "documentation", fn(x0) conforms(x0, shape-completion-item-documentation), fn(y) unsafe/t-json(y))
+pub fun completion-item/documentation(v: completion-item): maybe<tooltip>
+  j-opt(unsafe/json(v), "documentation", fn(x0) conforms(x0, shape-tooltip), fn(y) unsafe/t-json(y))
 // Indicates if this item is deprecated. @deprecated Use `tags` instead.
 pub fun completion-item/deprecated(v: completion-item): maybe<bool>
   j-opt(unsafe/json(v), "deprecated", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
@@ -231,81 +200,74 @@ pub fun completion-item/command(v: completion-item): maybe<command>
 pub fun completion-item/data(v: completion-item): maybe<lsp-any>
   j-opt(unsafe/json(v), "data", fn(x0) conforms(x0, SAny), fn(y) unsafe/t-json(y))
 
-pub fun completion-list-item-defaults-edit-range-insert-replace(insert: range, replace: range): completion-list-item-defaults-edit-range-insert-replace
+pub fun insert-replace(insert: range, replace: range): insert-replace
   unsafe/t-json(j-obj([Just(("insert", unsafe/json(insert))), Just(("replace", unsafe/json(replace)))]))
 
-pub fun completion-list-item-defaults-edit-range-insert-replace/insert(v: completion-list-item-defaults-edit-range-insert-replace): range
+pub fun insert-replace/insert(v: insert-replace): range
   unsafe/t-json(j-req(unsafe/json(v), "insert"))
-pub fun completion-list-item-defaults-edit-range-insert-replace/replace(v: completion-list-item-defaults-edit-range-insert-replace): range
+pub fun insert-replace/replace(v: insert-replace): range
   unsafe/t-json(j-req(unsafe/json(v), "replace"))
 
-pub fun range/completion-list-item-defaults-edit-range(x: range): completion-list-item-defaults-edit-range
+pub fun range/edit-range(x: range): edit-range
   unsafe/t-json(unsafe/json(x))
-pub fun insert-replace/completion-list-item-defaults-edit-range(x: completion-list-item-defaults-edit-range-insert-replace): completion-list-item-defaults-edit-range
+pub fun insert-replace/edit-range(x: insert-replace): edit-range
   unsafe/t-json(unsafe/json(x))
 
-// The alternative a `completion-list-item-defaults-edit-range` holds.
-pub type completion-list-item-defaults-edit-range-view
-  completion-list-item-defaults-edit-range/Range(range: range)
-  completion-list-item-defaults-edit-range/InsertReplace(insert-replace: completion-list-item-defaults-edit-range-insert-replace)
+// The alternative a `edit-range` holds.
+pub type edit-range-view
+  edit-range/Range(range: range)
+  edit-range/InsertReplace(insert-replace: insert-replace)
 
-pub fun completion-list-item-defaults-edit-range/view(v: completion-list-item-defaults-edit-range): completion-list-item-defaults-edit-range-view
+pub fun edit-range/view(v: edit-range): edit-range-view
   val j = unsafe/json(v)
-  if conforms(j, shape-range) then completion-list-item-defaults-edit-range/Range(unsafe/t-json(j))
-  else completion-list-item-defaults-edit-range/InsertReplace(unsafe/t-json(j))
+  if conforms(j, shape-range) then edit-range/Range(unsafe/t-json(j))
+  else edit-range/InsertReplace(unsafe/t-json(j))
 
-pub fun completion-list-item-defaults-edit-range/cases(v: completion-list-item-defaults-edit-range, range: range -> e a, insert-replace: completion-list-item-defaults-edit-range-insert-replace -> e a): e a
+pub fun edit-range/cases(v: edit-range, range: range -> e a, insert-replace: insert-replace -> e a): e a
   match v.view
-    completion-list-item-defaults-edit-range/Range(x) -> range(x)
-    completion-list-item-defaults-edit-range/InsertReplace(x) -> insert-replace(x)
+    edit-range/Range(x) -> range(x)
+    edit-range/InsertReplace(x) -> insert-replace(x)
 
-pub fun completion-list-item-defaults-edit-range/as-range(v: completion-list-item-defaults-edit-range): maybe<range>
-  match v.view { completion-list-item-defaults-edit-range/Range(x) -> Just(x); _ -> Nothing }
-pub fun completion-list-item-defaults-edit-range/as-insert-replace(v: completion-list-item-defaults-edit-range): maybe<completion-list-item-defaults-edit-range-insert-replace>
-  match v.view { completion-list-item-defaults-edit-range/InsertReplace(x) -> Just(x); _ -> Nothing }
+pub fun edit-range/as-range(v: edit-range): maybe<range>
+  match v.view { edit-range/Range(x) -> Just(x); _ -> Nothing }
+pub fun edit-range/as-insert-replace(v: edit-range): maybe<insert-replace>
+  match v.view { edit-range/InsertReplace(x) -> Just(x); _ -> Nothing }
 
-pub fun completion-list-item-defaults(commit-characters: maybe<list<string>> = Nothing, edit-range: maybe<completion-list-item-defaults-edit-range> = Nothing, insert-text-format: maybe<insert-text-format> = Nothing, insert-text-mode: maybe<insert-text-mode> = Nothing, data: maybe<lsp-any> = Nothing): completion-list-item-defaults
+pub fun item-defaults(commit-characters: maybe<list<string>> = Nothing, edit-range: maybe<edit-range> = Nothing, insert-text-format: maybe<insert-text-format> = Nothing, insert-text-mode: maybe<insert-text-mode> = Nothing, data: maybe<lsp-any> = Nothing): item-defaults
   unsafe/t-json(j-obj([commit-characters.maybe/map(fn(y) ("commitCharacters", JSList(y.list/map(fn(x0) JSString(x0))))), edit-range.maybe/map(fn(y) ("editRange", unsafe/json(y))), insert-text-format.maybe/map(fn(y) ("insertTextFormat", unsafe/json(y))), insert-text-mode.maybe/map(fn(y) ("insertTextMode", unsafe/json(y))), data.maybe/map(fn(y) ("data", unsafe/json(y)))]))
 
 // A default commit character set.
-pub fun completion-list-item-defaults/commit-characters(v: completion-list-item-defaults): maybe<list<string>>
+pub fun item-defaults/commit-characters(v: item-defaults): maybe<list<string>>
   j-opt(unsafe/json(v), "commitCharacters", fn(x0) conforms(x0, SList(SString)), fn(y) j-list(y).list/map(fn(x0) j-string(x0)))
 // A default edit range.
-pub fun completion-list-item-defaults/edit-range(v: completion-list-item-defaults): maybe<completion-list-item-defaults-edit-range>
-  j-opt(unsafe/json(v), "editRange", fn(x0) conforms(x0, shape-completion-list-item-defaults-edit-range), fn(y) unsafe/t-json(y))
+pub fun item-defaults/edit-range(v: item-defaults): maybe<edit-range>
+  j-opt(unsafe/json(v), "editRange", fn(x0) conforms(x0, shape-edit-range), fn(y) unsafe/t-json(y))
 // A default insert text format.
-pub fun completion-list-item-defaults/insert-text-format(v: completion-list-item-defaults): maybe<insert-text-format>
+pub fun item-defaults/insert-text-format(v: item-defaults): maybe<insert-text-format>
   j-opt(unsafe/json(v), "insertTextFormat", fn(x0) conforms(x0, shape-insert-text-format), fn(y) unsafe/t-json(y))
 // A default insert text mode.
-pub fun completion-list-item-defaults/insert-text-mode(v: completion-list-item-defaults): maybe<insert-text-mode>
+pub fun item-defaults/insert-text-mode(v: item-defaults): maybe<insert-text-mode>
   j-opt(unsafe/json(v), "insertTextMode", fn(x0) conforms(x0, shape-insert-text-mode), fn(y) unsafe/t-json(y))
 // A default data value.
-pub fun completion-list-item-defaults/data(v: completion-list-item-defaults): maybe<lsp-any>
+pub fun item-defaults/data(v: item-defaults): maybe<lsp-any>
   j-opt(unsafe/json(v), "data", fn(x0) conforms(x0, SAny), fn(y) unsafe/t-json(y))
 
 // Represents a collection of CompletionItem completion items to be presented in the editor.
-pub fun completion-list(is-incomplete: bool, items: list<completion-item>, item-defaults: maybe<completion-list-item-defaults> = Nothing): completion-list
+pub fun completion-list(is-incomplete: bool, items: list<completion-item>, item-defaults: maybe<item-defaults> = Nothing): completion-list
   unsafe/t-json(j-obj([Just(("isIncomplete", JSBool(is-incomplete))), item-defaults.maybe/map(fn(y) ("itemDefaults", unsafe/json(y))), Just(("items", JSList(items.list/map(fn(x0) unsafe/json(x0)))))]))
 
 // This list it not complete. Further typing results in recomputing this list.
 pub fun completion-list/is-incomplete(v: completion-list): bool
   j-bool(j-req(unsafe/json(v), "isIncomplete"))
 // In many cases the items of an actual completion result share the same value for properties like `commitCharacters` or the range of a text edit. A completion list can therefore define item defaults which will be used if a completion item itself doesn't specify the value.
-pub fun completion-list/item-defaults(v: completion-list): maybe<completion-list-item-defaults>
-  j-opt(unsafe/json(v), "itemDefaults", fn(x0) conforms(x0, shape-completion-list-item-defaults), fn(y) unsafe/t-json(y))
+pub fun completion-list/item-defaults(v: completion-list): maybe<item-defaults>
+  j-opt(unsafe/json(v), "itemDefaults", fn(x0) conforms(x0, shape-item-defaults), fn(y) unsafe/t-json(y))
 // The completion items.
 pub fun completion-list/items(v: completion-list): list<completion-item>
   j-list(j-req(unsafe/json(v), "items")).list/map(fn(x0) unsafe/t-json(x0))
 
-pub fun completion-registration-options-completion-item(label-details-support: maybe<bool> = Nothing): completion-registration-options-completion-item
-  unsafe/t-json(j-obj([label-details-support.maybe/map(fn(y) ("labelDetailsSupport", JSBool(y)))]))
-
-// The server has support for completion item label details (see also `CompletionItemLabelDetails`) when receiving a completion item in a resolve call.
-pub fun completion-registration-options-completion-item/label-details-support(v: completion-registration-options-completion-item): maybe<bool>
-  j-opt(unsafe/json(v), "labelDetailsSupport", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
-
 // Registration options for a CompletionRequest.
-pub fun completion-registration-options(document-selector: maybe<document-selector>, work-done-progress: maybe<bool> = Nothing, trigger-characters: maybe<list<string>> = Nothing, all-commit-characters: maybe<list<string>> = Nothing, resolve-provider: maybe<bool> = Nothing, completion-item: maybe<completion-registration-options-completion-item> = Nothing): completion-registration-options
+pub fun completion-registration-options(document-selector: maybe<document-selector>, work-done-progress: maybe<bool> = Nothing, trigger-characters: maybe<list<string>> = Nothing, all-commit-characters: maybe<list<string>> = Nothing, resolve-provider: maybe<bool> = Nothing, completion-item: maybe<completion-options-completion-item> = Nothing): completion-registration-options
   unsafe/t-json(j-obj([Just(("documentSelector", (match document-selector { Just(x0) -> JSList(x0.list/map(fn(x1) unsafe/json(x1))); Nothing -> JSNull }))), work-done-progress.maybe/map(fn(y) ("workDoneProgress", JSBool(y))), trigger-characters.maybe/map(fn(y) ("triggerCharacters", JSList(y.list/map(fn(x0) JSString(x0))))), all-commit-characters.maybe/map(fn(y) ("allCommitCharacters", JSList(y.list/map(fn(x0) JSString(x0))))), resolve-provider.maybe/map(fn(y) ("resolveProvider", JSBool(y))), completion-item.maybe/map(fn(y) ("completionItem", unsafe/json(y)))]))
 
 // A document selector to identify the scope of the registration. If set to null the document selector provided on the client side will be used.
@@ -323,8 +285,8 @@ pub fun completion-registration-options/all-commit-characters(v: completion-regi
 pub fun completion-registration-options/resolve-provider(v: completion-registration-options): maybe<bool>
   j-opt(unsafe/json(v), "resolveProvider", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
 // The server supports the following `CompletionItem` specific capabilities.
-pub fun completion-registration-options/completion-item(v: completion-registration-options): maybe<completion-registration-options-completion-item>
-  j-opt(unsafe/json(v), "completionItem", fn(x0) conforms(x0, shape-completion-registration-options-completion-item), fn(y) unsafe/t-json(y))
+pub fun completion-registration-options/completion-item(v: completion-registration-options): maybe<completion-options-completion-item>
+  j-opt(unsafe/json(v), "completionItem", fn(x0) conforms(x0, shape-completion-options-completion-item), fn(y) unsafe/t-json(y))
 
 // Contains additional information about the context in which a completion request is triggered.
 pub fun completion-context(trigger-kind: completion-trigger-kind, trigger-character: maybe<string> = Nothing): completion-context

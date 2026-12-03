@@ -28,6 +28,9 @@ pub alias document-selector = list<document-filter>
 pub type json-workspace-folder
 pub alias workspace-folder = t-json<json-workspace-folder>
 
+pub type json-tooltip
+pub alias tooltip = t-json<json-tooltip>
+
 // Represents information about programming constructs like variables, classes, interfaces etc.
 pub type json-symbol-information
 pub alias symbol-information = t-json<json-symbol-information>
@@ -36,12 +39,27 @@ pub alias symbol-information = t-json<json-symbol-information>
 pub type json-command
 pub alias command = t-json<json-command>
 
+pub type json-range-object
+pub alias range-object = t-json<json-range-object>
+
+pub type json-semantic-tokens-range
+pub alias semantic-tokens-range = t-json<json-semantic-tokens-range>
+
+pub type json-delta
+pub alias delta = t-json<json-delta>
+
+pub type json-full
+pub alias full = t-json<json-full>
+
 // An identifier to refer to a change annotation stored with a workspace edit.
 pub alias change-annotation-identifier = string
 
 // A `MarkupContent` literal represents a string value which content is interpreted base on its kind flag. Currently the protocol supports `plaintext` and `markdown` as markup kinds.
 pub type json-markup-content
 pub alias markup-content = t-json<json-markup-content>
+
+pub type json-completion-options-completion-item
+pub alias completion-options-completion-item = t-json<json-completion-options-completion-item>
 
 pub fun int/progress-token(x: int): progress-token
   unsafe/t-json(JSInt(x))
@@ -80,6 +98,31 @@ pub fun workspace-folder/uri(v: workspace-folder): string
 pub fun workspace-folder/name(v: workspace-folder): string
   j-string(j-req(unsafe/json(v), "name"))
 
+pub fun markup-content/tooltip(x: markup-content): tooltip
+  unsafe/t-json(unsafe/json(x))
+pub fun string/tooltip(x: string): tooltip
+  unsafe/t-json(JSString(x))
+
+// The alternative a `tooltip` holds.
+pub type tooltip-view
+  tooltip/MarkupContent(markup-content: markup-content)
+  tooltip/String(string: string)
+
+pub fun tooltip/view(v: tooltip): tooltip-view
+  val j = unsafe/json(v)
+  if conforms(j, shape-markup-content) then tooltip/MarkupContent(unsafe/t-json(j))
+  else tooltip/String(j-string(j))
+
+pub fun tooltip/cases(v: tooltip, markup-content: markup-content -> e a, string: string -> e a): e a
+  match v.view
+    tooltip/MarkupContent(x) -> markup-content(x)
+    tooltip/String(x) -> string(x)
+
+pub fun tooltip/as-markup-content(v: tooltip): maybe<markup-content>
+  match v.view { tooltip/MarkupContent(x) -> Just(x); _ -> Nothing }
+pub fun tooltip/as-string(v: tooltip): maybe<string>
+  match v.view { tooltip/String(x) -> Just(x); _ -> Nothing }
+
 // Represents information about programming constructs like variables, classes, interfaces etc.
 pub fun symbol-information(name: string, kind: symbol-kind, location: location, tags: maybe<list<symbol-tag>> = Nothing, container-name: maybe<string> = Nothing, deprecated: maybe<bool> = Nothing): symbol-information
   unsafe/t-json(j-obj([Just(("name", JSString(name))), Just(("kind", unsafe/json(kind))), tags.maybe/map(fn(y) ("tags", JSList(y.list/map(fn(x0) unsafe/json(x0))))), container-name.maybe/map(fn(y) ("containerName", JSString(y))), deprecated.maybe/map(fn(y) ("deprecated", JSBool(y))), Just(("location", unsafe/json(location)))]))
@@ -117,6 +160,67 @@ pub fun command/command(v: command): string
 pub fun command/arguments(v: command): maybe<list<lsp-any>>
   j-opt(unsafe/json(v), "arguments", fn(x0) conforms(x0, SList(SAny)), fn(y) j-list(y).list/map(fn(x0) unsafe/t-json(x0)))
 
+pub fun range-object(): range-object
+  unsafe/t-json(j-obj([]))
+
+
+pub fun bool/semantic-tokens-range(x: bool): semantic-tokens-range
+  unsafe/t-json(JSBool(x))
+pub fun range-object/semantic-tokens-range(x: range-object): semantic-tokens-range
+  unsafe/t-json(unsafe/json(x))
+
+// The alternative a `semantic-tokens-range` holds.
+pub type semantic-tokens-range-view
+  semantic-tokens-range/Bool(bool: bool)
+  semantic-tokens-range/RangeObject(range-object: range-object)
+
+pub fun semantic-tokens-range/view(v: semantic-tokens-range): semantic-tokens-range-view
+  val j = unsafe/json(v)
+  if conforms(j, SBool) then semantic-tokens-range/Bool(j-bool(j))
+  else semantic-tokens-range/RangeObject(unsafe/t-json(j))
+
+pub fun semantic-tokens-range/cases(v: semantic-tokens-range, bool: bool -> e a, range-object: range-object -> e a): e a
+  match v.view
+    semantic-tokens-range/Bool(x) -> bool(x)
+    semantic-tokens-range/RangeObject(x) -> range-object(x)
+
+pub fun semantic-tokens-range/as-bool(v: semantic-tokens-range): maybe<bool>
+  match v.view { semantic-tokens-range/Bool(x) -> Just(x); _ -> Nothing }
+pub fun semantic-tokens-range/as-range-object(v: semantic-tokens-range): maybe<range-object>
+  match v.view { semantic-tokens-range/RangeObject(x) -> Just(x); _ -> Nothing }
+
+pub fun delta(delta: maybe<bool> = Nothing): delta
+  unsafe/t-json(j-obj([delta.maybe/map(fn(y) ("delta", JSBool(y)))]))
+
+// The server supports deltas for full documents.
+pub fun delta/delta(v: delta): maybe<bool>
+  j-opt(unsafe/json(v), "delta", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
+
+pub fun bool/full(x: bool): full
+  unsafe/t-json(JSBool(x))
+pub fun delta/full(x: delta): full
+  unsafe/t-json(unsafe/json(x))
+
+// The alternative a `full` holds.
+pub type full-view
+  full/Bool(bool: bool)
+  full/Delta(delta: delta)
+
+pub fun full/view(v: full): full-view
+  val j = unsafe/json(v)
+  if conforms(j, SBool) then full/Bool(j-bool(j))
+  else full/Delta(unsafe/t-json(j))
+
+pub fun full/cases(v: full, bool: bool -> e a, delta: delta -> e a): e a
+  match v.view
+    full/Bool(x) -> bool(x)
+    full/Delta(x) -> delta(x)
+
+pub fun full/as-bool(v: full): maybe<bool>
+  match v.view { full/Bool(x) -> Just(x); _ -> Nothing }
+pub fun full/as-delta(v: full): maybe<delta>
+  match v.view { full/Delta(x) -> Just(x); _ -> Nothing }
+
 
 // A `MarkupContent` literal represents a string value which content is interpreted base on its kind flag. Currently the protocol supports `plaintext` and `markdown` as markup kinds.
 pub fun markup-content(kind: markup-kind, value': string): markup-content
@@ -128,4 +232,11 @@ pub fun markup-content/kind(v: markup-content): markup-kind
 // The content itself
 pub fun markup-content/value'(v: markup-content): string
   j-string(j-req(unsafe/json(v), "value"))
+
+pub fun completion-options-completion-item(label-details-support: maybe<bool> = Nothing): completion-options-completion-item
+  unsafe/t-json(j-obj([label-details-support.maybe/map(fn(y) ("labelDetailsSupport", JSBool(y)))]))
+
+// The server has support for completion item label details (see also `CompletionItemLabelDetails`) when receiving a completion item in a resolve call.
+pub fun completion-options-completion-item/label-details-support(v: completion-options-completion-item): maybe<bool>
+  j-opt(unsafe/json(v), "labelDetailsSupport", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
 

@@ -211,7 +211,7 @@ fun lower(m: model, t: mtype, cx: string): <reg,div> kty
 fun is-null(t: mtype): bool
   match t { MBase("null") -> True; _ -> False }
 
-// A union is named after its type alias, or after the field or message it appears in (`hover-contents`).
+// A union is named after its type alias, or after the field or message it appears in (`hover.contents`); `short-names` shortens such context names.
 fun lower-or(m: model, ts: list<mtype>, cx: string, is-named: bool, doc: string): <reg,div> kty
   val alts = ts.filter(fn(t) !t.is-null)
   val nullable = alts.length < ts.length
@@ -223,7 +223,7 @@ fun lower-or(m: model, ts: list<mtype>, cx: string, is-named: bool, doc: string)
           MLit(ps) ->
             val req = ps.filter(fn(p) !p.optional)
             val picked = (if req.is-nil then ps else req).take(2).map(fn(p) p.name.kebab)
-            lower(m, a, cx ++ "-" ++ (if picked.is-nil then "object" else picked.join("-")))
+            lower(m, a, cx ++ "." ++ (if picked.is-nil then "object" else picked.join("-")))
           _ -> lower(m, a, cx)
       val name = cx
       register(EUnion(name, ks, doc))
@@ -231,7 +231,7 @@ fun lower-or(m: model, ts: list<mtype>, cx: string, is-named: bool, doc: string)
   if nullable then KMaybe(inner) else inner
 
 fun lower-struct(m: model, sname: string, ps: list<prop>, doc: string): <reg,div> ()
-  val kps = ps.map(fn(p) Kprop(p.name, lower(m, p.typ, sname ++ "-" ++ p.name.kebab), p.optional, p.documentation))
+  val kps = ps.map(fn(p) Kprop(p.name, lower(m, p.typ, sname ++ "." ++ p.name.kebab), p.optional, p.documentation))
   register(EStruct(sname, kps, doc))
 
 fun lower-ref(m: model, n: string): <reg,div> kty
@@ -342,11 +342,13 @@ fun basic-group(n: string): string
 
 // Writes the shared types as one module per group, and `basic` as the module that re-exports them all.
 // A group imports the groups its types refer to; the groups must not import each other in a cycle.
-fun write-basic(mine: list<entity>, ents: list<entity>): <io,reg> ()
-  val groups = mine.map(fn(e) e.name.basic-group).nub-str
-  val group-of = fn(n: string) mine.find(fn(e) e.name == n).map(fn(e) e.name.basic-group)
+// A type the meta model leaves unnamed is grouped with the named type it appears in, the first segment of its context (`origin`).
+fun write-basic(mine: list<entity>, ents: list<entity>, origin: string -> string): <io,reg> ()
+  val group = fn(n: string) n.origin.basic-group
+  val groups = mine.map(fn(e) e.name.group).nub-str
+  val group-of = fn(n: string) mine.find(fn(e) e.name == n).map(fn(e) e.name.group)
   val imports = groups.map fn(g)
-    (g, mine.filter(fn(e) e.name.basic-group == g).flatmap(deps).flatmap(fn(d) group-of(d).list).filter(fn(h) h != g).nub-str)
+    (g, mine.filter(fn(e) e.name.group == g).flatmap(deps).flatmap(fn(d) group-of(d).list).filter(fn(h) h != g).nub-str)
   fun cyclic(g: string, path: list<string>): div bool
     if path.any(fn(p) p == g) then True
     else imports.lookup(fn(x) x == g).default([]).any(fn(h) cyclic(h, Cons(g, path)))
@@ -354,7 +356,7 @@ fun write-basic(mine: list<entity>, ents: list<entity>): <io,reg> ()
     Cons(g, _) -> throw("generate: the basic groups import each other in a cycle through " ++ g)
     Nil -> ()
   groups.foreach fn(g)
-    val es = mine.filter(fn(e) e.name.basic-group == g)
+    val es = mine.filter(fn(e) e.name.group == g)
     write-module("lsp/protocol/basic/" ++ g ++ ".kk",
       header ++ ["", "module lsp/protocol/basic/" ++ g, "",
                  "pub import lsp/t-json", "pub import std/num/float64", "pub import lsp/message"] ++
@@ -596,7 +598,7 @@ fun by-specificity(x: (int, kty), y: (int, kty), ents: list<entity>): div order
 
 fun emit-union(n: string, alts0: list<kty>, doc: string, ents: list<entity>)
   val alts = alts0.map-indexed(fn(i, k) (i, k)).isort(fn(x, y) by-specificity(x, y, ents)).map(snd)
-  val labels = alts.map(fn(k) k.alt-name.strip-prefix(n ++ "-"))
+  val labels = alts.map(fn(k) k.alt-name.strip-prefix(n ++ "-")).distinct-labels
   val names = labels.map-indexed fn(i, a)
     if labels.take(i).any(fn(o) o == a) then a ++ "-n" ++ i.show else a
   val view = n ++ "-view"
@@ -634,10 +636,9 @@ fun emit-enum(n: string, is-string: bool, vals: list<(string, json, string)>, cu
     ["pub fun " ++ n ++ "/custom(x: " ++ other ++ "): " ++ n, "  unsafe/t-json(" ++ (if is-string then "JSString(x)" else "JSInt(x)") ++ ")"]
   doc-lines(doc) ++ consts ++ [""] ++ vtype ++ [""] ++ viewf ++ [""] ++ customf
 
-fun emit-msg(m: model, msg: mmsg, taken: list<string>): <reg,div> list<string>
+fun emit-msg(msg: mmsg, p: maybe<kty>, res: maybe<kty>, taken: list<string>): div list<string>
   val base = msg.method.method-name
   val name = if taken.any(fn(t) t == base) then base ++ (if msg.is-request then "-request" else "-notification") else base
-  val p = msg.params.map(fn(t) lower(m, t, base ++ "-params"))
   val ptype = p.map(kt).default("()")
   val pdec = match p
     Just(k) -> "fn(j) if " ++ valid(k, "j", 0) ++ " then Just(" ++ dec(k, "j", 0) ++ ") else Nothing"
@@ -646,7 +647,7 @@ fun emit-msg(m: model, msg: mmsg, taken: list<string>): <reg,div> list<string>
     Just(k) -> "fn(x) " ++ enc(k, "x", 0)
     Nothing -> "fn(_) JSNull"
   if msg.is-request then
-    val r = msg.result.map(fn(t) lower(m, t, base ++ "-result")).default(KNull)
+    val r = res.default(KNull)
     doc-lines(msg.documentation) ++
     ["pub val " ++ name ++ " : request<" ++ ptype ++ ", " ++ r.kt ++ "> =",
      "  unsafe/request(" ++ msg.method.show ++ ",",
@@ -677,6 +678,114 @@ fun collect(action: () -> <reg,div|e> a): <div|e> (a, list<entity>)
   val x = h(action)
   (x, ents.reverse)
 
+// A type the meta model leaves unnamed is named after its context, one `.`-separated segment per enclosing type, field or literal: `server-capabilities.hover-provider`.
+// It gets the shortest tail of its context that is no other type's name, so it reads `hover-provider`, and importing several areas together never brings two types of one name.
+// Before taking a whole enclosing type's name, a tail tries it without its role (`publish-diagnostics-tag-support`, not `publish-diagnostics-client-capabilities-tag-support`).
+fun short-names(names: list<string>): <div,exn> list<(string, string)>
+  val fixed = names.filter(fn(n) !n.contains("."))
+  fun cands(segs: list<string>): list<string>
+    list(1, segs.length).flatmap fn(k)
+      match segs.drop(segs.length - k)
+        Cons(outer, inner) ->
+          val full = Cons(outer, inner).join("-")
+          val bare = outer.strip-role
+          if k > 1 && bare != outer then [Cons(bare, inner).join("-"), full] else [full]
+        Nil -> []
+  fun go(ks: list<(string, list<string>, int)>): <div,exn> list<(string, string)>
+    val cs = ks.map(fn((n, cl, k)) (n, cl, k, cl[k].default(n)))
+    val bad = cs.map fn((n, cl, k, c))
+      k + 1 < cl.length && (reserved-type-names.any(fn(r) r == c) || fixed.any(fn(f) f == c) || cs.any(fn((o, _, _, oc)) o != n && oc == c))
+    if bad.all(fn(b) !b) then cs.map(fn((n, _, _, c)) (n, c))
+    else go(zipwith(ks, bad, fn((n, segs, k), b) (n, segs, if b then k + 1 else k)))
+  val result = go(names.filter(fn(n) n.contains(".")).map(fn(n) (n, n.split(".").cands, 0))) ++ fixed.map(fn(n) (n, n))
+  match result.map(snd).filter(fn(c) result.filter(fn((_, d)) d == c).length > 1)
+    Cons(c, _) -> throw("generate: two types are both named " ++ c)
+    Nil -> result
+
+// The meta model repeats some unnamed types: `NotebookDocumentSyncRegistrationOptions` copies the literals of `NotebookDocumentSyncOptions`.
+// Unnamed types of the same structure are one type, named after the shortest of their contexts; the result maps each unnamed type to that one.
+// Merging two types can make the types that refer to them the same, so this repeats until nothing merges.
+fun merge-same(ents: list<entity>): div list<(string, string)>
+  val synth = ents.filter(fn(e) e.name.contains("."))
+  fun go(same: list<(string, string)>): div list<(string, string)>
+    val canon = fn(n: string) same.lookup(fn(x) x == n).default(n)
+    val sigs = synth.map(fn(e) (e.name, e.rename(canon).signature))
+    val next = sigs.map fn((n, sg))
+      val reps = sigs.filter(fn((_, o)) o == sg).map(fst).isort(fn(a, b) if a.count != b.count then cmp(a.count, b.count) else cmp(a, b))
+      (n, reps.head.default(n))
+    if zipwith(same, next, fn((_, a), (_, b)) a == b).all(fn(x) x) then same else go(next)
+  go(synth.map(fn(e) (e.name, e.name)))
+
+// An entity's structure without its name or documentation.
+fun entity/signature(e: entity): div string
+  match e
+    EStruct(_, ps) -> "S{" ++ ps.map(fn(p) p.name ++ (if p.optional then "?:" else ":") ++ p.typ.signature).join(",") ++ "}"
+    EUnion(_, alts) -> "U{" ++ alts.map(signature).join("|") ++ "}"
+    EEnum(n) -> "E:" ++ n
+    EAlias(_, t) -> "A:" ++ t.signature
+
+fun kty/signature(k: kty): div string
+  match k
+    KInt -> "int"
+    KFloat -> "float"
+    KString -> "string"
+    KBool -> "bool"
+    KNull -> "null"
+    KAny -> "any"
+    KNamed(n) -> "#" ++ n
+    KAlias(n, _) -> "#" ++ n
+    KList(t) -> "[" ++ t.signature ++ "]"
+    KMap(t) -> "{" ++ t.signature ++ "}"
+    KTuple(ts) -> "(" ++ ts.map(signature).join(",") ++ ")"
+    KMaybe(t) -> "?" ++ t.signature
+    KStrLit(x) -> x.show
+    KIntLit(i) -> i.show
+    KBoolLit(b) -> b.show
+
+// A type name without the word that says what role the type plays.
+fun strip-role(s: string): string
+  match ["-client-capabilities", "-server-capabilities", "-registration-options", "-options", "-capabilities", "-params"].filter(fn(r) s.ends-with(r).bool)
+    Cons(r, _) -> s.list.take(s.count - r.count).string
+    Nil -> s
+
+// Union alternatives are labelled by what tells them apart: the words all of them start or end with are dropped (`full`, `unchanged`), unless that empties a label.
+fun distinct-labels(ls: list<string>): div list<string>
+  if ls.length < 2 then ls
+  else
+    val ws = ls.map(fn(l) l.split("-"))
+    val pre = common-words(ws)
+    val ws1 = if pre > 0 && ws.all(fn(w) w.length > pre) then ws.map(fn(w) w.drop(pre)) else ws
+    val suf = common-words(ws1.map(reverse))
+    val ws2 = if suf > 0 && ws1.all(fn(w) w.length > suf) then ws1.map(fn(w) w.take(w.length - suf)) else ws1
+    ws2.map(fn(w) w.join("-"))
+
+// The number of leading words all the lists share.
+fun common-words(ws: list<list<string>>): div int
+  match ws.map(fn(w) w.head)
+    Cons(Just(x), rest) | rest.all(fn(y) y == Just(x)) -> 1 + common-words(ws.map(fn(w) w.drop(1)))
+    _ -> 0
+
+// Names a shortened type must not take: Koka keywords, std types, and words too generic to name a type alone.
+val reserved-type-names = keywords ++ ["int", "string", "bool", "char", "list", "maybe", "either", "vector", "float64", "bytes", "json",
+                                       "order", "exn", "io", "any", "null", "map", "tuple", "object", "params", "result", "options", "value", "kind"]
+
+fun kty/rename(k: kty, f: string -> string): div kty
+  match k
+    KNamed(n) -> KNamed(f(n))
+    KAlias(n, t) -> KAlias(f(n), t.rename(f))
+    KList(t) -> KList(t.rename(f))
+    KMap(t) -> KMap(t.rename(f))
+    KMaybe(t) -> KMaybe(t.rename(f))
+    KTuple(ts) -> KTuple(ts.map(fn(t) t.rename(f)))
+    _ -> k
+
+fun entity/rename(e: entity, f: string -> string): div entity
+  match e
+    EStruct(n, ps, d) -> EStruct(f(n), ps.map(fn(p) p(typ = p.typ.rename(f))), d)
+    EUnion(n, alts, d) -> EUnion(f(n), alts.map(fn(t) t.rename(f)), d)
+    EEnum(n, str, vals, custom, d) -> EEnum(f(n), str, vals, custom, d)
+    EAlias(n, t, d) -> EAlias(f(n), t.rename(f), d)
+
 // The types reachable from `roots`, not going into the types in `stop`.
 fun reach(roots: list<string>, ents: list<entity>, stop: list<string>): div list<string>
   fun go(todo: list<string>, seen: list<string>): div list<string>
@@ -695,15 +804,23 @@ fun write-module(file: string, lines: list<string>): <io> ()
 pub fun main()
   val m = read-text-file("spec/metaModel.json".path).parse.to-model
   // Lower every message first: the area of a type depends on which messages reach it.
-  val ((msgk, _), ents) = collect
+  val ((msgk0, _), ents0) = collect
     val msgk = m.msgs.map fn(msg)
       val base = msg.method.method-name
-      val ks = msg.params.map(fn(t) lower(m, t, base ++ "-params")).list ++ msg.result.map(fn(t) lower(m, t, base ++ "-result")).list
-      (msg, ks)
+      (msg, (msg.params.map(fn(t) lower(m, t, base ++ ".params")), msg.result.map(fn(t) lower(m, t, base ++ ".result"))))
     m.structs.foreach(fn(s) lower-struct(m, s.name.kebab, flat-props(m, s), s.documentation))
     m.enums.foreach(fn(e) register(EEnum(e.name.kebab, e.is-string, e.values, e.custom, e.documentation)))
     val _aliases = m.aliases.filter(fn(a) !["LSPAny", "LSPObject", "LSPArray"].any(fn(x) x == a.name)).map(fn(a) lower-alias(m, a))
     (msgk, ())
+  val same = merge-same(ents0)
+  val canon : string -> string = fn(n) same.lookup(fn(x) x == n).default(n)
+  val kept = ents0.filter(fn(e) canon(e.name) == e.name)
+  val short = short-names(kept.map(name))
+  val rn : string -> string = fn(n) { val c = canon(n); short.lookup(fn(x) x == c).default(c) }
+  val ents = kept.map(fn(e) e.rename(rn))
+  val origin = fn(n: string) short.find(fn((_, c)) c == n).map(fn((o, _)) o.split(".").head.default(o)).default(n)
+  val msgio = msgk0.map(fn((msg, (p, r))) (msg.method, (p.map(fn(k) k.rename(rn)), r.map(fn(k) k.rename(rn)))))
+  val msgk = msgk0.map(fn((msg, _)) (msg, msgio.lookup(fn(x) x == msg.method).map(fn((p, r)) p.list ++ r.list).default([])))
   // The two capability structures are areas of their own, rooted at the structure, which `lifecycle` imports.
   // Most of the protocol's types are capabilities that only `initialize` uses, and neither half refers to the other, so the halves compile in parallel.
   val cap-areas = ["client-capabilities", "server-capabilities"]
@@ -748,16 +865,17 @@ pub fun main()
     header ++ ["", "// The shape of every protocol type: required fields present and of their declared shape.",
                "module lsp/protocol/internal/validate", "", "pub import lsp/internal/schema", "import lsp/internal/json", "",
                "pub fun conforms(j: json, s: shape): bool", "  schema/conforms(j, s, table)", "",
-               "val table : vector<shape> = vector(["] ++
-    shaped.map-indexed(fn(i, e) "  " ++ entity-shape(e, ref) ++ (if i + 1 < shaped.length then "," else "") ++ "  // " ++ e.name) ++
-    ["])", ""] ++
-    shaped.map(fn(e) "pub val shape-" ++ e.name ++ " : shape = " ++ ref(e.name)))
+               "// Each type's shape is a value of its own: as one vector literal, clang took 12.8 s on this module, and 4.9 s as one value per shape (debug build, Koka 3.2.9).",
+               "val table : list<shape> = ["] ++
+    shaped.map-indexed(fn(i, e) "  shape-" ++ e.name ++ (if i + 1 < shaped.length then "," else "")) ++
+    ["]", ""] ++
+    shaped.map-indexed(fn(i, e) "pub val shape-" ++ e.name ++ " : shape = " ++ entity-shape(e, ref) ++ "  // " ++ i.show))
   val (_, _) = collect
     all-areas.foreach fn(area)
       val mine = placed.filter(fn((_, a)) a == area).map(fst)
       val body = mine.flatmap(fn(e) e.emit-type ++ [""]) ++ mine.flatmap(fn(e) e.emit-entity(ents) ++ [""])
-      val msgs = msgk.filter(fn((msg, _)) msg.method.msg-area == area).flatmap(fn((msg, _)) emit-msg(m, msg, taken))
-      if area == "basic" then write-basic(mine, ents) else write-module("lsp/protocol/" ++ area ++ ".kk",
+      val msgs = msgk.filter(fn((msg, _)) msg.method.msg-area == area).flatmap(fn((msg, _)) { val (p, r) = msgio.lookup(fn(x) x == msg.method).default((Nothing, Nothing)); emit-msg(msg, p, r, taken) })
+      if area == "basic" then write-basic(mine, ents, origin) else write-module("lsp/protocol/" ++ area ++ ".kk",
         header ++ ["", "module lsp/protocol/" ++ area, "",
                    "pub import lsp/t-json", "pub import std/num/float64", "pub import lsp/message"] ++
                    ["pub import lsp/protocol/basic"] ++ area-imports.lookup(fn(x) x == area).default([]).map(fn(b) "pub import lsp/protocol/" ++ b) ++

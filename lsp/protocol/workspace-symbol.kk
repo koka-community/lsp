@@ -24,8 +24,8 @@ pub alias workspace-symbol-result = t-json<json-workspace-symbol-result>
 pub type json-workspace-symbol-params
 pub alias workspace-symbol-params = t-json<json-workspace-symbol-params>
 
-pub type json-workspace-symbol-location-uri
-pub alias workspace-symbol-location-uri = t-json<json-workspace-symbol-location-uri>
+pub type json-uri
+pub alias uri = t-json<json-uri>
 
 pub type json-workspace-symbol-location
 pub alias workspace-symbol-location = t-json<json-workspace-symbol-location>
@@ -38,30 +38,30 @@ pub alias workspace-symbol = t-json<json-workspace-symbol>
 pub type json-workspace-symbol-registration-options
 pub alias workspace-symbol-registration-options = t-json<json-workspace-symbol-registration-options>
 
-pub fun symbol-information-list/workspace-symbol-result(x: list<symbol-information>): workspace-symbol-result
+pub fun symbol-information/workspace-symbol-result(x: list<symbol-information>): workspace-symbol-result
   unsafe/t-json(JSList(x.list/map(fn(x0) unsafe/json(x0))))
-pub fun workspace-symbol-list/workspace-symbol-result(x: list<workspace-symbol>): workspace-symbol-result
+pub fun workspace-symbol/workspace-symbol-result(x: list<workspace-symbol>): workspace-symbol-result
   unsafe/t-json(JSList(x.list/map(fn(x0) unsafe/json(x0))))
 
 // The alternative a `workspace-symbol-result` holds.
 pub type workspace-symbol-result-view
-  workspace-symbol-result/SymbolInformationList(symbol-information-list: list<symbol-information>)
-  workspace-symbol-result/WorkspaceSymbolList(workspace-symbol-list: list<workspace-symbol>)
+  workspace-symbol-result/SymbolInformation(symbol-information: list<symbol-information>)
+  workspace-symbol-result/WorkspaceSymbol(workspace-symbol: list<workspace-symbol>)
 
 pub fun workspace-symbol-result/view(v: workspace-symbol-result): workspace-symbol-result-view
   val j = unsafe/json(v)
-  if conforms(j, SList(shape-symbol-information)) then workspace-symbol-result/SymbolInformationList(j-list(j).list/map(fn(x0) unsafe/t-json(x0)))
-  else workspace-symbol-result/WorkspaceSymbolList(j-list(j).list/map(fn(x0) unsafe/t-json(x0)))
+  if conforms(j, SList(shape-symbol-information)) then workspace-symbol-result/SymbolInformation(j-list(j).list/map(fn(x0) unsafe/t-json(x0)))
+  else workspace-symbol-result/WorkspaceSymbol(j-list(j).list/map(fn(x0) unsafe/t-json(x0)))
 
-pub fun workspace-symbol-result/cases(v: workspace-symbol-result, symbol-information-list: list<symbol-information> -> e a, workspace-symbol-list: list<workspace-symbol> -> e a): e a
+pub fun workspace-symbol-result/cases(v: workspace-symbol-result, symbol-information: list<symbol-information> -> e a, workspace-symbol: list<workspace-symbol> -> e a): e a
   match v.view
-    workspace-symbol-result/SymbolInformationList(x) -> symbol-information-list(x)
-    workspace-symbol-result/WorkspaceSymbolList(x) -> workspace-symbol-list(x)
+    workspace-symbol-result/SymbolInformation(x) -> symbol-information(x)
+    workspace-symbol-result/WorkspaceSymbol(x) -> workspace-symbol(x)
 
-pub fun workspace-symbol-result/as-symbol-information-list(v: workspace-symbol-result): maybe<list<symbol-information>>
-  match v.view { workspace-symbol-result/SymbolInformationList(x) -> Just(x); _ -> Nothing }
-pub fun workspace-symbol-result/as-workspace-symbol-list(v: workspace-symbol-result): maybe<list<workspace-symbol>>
-  match v.view { workspace-symbol-result/WorkspaceSymbolList(x) -> Just(x); _ -> Nothing }
+pub fun workspace-symbol-result/as-symbol-information(v: workspace-symbol-result): maybe<list<symbol-information>>
+  match v.view { workspace-symbol-result/SymbolInformation(x) -> Just(x); _ -> Nothing }
+pub fun workspace-symbol-result/as-workspace-symbol(v: workspace-symbol-result): maybe<list<workspace-symbol>>
+  match v.view { workspace-symbol-result/WorkspaceSymbol(x) -> Just(x); _ -> Nothing }
 
 // The parameters of a WorkspaceSymbolRequest.
 pub fun workspace-symbol-params(query: string, work-done-token: maybe<progress-token> = Nothing, partial-result-token: maybe<progress-token> = Nothing): workspace-symbol-params
@@ -77,35 +77,35 @@ pub fun workspace-symbol-params/partial-result-token(v: workspace-symbol-params)
 pub fun workspace-symbol-params/query(v: workspace-symbol-params): string
   j-string(j-req(unsafe/json(v), "query"))
 
-pub fun workspace-symbol-location-uri(uri: string): workspace-symbol-location-uri
+pub fun uri(uri: string): uri
   unsafe/t-json(j-obj([Just(("uri", JSString(uri)))]))
 
-pub fun workspace-symbol-location-uri/uri(v: workspace-symbol-location-uri): string
+pub fun uri/uri(v: uri): string
   j-string(j-req(unsafe/json(v), "uri"))
 
 pub fun location/workspace-symbol-location(x: location): workspace-symbol-location
   unsafe/t-json(unsafe/json(x))
-pub fun uri/workspace-symbol-location(x: workspace-symbol-location-uri): workspace-symbol-location
+pub fun uri/workspace-symbol-location(x: uri): workspace-symbol-location
   unsafe/t-json(unsafe/json(x))
 
 // The alternative a `workspace-symbol-location` holds.
 pub type workspace-symbol-location-view
   workspace-symbol-location/Location(location: location)
-  workspace-symbol-location/Uri(uri: workspace-symbol-location-uri)
+  workspace-symbol-location/Uri(uri: uri)
 
 pub fun workspace-symbol-location/view(v: workspace-symbol-location): workspace-symbol-location-view
   val j = unsafe/json(v)
   if conforms(j, shape-location) then workspace-symbol-location/Location(unsafe/t-json(j))
   else workspace-symbol-location/Uri(unsafe/t-json(j))
 
-pub fun workspace-symbol-location/cases(v: workspace-symbol-location, location: location -> e a, uri: workspace-symbol-location-uri -> e a): e a
+pub fun workspace-symbol-location/cases(v: workspace-symbol-location, location: location -> e a, uri: uri -> e a): e a
   match v.view
     workspace-symbol-location/Location(x) -> location(x)
     workspace-symbol-location/Uri(x) -> uri(x)
 
 pub fun workspace-symbol-location/as-location(v: workspace-symbol-location): maybe<location>
   match v.view { workspace-symbol-location/Location(x) -> Just(x); _ -> Nothing }
-pub fun workspace-symbol-location/as-uri(v: workspace-symbol-location): maybe<workspace-symbol-location-uri>
+pub fun workspace-symbol-location/as-uri(v: workspace-symbol-location): maybe<uri>
   match v.view { workspace-symbol-location/Uri(x) -> Just(x); _ -> Nothing }
 
 // A special workspace symbol that supports locations without a range.

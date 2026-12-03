@@ -30,10 +30,10 @@ alias docs = list<(string, string)>
 
 fun capabilities(): server-capabilities
   server-capabilities(
-    text-document-sync = Just(text-document-sync-kind/full.text-document-sync-kind/server-capabilities-text-document-sync),
-    hover-provider = Just(True.bool/server-capabilities-hover-provider),
+    text-document-sync = Just(text-document-sync-kind/full.text-document-sync),
+    hover-provider = Just(True.hover-provider),
     completion-provider = Just(completion-options()),
-    document-symbol-provider = Just(True.bool/server-capabilities-document-symbol-provider))
+    document-symbol-provider = Just(True.document-symbol-provider))
 
 fun diagnostics(text: string): list<diagnostic>
   text.lines.map-indexed(fn(i, line) (i, line)).flatmap fn((i, line))
@@ -112,10 +112,10 @@ pub fun main()
     word-at(text, pos.line, pos.character).map fn(w)
       val n = text.words.filter(fn(x) x == w).length
       val msg = "**" ++ w ++ "** occurs " ++ n.show ++ " time" ++ (if n == 1 then "" else "s")
-      hover(markup-content(markup-kind/markdown, msg).markup-content/hover-contents)
+      hover(markup-content(markup-kind/markdown, msg).contents)
   val on-completion = text-document-completion.on fn(p)
     val items = text-of(p.text-document.uri).words.distinct.map(fn(w) completion-item(w, kind = Just(completion-item-kind/text)))
-    Just(items.completion-item-list/text-document-completion-result)
+    Just(items.text-document-completion-result)
   val on-symbols = text-document-document-symbol.on fn(p)
-    Just(headings(text-of(p.text-document.uri)).document-symbol-list/text-document-document-symbol-result)
+    Just(headings(text-of(p.text-document.uri)).text-document-document-symbol-result)
   serve-stdio([on-initialize, on-open, text-document-did-change.on(on-change), on-close, on-hover, on-completion, on-symbols])

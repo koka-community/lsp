@@ -16,8 +16,8 @@ pub import lsp/message
 import lsp/internal/codec
 import lsp/protocol/internal/validate
 
-pub type json-notebook-document-filter-notebook-type
-pub alias notebook-document-filter-notebook-type = t-json<json-notebook-document-filter-notebook-type>
+pub type json-notebook-type
+pub alias notebook-type = t-json<json-notebook-type>
 
 pub type json-notebook-document-filter-scheme
 pub alias notebook-document-filter-scheme = t-json<json-notebook-document-filter-scheme>
@@ -36,17 +36,17 @@ pub alias notebook-cell-text-document-filter-notebook = t-json<json-notebook-cel
 pub type json-notebook-cell-text-document-filter
 pub alias notebook-cell-text-document-filter = t-json<json-notebook-cell-text-document-filter>
 
-pub fun notebook-document-filter-notebook-type(notebook-type: string, scheme: maybe<string> = Nothing, pattern: maybe<string> = Nothing): notebook-document-filter-notebook-type
+pub fun notebook-type(notebook-type: string, scheme: maybe<string> = Nothing, pattern: maybe<string> = Nothing): notebook-type
   unsafe/t-json(j-obj([Just(("notebookType", JSString(notebook-type))), scheme.maybe/map(fn(y) ("scheme", JSString(y))), pattern.maybe/map(fn(y) ("pattern", JSString(y)))]))
 
 // The type of the enclosing notebook.
-pub fun notebook-document-filter-notebook-type/notebook-type(v: notebook-document-filter-notebook-type): string
+pub fun notebook-type/notebook-type(v: notebook-type): string
   j-string(j-req(unsafe/json(v), "notebookType"))
 // A Uri Uri.scheme scheme, like `file` or `untitled`.
-pub fun notebook-document-filter-notebook-type/scheme(v: notebook-document-filter-notebook-type): maybe<string>
+pub fun notebook-type/scheme(v: notebook-type): maybe<string>
   j-opt(unsafe/json(v), "scheme", fn(x0) conforms(x0, SString), fn(y) j-string(y))
 // A glob pattern.
-pub fun notebook-document-filter-notebook-type/pattern(v: notebook-document-filter-notebook-type): maybe<string>
+pub fun notebook-type/pattern(v: notebook-type): maybe<string>
   j-opt(unsafe/json(v), "pattern", fn(x0) conforms(x0, SString), fn(y) j-string(y))
 
 pub fun notebook-document-filter-scheme(scheme: string, notebook-type: maybe<string> = Nothing, pattern: maybe<string> = Nothing): notebook-document-filter-scheme
@@ -76,7 +76,7 @@ pub fun notebook-document-filter-pattern/pattern(v: notebook-document-filter-pat
   j-string(j-req(unsafe/json(v), "pattern"))
 
 // A notebook document filter denotes a notebook document by different properties. The properties will be match against the notebook's URI (same as with documents)
-pub fun notebook-type/notebook-document-filter(x: notebook-document-filter-notebook-type): notebook-document-filter
+pub fun notebook-type/notebook-document-filter(x: notebook-type): notebook-document-filter
   unsafe/t-json(unsafe/json(x))
 pub fun scheme/notebook-document-filter(x: notebook-document-filter-scheme): notebook-document-filter
   unsafe/t-json(unsafe/json(x))
@@ -85,23 +85,23 @@ pub fun pattern/notebook-document-filter(x: notebook-document-filter-pattern): n
 
 // The alternative a `notebook-document-filter` holds.
 pub type notebook-document-filter-view
-  notebook-document-filter/NotebookType(notebook-type: notebook-document-filter-notebook-type)
+  notebook-document-filter/NotebookType(notebook-type: notebook-type)
   notebook-document-filter/Scheme(scheme: notebook-document-filter-scheme)
   notebook-document-filter/Pattern(pattern: notebook-document-filter-pattern)
 
 pub fun notebook-document-filter/view(v: notebook-document-filter): notebook-document-filter-view
   val j = unsafe/json(v)
-  if conforms(j, shape-notebook-document-filter-notebook-type) then notebook-document-filter/NotebookType(unsafe/t-json(j))
+  if conforms(j, shape-notebook-type) then notebook-document-filter/NotebookType(unsafe/t-json(j))
   elif conforms(j, shape-notebook-document-filter-scheme) then notebook-document-filter/Scheme(unsafe/t-json(j))
   else notebook-document-filter/Pattern(unsafe/t-json(j))
 
-pub fun notebook-document-filter/cases(v: notebook-document-filter, notebook-type: notebook-document-filter-notebook-type -> e a, scheme: notebook-document-filter-scheme -> e a, pattern: notebook-document-filter-pattern -> e a): e a
+pub fun notebook-document-filter/cases(v: notebook-document-filter, notebook-type: notebook-type -> e a, scheme: notebook-document-filter-scheme -> e a, pattern: notebook-document-filter-pattern -> e a): e a
   match v.view
     notebook-document-filter/NotebookType(x) -> notebook-type(x)
     notebook-document-filter/Scheme(x) -> scheme(x)
     notebook-document-filter/Pattern(x) -> pattern(x)
 
-pub fun notebook-document-filter/as-notebook-type(v: notebook-document-filter): maybe<notebook-document-filter-notebook-type>
+pub fun notebook-document-filter/as-notebook-type(v: notebook-document-filter): maybe<notebook-type>
   match v.view { notebook-document-filter/NotebookType(x) -> Just(x); _ -> Nothing }
 pub fun notebook-document-filter/as-scheme(v: notebook-document-filter): maybe<notebook-document-filter-scheme>
   match v.view { notebook-document-filter/Scheme(x) -> Just(x); _ -> Nothing }

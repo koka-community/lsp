@@ -8,7 +8,8 @@
 
 // Shape checks of protocol values, driven by data.
 //
-// Every protocol type has a `shape` in one generated table (`lsp/protocol/internal/validate`), and `conforms` interprets it.
+// Every protocol type has a `shape`, a top-level value in `lsp/protocol/internal/validate`, and `conforms` interprets it.
+// A shape refers to another type's by its index in that module's list of shapes, since top-level values cannot refer to each other recursively.
 // A table and one interpreter compile far faster than one validator function per type: those form a single recursion group of hundreds of functions.
 module lsp/internal/schema
 
@@ -38,11 +39,11 @@ pub type shape
   SEnum(is-string: bool, values: list<json>)
 
 // Recursion only descends into strictly smaller JSON, or follows an `SRef` (a table entry whose own checks descend further), so it terminates on the finite table.
-pub fun conforms(j: json, s: shape, table: vector<shape>): bool
+pub fun conforms(j: json, s: shape, table: list<shape>): bool
   with pretend-no-div
   check(j, s, table)
 
-fun check(j: json, s: shape, table: vector<shape>): div bool
+fun check(j: json, s: shape, table: list<shape>): div bool
   match s
     SInt -> match j { JSInt -> True; _ -> False }
     SNum -> match j { JSInt -> True; JSNum -> True; _ -> False }
@@ -50,7 +51,7 @@ fun check(j: json, s: shape, table: vector<shape>): div bool
     SBool -> match j { JSBool -> True; _ -> False }
     SNull -> match j { JSNull -> True; _ -> False }
     SAny -> True
-    SRef(i) -> match table.at(i) { Just(t) -> check(j, t, table); Nothing -> False }
+    SRef(i) -> match table[i] { Just(t) -> check(j, t, table); Nothing -> False }
     SList(e) -> match j { JSList(xs) -> xs.all(fn(x) check(x, e, table)); _ -> False }
     SMap(v) -> match j { JSObj(fs) -> fs.all(fn((_, x)) check(x, v, table)); _ -> False }
     STuple(ts) -> match j
