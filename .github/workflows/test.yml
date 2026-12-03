@@ -12,7 +12,8 @@ permissions:
 
 jobs:
   test:
-    runs-on: ubuntu-latest
+    # Koka 3.2.9's prebuilt std objects call kklib's exported kk_clmul64, which a kklib compiled on Ubuntu 26.04 does not export, so linking fails there.
+    runs-on: ubuntu-24.04
     steps:
       - name: Checkout repository
         uses: actions/checkout@v6
