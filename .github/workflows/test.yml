@@ -1,0 +1,41 @@
+name: Test
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Set up Koka
+        uses: koka-community/setup-koka@v1
+        with:
+          koka_version: "3.2.9"
+          packages: ""
+
+      - name: Generated code is up to date
+        run: |
+          koka --verbose=0 -i. -e tools/generate.kk
+          git diff --exit-code lsp/protocol lsp/protocol.kk
+
+      - name: Every protocol module compiles
+        run: |
+          mkdir -p scratch
+          printf 'import lsp/protocol\npub fun main()\n  println(position(1, 2).line)\n' > scratch/all.kk
+          koka --verbose=0 -i. -e scratch/all.kk
+
+      - name: Example server passes the end-to-end test
+        run: |
+          koka --verbose=0 -i. -o scratch/txt-server examples/txt-server.kk
+          chmod +x scratch/txt-server
+          python3 test/txt-server-test.py scratch/txt-server
