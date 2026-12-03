@@ -11,10 +11,37 @@
 module lsp/protocol/window
 
 pub import lsp/t-json
+pub import std/num/float64
 pub import lsp/message
-pub import lsp/protocol/types
+pub import lsp/protocol/basic
 import lsp/internal/codec
 import lsp/protocol/internal/validate
+
+// Params to show a resource in the UI.
+pub type json-show-document-params
+pub alias show-document-params = t-json<json-show-document-params>
+
+// The result of a showDocument request.
+pub type json-show-document-result
+pub alias show-document-result = t-json<json-show-document-result>
+
+// The parameters of a notification message.
+pub type json-show-message-params
+pub alias show-message-params = t-json<json-show-message-params>
+
+pub type json-show-message-request-params
+pub alias show-message-request-params = t-json<json-show-message-request-params>
+
+pub type json-message-action-item
+pub alias message-action-item = t-json<json-message-action-item>
+
+// The log message parameters.
+pub type json-log-message-params
+pub alias log-message-params = t-json<json-log-message-params>
+
+// The message type
+pub type json-message-type
+pub alias message-type = t-json<json-message-type>
 
 // Params to show a resource in the UI.
 pub fun show-document-params(uri: string, external: maybe<bool> = Nothing, take-focus: maybe<bool> = Nothing, selection: maybe<range> = Nothing): show-document-params
@@ -83,19 +110,6 @@ pub fun log-message-params/type'(v: log-message-params): message-type
 pub fun log-message-params/message(v: log-message-params): string
   j-string(j-req(unsafe/json(v), "message"))
 
-pub fun window-client-capabilities(work-done-progress: maybe<bool> = Nothing, show-message: maybe<show-message-request-client-capabilities> = Nothing, show-document: maybe<show-document-client-capabilities> = Nothing): window-client-capabilities
-  unsafe/t-json(j-obj([work-done-progress.maybe/map(fn(y) ("workDoneProgress", JSBool(y))), show-message.maybe/map(fn(y) ("showMessage", unsafe/json(y))), show-document.maybe/map(fn(y) ("showDocument", unsafe/json(y)))]))
-
-// It indicates whether the client supports server initiated progress using the `window/workDoneProgress/create` request.
-pub fun window-client-capabilities/work-done-progress(v: window-client-capabilities): maybe<bool>
-  j-opt(unsafe/json(v), "workDoneProgress", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
-// Capabilities specific to the showMessage request.
-pub fun window-client-capabilities/show-message(v: window-client-capabilities): maybe<show-message-request-client-capabilities>
-  j-opt(unsafe/json(v), "showMessage", fn(x0) conforms(x0, shape-show-message-request-client-capabilities), fn(y) unsafe/t-json(y))
-// Capabilities specific to the showDocument request.
-pub fun window-client-capabilities/show-document(v: window-client-capabilities): maybe<show-document-client-capabilities>
-  j-opt(unsafe/json(v), "showDocument", fn(x0) conforms(x0, shape-show-document-client-capabilities), fn(y) unsafe/t-json(y))
-
 // The message type
 // An error message.
 pub val message-type/error : message-type = unsafe/t-json(JSInt(1))
@@ -109,20 +123,20 @@ pub val message-type/log : message-type = unsafe/t-json(JSInt(4))
 pub val message-type/debug : message-type = unsafe/t-json(JSInt(5))
 
 pub type message-type-view
-  Message-type-error
-  Message-type-warning
-  Message-type-info
-  Message-type-log
-  Message-type-debug
+  message-type/Error
+  message-type/Warning
+  message-type/Info
+  message-type/Log
+  message-type/Debug
 
 pub fun message-type/view(v: message-type): message-type-view
   match unsafe/json(v)
-    JSInt(1) -> Message-type-error
-    JSInt(2) -> Message-type-warning
-    JSInt(3) -> Message-type-info
-    JSInt(4) -> Message-type-log
-    JSInt(5) -> Message-type-debug
-    _ -> Message-type-error
+    JSInt(1) -> message-type/Error
+    JSInt(2) -> message-type/Warning
+    JSInt(3) -> message-type/Info
+    JSInt(4) -> message-type/Log
+    JSInt(5) -> message-type/Debug
+    _ -> message-type/Error
 
 
 // A request to show a document. This request might open an external program depending on the value of the URI to open. For example a request to open `https://code.visualstudio.com/` will very likely open the URI in a WEB browser.

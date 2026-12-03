@@ -11,10 +11,19 @@
 module lsp/protocol/execute-command
 
 pub import lsp/t-json
+pub import std/num/float64
 pub import lsp/message
-pub import lsp/protocol/types
+pub import lsp/protocol/basic
 import lsp/internal/codec
 import lsp/protocol/internal/validate
+
+// The parameters of a ExecuteCommandRequest.
+pub type json-execute-command-params
+pub alias execute-command-params = t-json<json-execute-command-params>
+
+// Registration options for a ExecuteCommandRequest.
+pub type json-execute-command-registration-options
+pub alias execute-command-registration-options = t-json<json-execute-command-registration-options>
 
 // The parameters of a ExecuteCommandRequest.
 pub fun execute-command-params(command: string, work-done-token: maybe<progress-token> = Nothing, arguments: maybe<list<lsp-any>> = Nothing): execute-command-params
@@ -39,24 +48,6 @@ pub fun execute-command-registration-options/work-done-progress(v: execute-comma
 // The commands to be executed on the server
 pub fun execute-command-registration-options/commands(v: execute-command-registration-options): list<string>
   j-list(j-req(unsafe/json(v), "commands")).list/map(fn(x0) j-string(x0))
-
-// The server capabilities of a ExecuteCommandRequest.
-pub fun execute-command-options(commands: list<string>, work-done-progress: maybe<bool> = Nothing): execute-command-options
-  unsafe/t-json(j-obj([work-done-progress.maybe/map(fn(y) ("workDoneProgress", JSBool(y))), Just(("commands", JSList(commands.list/map(fn(x0) JSString(x0)))))]))
-
-pub fun execute-command-options/work-done-progress(v: execute-command-options): maybe<bool>
-  j-opt(unsafe/json(v), "workDoneProgress", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
-// The commands to be executed on the server
-pub fun execute-command-options/commands(v: execute-command-options): list<string>
-  j-list(j-req(unsafe/json(v), "commands")).list/map(fn(x0) j-string(x0))
-
-// The client capabilities of a ExecuteCommandRequest.
-pub fun execute-command-client-capabilities(dynamic-registration: maybe<bool> = Nothing): execute-command-client-capabilities
-  unsafe/t-json(j-obj([dynamic-registration.maybe/map(fn(y) ("dynamicRegistration", JSBool(y)))]))
-
-// Execute command supports dynamic registration.
-pub fun execute-command-client-capabilities/dynamic-registration(v: execute-command-client-capabilities): maybe<bool>
-  j-opt(unsafe/json(v), "dynamicRegistration", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
 
 // A request send from the client to the server to execute a command. The request might return a workspace edit which the client will apply to the workspace.
 pub val workspace-execute-command : request<execute-command-params, maybe<lsp-any>> =

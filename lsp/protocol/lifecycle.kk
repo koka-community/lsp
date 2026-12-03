@@ -11,109 +11,867 @@
 module lsp/protocol/lifecycle
 
 pub import lsp/t-json
+pub import std/num/float64
 pub import lsp/message
-pub import lsp/protocol/types
+pub import lsp/protocol/basic
 import lsp/internal/codec
 import lsp/protocol/internal/validate
 
-pub fun text-document-filter-language(language: string, scheme: maybe<string> = Nothing, pattern: maybe<string> = Nothing): text-document-filter-language
-  unsafe/t-json(j-obj([Just(("language", JSString(language))), scheme.maybe/map(fn(y) ("scheme", JSString(y))), pattern.maybe/map(fn(y) ("pattern", JSString(y)))]))
+pub type json-implementation-registration-options
+pub alias implementation-registration-options = t-json<json-implementation-registration-options>
 
-// A language id, like `typescript`.
-pub fun text-document-filter-language/language(v: text-document-filter-language): string
-  j-string(j-req(unsafe/json(v), "language"))
-// A Uri Uri.scheme scheme, like `file` or `untitled`.
-pub fun text-document-filter-language/scheme(v: text-document-filter-language): maybe<string>
-  j-opt(unsafe/json(v), "scheme", fn(x0) conforms(x0, SString), fn(y) j-string(y))
-// A glob pattern, like **​/*.ts,js. See TextDocumentFilter for examples.
-pub fun text-document-filter-language/pattern(v: text-document-filter-language): maybe<string>
-  j-opt(unsafe/json(v), "pattern", fn(x0) conforms(x0, SString), fn(y) j-string(y))
+pub type json-type-definition-registration-options
+pub alias type-definition-registration-options = t-json<json-type-definition-registration-options>
 
-pub fun text-document-filter-scheme(scheme: string, language: maybe<string> = Nothing, pattern: maybe<string> = Nothing): text-document-filter-scheme
-  unsafe/t-json(j-obj([language.maybe/map(fn(y) ("language", JSString(y))), Just(("scheme", JSString(scheme))), pattern.maybe/map(fn(y) ("pattern", JSString(y)))]))
+pub type json-document-color-registration-options
+pub alias document-color-registration-options = t-json<json-document-color-registration-options>
 
-// A language id, like `typescript`.
-pub fun text-document-filter-scheme/language(v: text-document-filter-scheme): maybe<string>
-  j-opt(unsafe/json(v), "language", fn(x0) conforms(x0, SString), fn(y) j-string(y))
-// A Uri Uri.scheme scheme, like `file` or `untitled`.
-pub fun text-document-filter-scheme/scheme(v: text-document-filter-scheme): string
-  j-string(j-req(unsafe/json(v), "scheme"))
-// A glob pattern, like **​/*.ts,js. See TextDocumentFilter for examples.
-pub fun text-document-filter-scheme/pattern(v: text-document-filter-scheme): maybe<string>
-  j-opt(unsafe/json(v), "pattern", fn(x0) conforms(x0, SString), fn(y) j-string(y))
+pub type json-work-done-progress-options
+pub alias work-done-progress-options = t-json<json-work-done-progress-options>
 
-pub fun text-document-filter-pattern(pattern: string, language: maybe<string> = Nothing, scheme: maybe<string> = Nothing): text-document-filter-pattern
-  unsafe/t-json(j-obj([language.maybe/map(fn(y) ("language", JSString(y))), scheme.maybe/map(fn(y) ("scheme", JSString(y))), Just(("pattern", JSString(pattern)))]))
+// General text document registration options.
+pub type json-text-document-registration-options
+pub alias text-document-registration-options = t-json<json-text-document-registration-options>
 
-// A language id, like `typescript`.
-pub fun text-document-filter-pattern/language(v: text-document-filter-pattern): maybe<string>
-  j-opt(unsafe/json(v), "language", fn(x0) conforms(x0, SString), fn(y) j-string(y))
-// A Uri Uri.scheme scheme, like `file` or `untitled`.
-pub fun text-document-filter-pattern/scheme(v: text-document-filter-pattern): maybe<string>
-  j-opt(unsafe/json(v), "scheme", fn(x0) conforms(x0, SString), fn(y) j-string(y))
-// A glob pattern, like **​/*.ts,js. See TextDocumentFilter for examples.
-pub fun text-document-filter-pattern/pattern(v: text-document-filter-pattern): string
-  j-string(j-req(unsafe/json(v), "pattern"))
+pub type json-folding-range-registration-options
+pub alias folding-range-registration-options = t-json<json-folding-range-registration-options>
 
-// A document filter denotes a document by different properties like the TextDocument.languageId language, the Uri.scheme scheme of its resource, or a glob-pattern that is applied to the TextDocument.fileName path.
-pub fun language/text-document-filter(x: text-document-filter-language): text-document-filter
-  unsafe/t-json(unsafe/json(x))
-pub fun scheme/text-document-filter(x: text-document-filter-scheme): text-document-filter
-  unsafe/t-json(unsafe/json(x))
-pub fun pattern/text-document-filter(x: text-document-filter-pattern): text-document-filter
-  unsafe/t-json(unsafe/json(x))
+pub type json-declaration-registration-options
+pub alias declaration-registration-options = t-json<json-declaration-registration-options>
 
-// The alternative a `text-document-filter` holds.
-pub type text-document-filter-view
-  Text-document-filter-language(language: text-document-filter-language)
-  Text-document-filter-scheme(scheme: text-document-filter-scheme)
-  Text-document-filter-pattern(pattern: text-document-filter-pattern)
+pub type json-selection-range-registration-options
+pub alias selection-range-registration-options = t-json<json-selection-range-registration-options>
 
-pub fun text-document-filter/view(v: text-document-filter): text-document-filter-view
-  val j = unsafe/json(v)
-  if conforms(j, shape-text-document-filter-language) then Text-document-filter-language(unsafe/t-json(j))
-  elif conforms(j, shape-text-document-filter-scheme) then Text-document-filter-scheme(unsafe/t-json(j))
-  else Text-document-filter-pattern(unsafe/t-json(j))
+pub type json-work-done-progress-create-params
+pub alias work-done-progress-create-params = t-json<json-work-done-progress-create-params>
 
-pub fun text-document-filter/cases(v: text-document-filter, language: text-document-filter-language -> e a, scheme: text-document-filter-scheme -> e a, pattern: text-document-filter-pattern -> e a): e a
-  match v.view
-    Text-document-filter-language(x) -> language(x)
-    Text-document-filter-scheme(x) -> scheme(x)
-    Text-document-filter-pattern(x) -> pattern(x)
+pub type json-work-done-progress-cancel-params
+pub alias work-done-progress-cancel-params = t-json<json-work-done-progress-cancel-params>
 
-pub fun text-document-filter/as-language(v: text-document-filter): maybe<text-document-filter-language>
-  match v.view { Text-document-filter-language(x) -> Just(x); _ -> Nothing }
-pub fun text-document-filter/as-scheme(v: text-document-filter): maybe<text-document-filter-scheme>
-  match v.view { Text-document-filter-scheme(x) -> Just(x); _ -> Nothing }
-pub fun text-document-filter/as-pattern(v: text-document-filter): maybe<text-document-filter-pattern>
-  match v.view { Text-document-filter-pattern(x) -> Just(x); _ -> Nothing }
+// Call hierarchy options used during static or dynamic registration.
+pub type json-call-hierarchy-registration-options
+pub alias call-hierarchy-registration-options = t-json<json-call-hierarchy-registration-options>
 
-// A document filter describes a top level text document or a notebook cell document.
-pub fun notebook-cell-text-document-filter/document-filter(x: notebook-cell-text-document-filter): document-filter
-  unsafe/t-json(unsafe/json(x))
-pub fun text-document-filter/document-filter(x: text-document-filter): document-filter
-  unsafe/t-json(unsafe/json(x))
+pub type json-semantic-tokens-registration-options-range-object
+pub alias semantic-tokens-registration-options-range-object = t-json<json-semantic-tokens-registration-options-range-object>
 
-// The alternative a `document-filter` holds.
-pub type document-filter-view
-  Document-filter-notebook-cell-text-document-filter(notebook-cell-text-document-filter: notebook-cell-text-document-filter)
-  Document-filter-text-document-filter(text-document-filter: text-document-filter)
+pub type json-semantic-tokens-registration-options-range
+pub alias semantic-tokens-registration-options-range = t-json<json-semantic-tokens-registration-options-range>
 
-pub fun document-filter/view(v: document-filter): document-filter-view
-  val j = unsafe/json(v)
-  if conforms(j, shape-notebook-cell-text-document-filter) then Document-filter-notebook-cell-text-document-filter(unsafe/t-json(j))
-  else Document-filter-text-document-filter(unsafe/t-json(j))
+pub type json-semantic-tokens-registration-options-full-delta
+pub alias semantic-tokens-registration-options-full-delta = t-json<json-semantic-tokens-registration-options-full-delta>
 
-pub fun document-filter/cases(v: document-filter, notebook-cell-text-document-filter: notebook-cell-text-document-filter -> e a, text-document-filter: text-document-filter -> e a): e a
-  match v.view
-    Document-filter-notebook-cell-text-document-filter(x) -> notebook-cell-text-document-filter(x)
-    Document-filter-text-document-filter(x) -> text-document-filter(x)
+pub type json-semantic-tokens-registration-options-full
+pub alias semantic-tokens-registration-options-full = t-json<json-semantic-tokens-registration-options-full>
 
-pub fun document-filter/as-notebook-cell-text-document-filter(v: document-filter): maybe<notebook-cell-text-document-filter>
-  match v.view { Document-filter-notebook-cell-text-document-filter(x) -> Just(x); _ -> Nothing }
-pub fun document-filter/as-text-document-filter(v: document-filter): maybe<text-document-filter>
-  match v.view { Document-filter-text-document-filter(x) -> Just(x); _ -> Nothing }
+// @since 3.16.0
+pub type json-semantic-tokens-registration-options
+pub alias semantic-tokens-registration-options = t-json<json-semantic-tokens-registration-options>
 
+pub type json-linked-editing-range-registration-options
+pub alias linked-editing-range-registration-options = t-json<json-linked-editing-range-registration-options>
+
+// The options to register for file operations.
+pub type json-file-operation-registration-options
+pub alias file-operation-registration-options = t-json<json-file-operation-registration-options>
+
+pub type json-moniker-registration-options
+pub alias moniker-registration-options = t-json<json-moniker-registration-options>
+
+// Type hierarchy options used during static or dynamic registration.
+pub type json-type-hierarchy-registration-options
+pub alias type-hierarchy-registration-options = t-json<json-type-hierarchy-registration-options>
+
+// Inline value options used during static or dynamic registration.
+pub type json-inline-value-registration-options
+pub alias inline-value-registration-options = t-json<json-inline-value-registration-options>
+
+// Inlay hint options used during static or dynamic registration.
+pub type json-inlay-hint-registration-options
+pub alias inlay-hint-registration-options = t-json<json-inlay-hint-registration-options>
+
+pub type json-document-diagnostic-report-partial-result-related-documents
+pub alias document-diagnostic-report-partial-result-related-documents = t-json<json-document-diagnostic-report-partial-result-related-documents>
+
+// A partial result for a document diagnostic report.
+pub type json-document-diagnostic-report-partial-result
+pub alias document-diagnostic-report-partial-result = t-json<json-document-diagnostic-report-partial-result>
+
+// Cancellation data returned from a diagnostic request.
+pub type json-diagnostic-server-cancellation-data
+pub alias diagnostic-server-cancellation-data = t-json<json-diagnostic-server-cancellation-data>
+
+// Diagnostic registration options.
+pub type json-diagnostic-registration-options
+pub alias diagnostic-registration-options = t-json<json-diagnostic-registration-options>
+
+// A partial result for a workspace diagnostic report.
+pub type json-workspace-diagnostic-report-partial-result
+pub alias workspace-diagnostic-report-partial-result = t-json<json-workspace-diagnostic-report-partial-result>
+
+pub type json-registration-params
+pub alias registration-params = t-json<json-registration-params>
+
+pub type json-unregistration-params
+pub alias unregistration-params = t-json<json-unregistration-params>
+
+pub type json-initialize-params-client-info
+pub alias initialize-params-client-info = t-json<json-initialize-params-client-info>
+
+pub type json-initialize-params
+pub alias initialize-params = t-json<json-initialize-params>
+
+pub type json-initialize-result-server-info
+pub alias initialize-result-server-info = t-json<json-initialize-result-server-info>
+
+// The result returned from an initialize request.
+pub type json-initialize-result
+pub alias initialize-result = t-json<json-initialize-result>
+
+// The data type of the ResponseError if the initialize request fails.
+pub type json-initialize-error
+pub alias initialize-error = t-json<json-initialize-error>
+
+pub type json-initialized-params
+pub alias initialized-params = t-json<json-initialized-params>
+
+pub type json-did-change-configuration-registration-options-section
+pub alias did-change-configuration-registration-options-section = t-json<json-did-change-configuration-registration-options-section>
+
+pub type json-did-change-configuration-registration-options
+pub alias did-change-configuration-registration-options = t-json<json-did-change-configuration-registration-options>
+
+// Describe options to be used when registered for text document change events.
+pub type json-text-document-change-registration-options
+pub alias text-document-change-registration-options = t-json<json-text-document-change-registration-options>
+
+// Save registration options.
+pub type json-text-document-save-registration-options
+pub alias text-document-save-registration-options = t-json<json-text-document-save-registration-options>
+
+// Describe options to be used when registered for text document change events.
+pub type json-did-change-watched-files-registration-options
+pub alias did-change-watched-files-registration-options = t-json<json-did-change-watched-files-registration-options>
+
+// Registration options for a DefinitionRequest.
+pub type json-definition-registration-options
+pub alias definition-registration-options = t-json<json-definition-registration-options>
+
+// Registration options for a ReferencesRequest.
+pub type json-reference-registration-options
+pub alias reference-registration-options = t-json<json-reference-registration-options>
+
+// Registration options for a DocumentFormattingRequest.
+pub type json-document-formatting-registration-options
+pub alias document-formatting-registration-options = t-json<json-document-formatting-registration-options>
+
+// Registration options for a DocumentRangeFormattingRequest.
+pub type json-document-range-formatting-registration-options
+pub alias document-range-formatting-registration-options = t-json<json-document-range-formatting-registration-options>
+
+// Registration options for a DocumentOnTypeFormattingRequest.
+pub type json-document-on-type-formatting-registration-options
+pub alias document-on-type-formatting-registration-options = t-json<json-document-on-type-formatting-registration-options>
+
+pub type json-work-done-progress-begin
+pub alias work-done-progress-begin = t-json<json-work-done-progress-begin>
+
+pub type json-work-done-progress-report
+pub alias work-done-progress-report = t-json<json-work-done-progress-report>
+
+pub type json-work-done-progress-end
+pub alias work-done-progress-end = t-json<json-work-done-progress-end>
+
+pub type json-set-trace-params
+pub alias set-trace-params = t-json<json-set-trace-params>
+
+pub type json-log-trace-params
+pub alias log-trace-params = t-json<json-log-trace-params>
+
+pub type json-cancel-params-id
+pub alias cancel-params-id = t-json<json-cancel-params-id>
+
+pub type json-cancel-params
+pub alias cancel-params = t-json<json-cancel-params>
+
+pub type json-progress-params
+pub alias progress-params = t-json<json-progress-params>
+
+// A parameter literal used in requests to pass a text document and a position inside that document.
+pub type json-text-document-position-params
+pub alias text-document-position-params = t-json<json-text-document-position-params>
+
+pub type json-work-done-progress-params
+pub alias work-done-progress-params = t-json<json-work-done-progress-params>
+
+pub type json-partial-result-params
+pub alias partial-result-params = t-json<json-partial-result-params>
+
+pub type json-implementation-options
+pub alias implementation-options = t-json<json-implementation-options>
+
+// Static registration options to be returned in the initialize request.
+pub type json-static-registration-options
+pub alias static-registration-options = t-json<json-static-registration-options>
+
+pub type json-type-definition-options
+pub alias type-definition-options = t-json<json-type-definition-options>
+
+pub type json-document-color-options
+pub alias document-color-options = t-json<json-document-color-options>
+
+pub type json-folding-range-options
+pub alias folding-range-options = t-json<json-folding-range-options>
+
+pub type json-declaration-options
+pub alias declaration-options = t-json<json-declaration-options>
+
+pub type json-selection-range-options
+pub alias selection-range-options = t-json<json-selection-range-options>
+
+// Call hierarchy options used during static registration.
+pub type json-call-hierarchy-options
+pub alias call-hierarchy-options = t-json<json-call-hierarchy-options>
+
+pub type json-semantic-tokens-options-range-object
+pub alias semantic-tokens-options-range-object = t-json<json-semantic-tokens-options-range-object>
+
+pub type json-semantic-tokens-options-range
+pub alias semantic-tokens-options-range = t-json<json-semantic-tokens-options-range>
+
+pub type json-semantic-tokens-options-full-delta
+pub alias semantic-tokens-options-full-delta = t-json<json-semantic-tokens-options-full-delta>
+
+pub type json-semantic-tokens-options-full
+pub alias semantic-tokens-options-full = t-json<json-semantic-tokens-options-full>
+
+// @since 3.16.0
+pub type json-semantic-tokens-options
+pub alias semantic-tokens-options = t-json<json-semantic-tokens-options>
+
+pub type json-linked-editing-range-options
+pub alias linked-editing-range-options = t-json<json-linked-editing-range-options>
+
+// A filter to describe in which file operation requests or notifications the server is interested in receiving.
+pub type json-file-operation-filter
+pub alias file-operation-filter = t-json<json-file-operation-filter>
+
+pub type json-moniker-options
+pub alias moniker-options = t-json<json-moniker-options>
+
+// Type hierarchy options used during static registration.
+pub type json-type-hierarchy-options
+pub alias type-hierarchy-options = t-json<json-type-hierarchy-options>
+
+// Inline value options used during static registration.
+pub type json-inline-value-options
+pub alias inline-value-options = t-json<json-inline-value-options>
+
+// Inlay hint options used during static registration.
+pub type json-inlay-hint-options
+pub alias inlay-hint-options = t-json<json-inlay-hint-options>
+
+// Diagnostic options.
+pub type json-diagnostic-options
+pub alias diagnostic-options = t-json<json-diagnostic-options>
+
+// General parameters to register for a notification or to register a provider.
+pub type json-registration
+pub alias registration = t-json<json-registration>
+
+// General parameters to unregister a request or notification.
+pub type json-unregistration
+pub alias unregistration = t-json<json-unregistration>
+
+pub type json-server-capabilities-text-document-sync
+pub alias server-capabilities-text-document-sync = t-json<json-server-capabilities-text-document-sync>
+
+pub type json-server-capabilities-notebook-document-sync
+pub alias server-capabilities-notebook-document-sync = t-json<json-server-capabilities-notebook-document-sync>
+
+pub type json-server-capabilities-hover-provider
+pub alias server-capabilities-hover-provider = t-json<json-server-capabilities-hover-provider>
+
+pub type json-server-capabilities-declaration-provider
+pub alias server-capabilities-declaration-provider = t-json<json-server-capabilities-declaration-provider>
+
+pub type json-server-capabilities-definition-provider
+pub alias server-capabilities-definition-provider = t-json<json-server-capabilities-definition-provider>
+
+pub type json-server-capabilities-type-definition-provider
+pub alias server-capabilities-type-definition-provider = t-json<json-server-capabilities-type-definition-provider>
+
+pub type json-server-capabilities-implementation-provider
+pub alias server-capabilities-implementation-provider = t-json<json-server-capabilities-implementation-provider>
+
+pub type json-server-capabilities-references-provider
+pub alias server-capabilities-references-provider = t-json<json-server-capabilities-references-provider>
+
+pub type json-server-capabilities-document-highlight-provider
+pub alias server-capabilities-document-highlight-provider = t-json<json-server-capabilities-document-highlight-provider>
+
+pub type json-server-capabilities-document-symbol-provider
+pub alias server-capabilities-document-symbol-provider = t-json<json-server-capabilities-document-symbol-provider>
+
+pub type json-server-capabilities-code-action-provider
+pub alias server-capabilities-code-action-provider = t-json<json-server-capabilities-code-action-provider>
+
+pub type json-server-capabilities-color-provider
+pub alias server-capabilities-color-provider = t-json<json-server-capabilities-color-provider>
+
+pub type json-server-capabilities-workspace-symbol-provider
+pub alias server-capabilities-workspace-symbol-provider = t-json<json-server-capabilities-workspace-symbol-provider>
+
+pub type json-server-capabilities-document-formatting-provider
+pub alias server-capabilities-document-formatting-provider = t-json<json-server-capabilities-document-formatting-provider>
+
+pub type json-server-capabilities-document-range-formatting-provider
+pub alias server-capabilities-document-range-formatting-provider = t-json<json-server-capabilities-document-range-formatting-provider>
+
+pub type json-server-capabilities-rename-provider
+pub alias server-capabilities-rename-provider = t-json<json-server-capabilities-rename-provider>
+
+pub type json-server-capabilities-folding-range-provider
+pub alias server-capabilities-folding-range-provider = t-json<json-server-capabilities-folding-range-provider>
+
+pub type json-server-capabilities-selection-range-provider
+pub alias server-capabilities-selection-range-provider = t-json<json-server-capabilities-selection-range-provider>
+
+pub type json-server-capabilities-call-hierarchy-provider
+pub alias server-capabilities-call-hierarchy-provider = t-json<json-server-capabilities-call-hierarchy-provider>
+
+pub type json-server-capabilities-linked-editing-range-provider
+pub alias server-capabilities-linked-editing-range-provider = t-json<json-server-capabilities-linked-editing-range-provider>
+
+pub type json-server-capabilities-semantic-tokens-provider
+pub alias server-capabilities-semantic-tokens-provider = t-json<json-server-capabilities-semantic-tokens-provider>
+
+pub type json-server-capabilities-moniker-provider
+pub alias server-capabilities-moniker-provider = t-json<json-server-capabilities-moniker-provider>
+
+pub type json-server-capabilities-type-hierarchy-provider
+pub alias server-capabilities-type-hierarchy-provider = t-json<json-server-capabilities-type-hierarchy-provider>
+
+pub type json-server-capabilities-inline-value-provider
+pub alias server-capabilities-inline-value-provider = t-json<json-server-capabilities-inline-value-provider>
+
+pub type json-server-capabilities-inlay-hint-provider
+pub alias server-capabilities-inlay-hint-provider = t-json<json-server-capabilities-inlay-hint-provider>
+
+pub type json-server-capabilities-diagnostic-provider
+pub alias server-capabilities-diagnostic-provider = t-json<json-server-capabilities-diagnostic-provider>
+
+pub type json-server-capabilities-workspace
+pub alias server-capabilities-workspace = t-json<json-server-capabilities-workspace>
+
+// Defines the capabilities provided by a language server.
+pub type json-server-capabilities
+pub alias server-capabilities = t-json<json-server-capabilities>
+
+// Save options.
+pub type json-save-options
+pub alias save-options = t-json<json-save-options>
+
+// The glob pattern to watch relative to the base path. Glob patterns can have the following syntax: - `*` to match one or more characters in a path segment - `?` to match on one character in a path segment - `**` to match any number of path segments, including none - `` to group conditions (e.g. `**​/*.ts,js` matches all TypeScript and JavaScript files) - `[]` to declare a range of characters to match in a path segment (e.g., `example.[0-9]` to match on `example.0`, `example.1`, …) - `[!...]` to negate a range of characters to match in a path segment (e.g., `example.[!0-9]` to match on `example.a`, `example.b`, but not `example.0`)
+pub alias pattern = string
+
+// The glob pattern. Either a string pattern or a relative pattern.
+pub type json-glob-pattern
+pub alias glob-pattern = t-json<json-glob-pattern>
+
+pub type json-file-system-watcher
+pub alias file-system-watcher = t-json<json-file-system-watcher>
+
+pub type json-completion-options-completion-item
+pub alias completion-options-completion-item = t-json<json-completion-options-completion-item>
+
+// Completion options.
+pub type json-completion-options
+pub alias completion-options = t-json<json-completion-options>
+
+// Hover options.
+pub type json-hover-options
+pub alias hover-options = t-json<json-hover-options>
+
+// Server Capabilities for a SignatureHelpRequest.
+pub type json-signature-help-options
+pub alias signature-help-options = t-json<json-signature-help-options>
+
+// Server Capabilities for a DefinitionRequest.
+pub type json-definition-options
+pub alias definition-options = t-json<json-definition-options>
+
+// Reference options.
+pub type json-reference-options
+pub alias reference-options = t-json<json-reference-options>
+
+// Provider options for a DocumentHighlightRequest.
+pub type json-document-highlight-options
+pub alias document-highlight-options = t-json<json-document-highlight-options>
+
+// A base for all symbol information.
+pub type json-base-symbol-information
+pub alias base-symbol-information = t-json<json-base-symbol-information>
+
+// Provider options for a DocumentSymbolRequest.
+pub type json-document-symbol-options
+pub alias document-symbol-options = t-json<json-document-symbol-options>
+
+// Provider options for a CodeActionRequest.
+pub type json-code-action-options
+pub alias code-action-options = t-json<json-code-action-options>
+
+// Server capabilities for a WorkspaceSymbolRequest.
+pub type json-workspace-symbol-options
+pub alias workspace-symbol-options = t-json<json-workspace-symbol-options>
+
+// Code Lens provider options of a CodeLensRequest.
+pub type json-code-lens-options
+pub alias code-lens-options = t-json<json-code-lens-options>
+
+// Provider options for a DocumentLinkRequest.
+pub type json-document-link-options
+pub alias document-link-options = t-json<json-document-link-options>
+
+// Provider options for a DocumentFormattingRequest.
+pub type json-document-formatting-options
+pub alias document-formatting-options = t-json<json-document-formatting-options>
+
+// Provider options for a DocumentRangeFormattingRequest.
+pub type json-document-range-formatting-options
+pub alias document-range-formatting-options = t-json<json-document-range-formatting-options>
+
+// Provider options for a DocumentOnTypeFormattingRequest.
+pub type json-document-on-type-formatting-options
+pub alias document-on-type-formatting-options = t-json<json-document-on-type-formatting-options>
+
+// Provider options for a RenameRequest.
+pub type json-rename-options
+pub alias rename-options = t-json<json-rename-options>
+
+// The server capabilities of a ExecuteCommandRequest.
+pub type json-execute-command-options
+pub alias execute-command-options = t-json<json-execute-command-options>
+
+// @since 3.16.0
+pub type json-semantic-tokens-legend
+pub alias semantic-tokens-legend = t-json<json-semantic-tokens-legend>
+
+// A generic resource operation.
+pub type json-resource-operation
+pub alias resource-operation = t-json<json-resource-operation>
+
+// A pattern to describe in which file operation requests or notifications the server is interested in receiving.
+pub type json-file-operation-pattern
+pub alias file-operation-pattern = t-json<json-file-operation-pattern>
+
+// Defines the capabilities provided by the client.
+pub type json-client-capabilities
+pub alias client-capabilities = t-json<json-client-capabilities>
+
+pub type json-text-document-sync-options-save
+pub alias text-document-sync-options-save = t-json<json-text-document-sync-options-save>
+
+pub type json-text-document-sync-options
+pub alias text-document-sync-options = t-json<json-text-document-sync-options>
+
+pub type json-notebook-document-sync-options-notebook-selector-notebook-notebook
+pub alias notebook-document-sync-options-notebook-selector-notebook-notebook = t-json<json-notebook-document-sync-options-notebook-selector-notebook-notebook>
+
+pub type json-notebook-document-sync-options-notebook-selector-notebook-cells
+pub alias notebook-document-sync-options-notebook-selector-notebook-cells = t-json<json-notebook-document-sync-options-notebook-selector-notebook-cells>
+
+pub type json-notebook-document-sync-options-notebook-selector-notebook
+pub alias notebook-document-sync-options-notebook-selector-notebook = t-json<json-notebook-document-sync-options-notebook-selector-notebook>
+
+pub type json-notebook-document-sync-options-notebook-selector-cells-notebook
+pub alias notebook-document-sync-options-notebook-selector-cells-notebook = t-json<json-notebook-document-sync-options-notebook-selector-cells-notebook>
+
+pub type json-notebook-document-sync-options-notebook-selector-cells-cells
+pub alias notebook-document-sync-options-notebook-selector-cells-cells = t-json<json-notebook-document-sync-options-notebook-selector-cells-cells>
+
+pub type json-notebook-document-sync-options-notebook-selector-cells
+pub alias notebook-document-sync-options-notebook-selector-cells = t-json<json-notebook-document-sync-options-notebook-selector-cells>
+
+pub type json-notebook-document-sync-options-notebook-selector
+pub alias notebook-document-sync-options-notebook-selector = t-json<json-notebook-document-sync-options-notebook-selector>
+
+// Options specific to a notebook plus its cells to be synced to the server.
+pub type json-notebook-document-sync-options
+pub alias notebook-document-sync-options = t-json<json-notebook-document-sync-options>
+
+pub type json-notebook-document-sync-registration-options-notebook-selector-notebook-notebook
+pub alias notebook-document-sync-registration-options-notebook-selector-notebook-notebook = t-json<json-notebook-document-sync-registration-options-notebook-selector-notebook-notebook>
+
+pub type json-notebook-document-sync-registration-options-notebook-selector-notebook-cells
+pub alias notebook-document-sync-registration-options-notebook-selector-notebook-cells = t-json<json-notebook-document-sync-registration-options-notebook-selector-notebook-cells>
+
+pub type json-notebook-document-sync-registration-options-notebook-selector-notebook
+pub alias notebook-document-sync-registration-options-notebook-selector-notebook = t-json<json-notebook-document-sync-registration-options-notebook-selector-notebook>
+
+pub type json-notebook-document-sync-registration-options-notebook-selector-cells-notebook
+pub alias notebook-document-sync-registration-options-notebook-selector-cells-notebook = t-json<json-notebook-document-sync-registration-options-notebook-selector-cells-notebook>
+
+pub type json-notebook-document-sync-registration-options-notebook-selector-cells-cells
+pub alias notebook-document-sync-registration-options-notebook-selector-cells-cells = t-json<json-notebook-document-sync-registration-options-notebook-selector-cells-cells>
+
+pub type json-notebook-document-sync-registration-options-notebook-selector-cells
+pub alias notebook-document-sync-registration-options-notebook-selector-cells = t-json<json-notebook-document-sync-registration-options-notebook-selector-cells>
+
+pub type json-notebook-document-sync-registration-options-notebook-selector
+pub alias notebook-document-sync-registration-options-notebook-selector = t-json<json-notebook-document-sync-registration-options-notebook-selector>
+
+// Registration options specific to a notebook.
+pub type json-notebook-document-sync-registration-options
+pub alias notebook-document-sync-registration-options = t-json<json-notebook-document-sync-registration-options>
+
+pub type json-workspace-folders-server-capabilities-change-notifications
+pub alias workspace-folders-server-capabilities-change-notifications = t-json<json-workspace-folders-server-capabilities-change-notifications>
+
+pub type json-workspace-folders-server-capabilities
+pub alias workspace-folders-server-capabilities = t-json<json-workspace-folders-server-capabilities>
+
+// Options for notifications/requests for user operations on files.
+pub type json-file-operation-options
+pub alias file-operation-options = t-json<json-file-operation-options>
+
+// Matching options for the file operation pattern.
+pub type json-file-operation-pattern-options
+pub alias file-operation-pattern-options = t-json<json-file-operation-pattern-options>
+
+// Workspace specific client capabilities.
+pub type json-workspace-client-capabilities
+pub alias workspace-client-capabilities = t-json<json-workspace-client-capabilities>
+
+// Text document specific client capabilities.
+pub type json-text-document-client-capabilities
+pub alias text-document-client-capabilities = t-json<json-text-document-client-capabilities>
+
+// Capabilities specific to the notebook document support.
+pub type json-notebook-document-client-capabilities
+pub alias notebook-document-client-capabilities = t-json<json-notebook-document-client-capabilities>
+
+pub type json-window-client-capabilities
+pub alias window-client-capabilities = t-json<json-window-client-capabilities>
+
+pub type json-general-client-capabilities-stale-request-support
+pub alias general-client-capabilities-stale-request-support = t-json<json-general-client-capabilities-stale-request-support>
+
+// General client capabilities.
+pub type json-general-client-capabilities
+pub alias general-client-capabilities = t-json<json-general-client-capabilities>
+
+pub type json-relative-pattern-base-uri
+pub alias relative-pattern-base-uri = t-json<json-relative-pattern-base-uri>
+
+// A relative pattern is a helper to construct glob patterns that are matched relatively to a base URI. The common value for a `baseUri` is a workspace folder root, but it can be another absolute URI as well.
+pub type json-relative-pattern
+pub alias relative-pattern = t-json<json-relative-pattern>
+
+pub type json-workspace-edit-client-capabilities-change-annotation-support
+pub alias workspace-edit-client-capabilities-change-annotation-support = t-json<json-workspace-edit-client-capabilities-change-annotation-support>
+
+pub type json-workspace-edit-client-capabilities
+pub alias workspace-edit-client-capabilities = t-json<json-workspace-edit-client-capabilities>
+
+pub type json-did-change-configuration-client-capabilities
+pub alias did-change-configuration-client-capabilities = t-json<json-did-change-configuration-client-capabilities>
+
+pub type json-did-change-watched-files-client-capabilities
+pub alias did-change-watched-files-client-capabilities = t-json<json-did-change-watched-files-client-capabilities>
+
+pub type json-workspace-symbol-client-capabilities-symbol-kind
+pub alias workspace-symbol-client-capabilities-symbol-kind = t-json<json-workspace-symbol-client-capabilities-symbol-kind>
+
+pub type json-workspace-symbol-client-capabilities-tag-support
+pub alias workspace-symbol-client-capabilities-tag-support = t-json<json-workspace-symbol-client-capabilities-tag-support>
+
+pub type json-workspace-symbol-client-capabilities-resolve-support
+pub alias workspace-symbol-client-capabilities-resolve-support = t-json<json-workspace-symbol-client-capabilities-resolve-support>
+
+// Client capabilities for a WorkspaceSymbolRequest.
+pub type json-workspace-symbol-client-capabilities
+pub alias workspace-symbol-client-capabilities = t-json<json-workspace-symbol-client-capabilities>
+
+// The client capabilities of a ExecuteCommandRequest.
+pub type json-execute-command-client-capabilities
+pub alias execute-command-client-capabilities = t-json<json-execute-command-client-capabilities>
+
+// @since 3.16.0
+pub type json-semantic-tokens-workspace-client-capabilities
+pub alias semantic-tokens-workspace-client-capabilities = t-json<json-semantic-tokens-workspace-client-capabilities>
+
+// @since 3.16.0
+pub type json-code-lens-workspace-client-capabilities
+pub alias code-lens-workspace-client-capabilities = t-json<json-code-lens-workspace-client-capabilities>
+
+// Capabilities relating to events from file operations by the user in the client.
+pub type json-file-operation-client-capabilities
+pub alias file-operation-client-capabilities = t-json<json-file-operation-client-capabilities>
+
+// Client workspace capabilities specific to inline values.
+pub type json-inline-value-workspace-client-capabilities
+pub alias inline-value-workspace-client-capabilities = t-json<json-inline-value-workspace-client-capabilities>
+
+// Client workspace capabilities specific to inlay hints.
+pub type json-inlay-hint-workspace-client-capabilities
+pub alias inlay-hint-workspace-client-capabilities = t-json<json-inlay-hint-workspace-client-capabilities>
+
+// Workspace client capabilities specific to diagnostic pull requests.
+pub type json-diagnostic-workspace-client-capabilities
+pub alias diagnostic-workspace-client-capabilities = t-json<json-diagnostic-workspace-client-capabilities>
+
+pub type json-text-document-sync-client-capabilities
+pub alias text-document-sync-client-capabilities = t-json<json-text-document-sync-client-capabilities>
+
+pub type json-completion-client-capabilities-completion-item-tag-support
+pub alias completion-client-capabilities-completion-item-tag-support = t-json<json-completion-client-capabilities-completion-item-tag-support>
+
+pub type json-completion-client-capabilities-completion-item-resolve-support
+pub alias completion-client-capabilities-completion-item-resolve-support = t-json<json-completion-client-capabilities-completion-item-resolve-support>
+
+pub type json-completion-client-capabilities-completion-item-insert-text-mode-support
+pub alias completion-client-capabilities-completion-item-insert-text-mode-support = t-json<json-completion-client-capabilities-completion-item-insert-text-mode-support>
+
+pub type json-completion-client-capabilities-completion-item
+pub alias completion-client-capabilities-completion-item = t-json<json-completion-client-capabilities-completion-item>
+
+pub type json-completion-client-capabilities-completion-item-kind
+pub alias completion-client-capabilities-completion-item-kind = t-json<json-completion-client-capabilities-completion-item-kind>
+
+pub type json-completion-client-capabilities-completion-list
+pub alias completion-client-capabilities-completion-list = t-json<json-completion-client-capabilities-completion-list>
+
+// Completion client capabilities
+pub type json-completion-client-capabilities
+pub alias completion-client-capabilities = t-json<json-completion-client-capabilities>
+
+pub type json-hover-client-capabilities
+pub alias hover-client-capabilities = t-json<json-hover-client-capabilities>
+
+pub type json-signature-help-client-capabilities-signature-information-parameter-information
+pub alias signature-help-client-capabilities-signature-information-parameter-information = t-json<json-signature-help-client-capabilities-signature-information-parameter-information>
+
+pub type json-signature-help-client-capabilities-signature-information
+pub alias signature-help-client-capabilities-signature-information = t-json<json-signature-help-client-capabilities-signature-information>
+
+// Client Capabilities for a SignatureHelpRequest.
+pub type json-signature-help-client-capabilities
+pub alias signature-help-client-capabilities = t-json<json-signature-help-client-capabilities>
+
+// @since 3.14.0
+pub type json-declaration-client-capabilities
+pub alias declaration-client-capabilities = t-json<json-declaration-client-capabilities>
+
+// Client Capabilities for a DefinitionRequest.
+pub type json-definition-client-capabilities
+pub alias definition-client-capabilities = t-json<json-definition-client-capabilities>
+
+// Since 3.6.0
+pub type json-type-definition-client-capabilities
+pub alias type-definition-client-capabilities = t-json<json-type-definition-client-capabilities>
+
+// @since 3.6.0
+pub type json-implementation-client-capabilities
+pub alias implementation-client-capabilities = t-json<json-implementation-client-capabilities>
+
+// Client Capabilities for a ReferencesRequest.
+pub type json-reference-client-capabilities
+pub alias reference-client-capabilities = t-json<json-reference-client-capabilities>
+
+// Client Capabilities for a DocumentHighlightRequest.
+pub type json-document-highlight-client-capabilities
+pub alias document-highlight-client-capabilities = t-json<json-document-highlight-client-capabilities>
+
+pub type json-document-symbol-client-capabilities-symbol-kind
+pub alias document-symbol-client-capabilities-symbol-kind = t-json<json-document-symbol-client-capabilities-symbol-kind>
+
+pub type json-document-symbol-client-capabilities-tag-support
+pub alias document-symbol-client-capabilities-tag-support = t-json<json-document-symbol-client-capabilities-tag-support>
+
+// Client Capabilities for a DocumentSymbolRequest.
+pub type json-document-symbol-client-capabilities
+pub alias document-symbol-client-capabilities = t-json<json-document-symbol-client-capabilities>
+
+pub type json-code-action-client-capabilities-code-action-literal-support-code-action-kind
+pub alias code-action-client-capabilities-code-action-literal-support-code-action-kind = t-json<json-code-action-client-capabilities-code-action-literal-support-code-action-kind>
+
+pub type json-code-action-client-capabilities-code-action-literal-support
+pub alias code-action-client-capabilities-code-action-literal-support = t-json<json-code-action-client-capabilities-code-action-literal-support>
+
+pub type json-code-action-client-capabilities-resolve-support
+pub alias code-action-client-capabilities-resolve-support = t-json<json-code-action-client-capabilities-resolve-support>
+
+// The Client Capabilities of a CodeActionRequest.
+pub type json-code-action-client-capabilities
+pub alias code-action-client-capabilities = t-json<json-code-action-client-capabilities>
+
+// The client capabilities  of a CodeLensRequest.
+pub type json-code-lens-client-capabilities
+pub alias code-lens-client-capabilities = t-json<json-code-lens-client-capabilities>
+
+// The client capabilities of a DocumentLinkRequest.
+pub type json-document-link-client-capabilities
+pub alias document-link-client-capabilities = t-json<json-document-link-client-capabilities>
+
+pub type json-document-color-client-capabilities
+pub alias document-color-client-capabilities = t-json<json-document-color-client-capabilities>
+
+// Client capabilities of a DocumentFormattingRequest.
+pub type json-document-formatting-client-capabilities
+pub alias document-formatting-client-capabilities = t-json<json-document-formatting-client-capabilities>
+
+// Client capabilities of a DocumentRangeFormattingRequest.
+pub type json-document-range-formatting-client-capabilities
+pub alias document-range-formatting-client-capabilities = t-json<json-document-range-formatting-client-capabilities>
+
+// Client capabilities of a DocumentOnTypeFormattingRequest.
+pub type json-document-on-type-formatting-client-capabilities
+pub alias document-on-type-formatting-client-capabilities = t-json<json-document-on-type-formatting-client-capabilities>
+
+pub type json-rename-client-capabilities
+pub alias rename-client-capabilities = t-json<json-rename-client-capabilities>
+
+pub type json-folding-range-client-capabilities-folding-range-kind
+pub alias folding-range-client-capabilities-folding-range-kind = t-json<json-folding-range-client-capabilities-folding-range-kind>
+
+pub type json-folding-range-client-capabilities-folding-range
+pub alias folding-range-client-capabilities-folding-range = t-json<json-folding-range-client-capabilities-folding-range>
+
+pub type json-folding-range-client-capabilities
+pub alias folding-range-client-capabilities = t-json<json-folding-range-client-capabilities>
+
+pub type json-selection-range-client-capabilities
+pub alias selection-range-client-capabilities = t-json<json-selection-range-client-capabilities>
+
+pub type json-publish-diagnostics-client-capabilities-tag-support
+pub alias publish-diagnostics-client-capabilities-tag-support = t-json<json-publish-diagnostics-client-capabilities-tag-support>
+
+// The publish diagnostic client capabilities.
+pub type json-publish-diagnostics-client-capabilities
+pub alias publish-diagnostics-client-capabilities = t-json<json-publish-diagnostics-client-capabilities>
+
+// @since 3.16.0
+pub type json-call-hierarchy-client-capabilities
+pub alias call-hierarchy-client-capabilities = t-json<json-call-hierarchy-client-capabilities>
+
+pub type json-semantic-tokens-client-capabilities-requests-range-object
+pub alias semantic-tokens-client-capabilities-requests-range-object = t-json<json-semantic-tokens-client-capabilities-requests-range-object>
+
+pub type json-semantic-tokens-client-capabilities-requests-range
+pub alias semantic-tokens-client-capabilities-requests-range = t-json<json-semantic-tokens-client-capabilities-requests-range>
+
+pub type json-semantic-tokens-client-capabilities-requests-full-delta
+pub alias semantic-tokens-client-capabilities-requests-full-delta = t-json<json-semantic-tokens-client-capabilities-requests-full-delta>
+
+pub type json-semantic-tokens-client-capabilities-requests-full
+pub alias semantic-tokens-client-capabilities-requests-full = t-json<json-semantic-tokens-client-capabilities-requests-full>
+
+pub type json-semantic-tokens-client-capabilities-requests
+pub alias semantic-tokens-client-capabilities-requests = t-json<json-semantic-tokens-client-capabilities-requests>
+
+// @since 3.16.0
+pub type json-semantic-tokens-client-capabilities
+pub alias semantic-tokens-client-capabilities = t-json<json-semantic-tokens-client-capabilities>
+
+// Client capabilities for the linked editing range request.
+pub type json-linked-editing-range-client-capabilities
+pub alias linked-editing-range-client-capabilities = t-json<json-linked-editing-range-client-capabilities>
+
+// Client capabilities specific to the moniker request.
+pub type json-moniker-client-capabilities
+pub alias moniker-client-capabilities = t-json<json-moniker-client-capabilities>
+
+// @since 3.17.0
+pub type json-type-hierarchy-client-capabilities
+pub alias type-hierarchy-client-capabilities = t-json<json-type-hierarchy-client-capabilities>
+
+// Client capabilities specific to inline values.
+pub type json-inline-value-client-capabilities
+pub alias inline-value-client-capabilities = t-json<json-inline-value-client-capabilities>
+
+pub type json-inlay-hint-client-capabilities-resolve-support
+pub alias inlay-hint-client-capabilities-resolve-support = t-json<json-inlay-hint-client-capabilities-resolve-support>
+
+// Inlay hint client capabilities.
+pub type json-inlay-hint-client-capabilities
+pub alias inlay-hint-client-capabilities = t-json<json-inlay-hint-client-capabilities>
+
+// Client capabilities specific to diagnostic pull requests.
+pub type json-diagnostic-client-capabilities
+pub alias diagnostic-client-capabilities = t-json<json-diagnostic-client-capabilities>
+
+// Notebook specific client capabilities.
+pub type json-notebook-document-sync-client-capabilities
+pub alias notebook-document-sync-client-capabilities = t-json<json-notebook-document-sync-client-capabilities>
+
+pub type json-show-message-request-client-capabilities-message-action-item
+pub alias show-message-request-client-capabilities-message-action-item = t-json<json-show-message-request-client-capabilities-message-action-item>
+
+// Show message request client capabilities
+pub type json-show-message-request-client-capabilities
+pub alias show-message-request-client-capabilities = t-json<json-show-message-request-client-capabilities>
+
+// Client capabilities for the showDocument request.
+pub type json-show-document-client-capabilities
+pub alias show-document-client-capabilities = t-json<json-show-document-client-capabilities>
+
+// Client capabilities specific to regular expressions.
+pub type json-regular-expressions-client-capabilities
+pub alias regular-expressions-client-capabilities = t-json<json-regular-expressions-client-capabilities>
+
+// Client capabilities specific to the used markdown parser.
+pub type json-markdown-client-capabilities
+pub alias markdown-client-capabilities = t-json<json-markdown-client-capabilities>
+
+// A set of predefined token types. This set is not fixed an clients can specify additional token types via the corresponding client capabilities.
+pub type json-semantic-token-types
+pub alias semantic-token-types = t-json<json-semantic-token-types>
+
+// A set of predefined token modifiers. This set is not fixed an clients can specify additional token types via the corresponding client capabilities.
+pub type json-semantic-token-modifiers
+pub alias semantic-token-modifiers = t-json<json-semantic-token-modifiers>
+
+// The document diagnostic report kinds.
+pub type json-document-diagnostic-report-kind
+pub alias document-diagnostic-report-kind = t-json<json-document-diagnostic-report-kind>
+
+// Predefined error codes.
+pub type json-error-codes
+pub alias error-codes = t-json<json-error-codes>
+
+pub type json-lsp-error-codes
+pub alias lsp-error-codes = t-json<json-lsp-error-codes>
+
+// Defines how the host (editor) should sync document changes to the language server.
+pub type json-text-document-sync-kind
+pub alias text-document-sync-kind = t-json<json-text-document-sync-kind>
+
+pub type json-trace-values
+pub alias trace-values = t-json<json-trace-values>
+
+// A set of predefined position encoding kinds.
+pub type json-position-encoding-kind
+pub alias position-encoding-kind = t-json<json-position-encoding-kind>
+
+pub type json-watch-kind
+pub alias watch-kind = t-json<json-watch-kind>
+
+// A pattern kind describing if a glob pattern matches a file a folder or both.
+pub type json-file-operation-pattern-kind
+pub alias file-operation-pattern-kind = t-json<json-file-operation-pattern-kind>
+
+pub type json-resource-operation-kind
+pub alias resource-operation-kind = t-json<json-resource-operation-kind>
+
+pub type json-failure-handling-kind
+pub alias failure-handling-kind = t-json<json-failure-handling-kind>
+
+pub type json-prepare-support-default-behavior
+pub alias prepare-support-default-behavior = t-json<json-prepare-support-default-behavior>
+
+pub type json-token-format
+pub alias token-format = t-json<json-token-format>
 
 pub fun implementation-registration-options(document-selector: maybe<document-selector>, work-done-progress: maybe<bool> = Nothing, id: maybe<string> = Nothing): implementation-registration-options
   unsafe/t-json(j-obj([Just(("documentSelector", (match document-selector { Just(x0) -> JSList(x0.list/map(fn(x1) unsafe/json(x1))); Nothing -> JSNull }))), work-done-progress.maybe/map(fn(y) ("workDoneProgress", JSBool(y))), id.maybe/map(fn(y) ("id", JSString(y)))]))
@@ -165,6 +923,18 @@ pub fun text-document-registration-options(document-selector: maybe<document-sel
 pub fun text-document-registration-options/document-selector(v: text-document-registration-options): maybe<document-selector>
   (if j-is-null(j-req(unsafe/json(v), "documentSelector")) then Nothing else Just(j-list(j-req(unsafe/json(v), "documentSelector")).list/map(fn(x0) unsafe/t-json(x0))))
 
+pub fun folding-range-registration-options(document-selector: maybe<document-selector>, work-done-progress: maybe<bool> = Nothing, id: maybe<string> = Nothing): folding-range-registration-options
+  unsafe/t-json(j-obj([Just(("documentSelector", (match document-selector { Just(x0) -> JSList(x0.list/map(fn(x1) unsafe/json(x1))); Nothing -> JSNull }))), work-done-progress.maybe/map(fn(y) ("workDoneProgress", JSBool(y))), id.maybe/map(fn(y) ("id", JSString(y)))]))
+
+// A document selector to identify the scope of the registration. If set to null the document selector provided on the client side will be used.
+pub fun folding-range-registration-options/document-selector(v: folding-range-registration-options): maybe<document-selector>
+  (if j-is-null(j-req(unsafe/json(v), "documentSelector")) then Nothing else Just(j-list(j-req(unsafe/json(v), "documentSelector")).list/map(fn(x0) unsafe/t-json(x0))))
+pub fun folding-range-registration-options/work-done-progress(v: folding-range-registration-options): maybe<bool>
+  j-opt(unsafe/json(v), "workDoneProgress", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
+// The id used to register the request. The id can be used to deregister the request again. See also Registration#id.
+pub fun folding-range-registration-options/id(v: folding-range-registration-options): maybe<string>
+  j-opt(unsafe/json(v), "id", fn(x0) conforms(x0, SString), fn(y) j-string(y))
+
 pub fun declaration-registration-options(document-selector: maybe<document-selector>, work-done-progress: maybe<bool> = Nothing, id: maybe<string> = Nothing): declaration-registration-options
   unsafe/t-json(j-obj([work-done-progress.maybe/map(fn(y) ("workDoneProgress", JSBool(y))), Just(("documentSelector", (match document-selector { Just(x0) -> JSList(x0.list/map(fn(x1) unsafe/json(x1))); Nothing -> JSNull }))), id.maybe/map(fn(y) ("id", JSString(y)))]))
 
@@ -175,6 +945,18 @@ pub fun declaration-registration-options/document-selector(v: declaration-regist
   (if j-is-null(j-req(unsafe/json(v), "documentSelector")) then Nothing else Just(j-list(j-req(unsafe/json(v), "documentSelector")).list/map(fn(x0) unsafe/t-json(x0))))
 // The id used to register the request. The id can be used to deregister the request again. See also Registration#id.
 pub fun declaration-registration-options/id(v: declaration-registration-options): maybe<string>
+  j-opt(unsafe/json(v), "id", fn(x0) conforms(x0, SString), fn(y) j-string(y))
+
+pub fun selection-range-registration-options(document-selector: maybe<document-selector>, work-done-progress: maybe<bool> = Nothing, id: maybe<string> = Nothing): selection-range-registration-options
+  unsafe/t-json(j-obj([work-done-progress.maybe/map(fn(y) ("workDoneProgress", JSBool(y))), Just(("documentSelector", (match document-selector { Just(x0) -> JSList(x0.list/map(fn(x1) unsafe/json(x1))); Nothing -> JSNull }))), id.maybe/map(fn(y) ("id", JSString(y)))]))
+
+pub fun selection-range-registration-options/work-done-progress(v: selection-range-registration-options): maybe<bool>
+  j-opt(unsafe/json(v), "workDoneProgress", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
+// A document selector to identify the scope of the registration. If set to null the document selector provided on the client side will be used.
+pub fun selection-range-registration-options/document-selector(v: selection-range-registration-options): maybe<document-selector>
+  (if j-is-null(j-req(unsafe/json(v), "documentSelector")) then Nothing else Just(j-list(j-req(unsafe/json(v), "documentSelector")).list/map(fn(x0) unsafe/t-json(x0))))
+// The id used to register the request. The id can be used to deregister the request again. See also Registration#id.
+pub fun selection-range-registration-options/id(v: selection-range-registration-options): maybe<string>
   j-opt(unsafe/json(v), "id", fn(x0) conforms(x0, SString), fn(y) j-string(y))
 
 pub fun work-done-progress-create-params(token: progress-token): work-done-progress-create-params
@@ -191,6 +973,114 @@ pub fun work-done-progress-cancel-params(token: progress-token): work-done-progr
 pub fun work-done-progress-cancel-params/token(v: work-done-progress-cancel-params): progress-token
   unsafe/t-json(j-req(unsafe/json(v), "token"))
 
+// Call hierarchy options used during static or dynamic registration.
+pub fun call-hierarchy-registration-options(document-selector: maybe<document-selector>, work-done-progress: maybe<bool> = Nothing, id: maybe<string> = Nothing): call-hierarchy-registration-options
+  unsafe/t-json(j-obj([Just(("documentSelector", (match document-selector { Just(x0) -> JSList(x0.list/map(fn(x1) unsafe/json(x1))); Nothing -> JSNull }))), work-done-progress.maybe/map(fn(y) ("workDoneProgress", JSBool(y))), id.maybe/map(fn(y) ("id", JSString(y)))]))
+
+// A document selector to identify the scope of the registration. If set to null the document selector provided on the client side will be used.
+pub fun call-hierarchy-registration-options/document-selector(v: call-hierarchy-registration-options): maybe<document-selector>
+  (if j-is-null(j-req(unsafe/json(v), "documentSelector")) then Nothing else Just(j-list(j-req(unsafe/json(v), "documentSelector")).list/map(fn(x0) unsafe/t-json(x0))))
+pub fun call-hierarchy-registration-options/work-done-progress(v: call-hierarchy-registration-options): maybe<bool>
+  j-opt(unsafe/json(v), "workDoneProgress", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
+// The id used to register the request. The id can be used to deregister the request again. See also Registration#id.
+pub fun call-hierarchy-registration-options/id(v: call-hierarchy-registration-options): maybe<string>
+  j-opt(unsafe/json(v), "id", fn(x0) conforms(x0, SString), fn(y) j-string(y))
+
+pub fun semantic-tokens-registration-options-range-object(): semantic-tokens-registration-options-range-object
+  unsafe/t-json(j-obj([]))
+
+
+pub fun bool/semantic-tokens-registration-options-range(x: bool): semantic-tokens-registration-options-range
+  unsafe/t-json(JSBool(x))
+pub fun object/semantic-tokens-registration-options-range(x: semantic-tokens-registration-options-range-object): semantic-tokens-registration-options-range
+  unsafe/t-json(unsafe/json(x))
+
+// The alternative a `semantic-tokens-registration-options-range` holds.
+pub type semantic-tokens-registration-options-range-view
+  semantic-tokens-registration-options-range/Bool(bool: bool)
+  semantic-tokens-registration-options-range/Object(object: semantic-tokens-registration-options-range-object)
+
+pub fun semantic-tokens-registration-options-range/view(v: semantic-tokens-registration-options-range): semantic-tokens-registration-options-range-view
+  val j = unsafe/json(v)
+  if conforms(j, SBool) then semantic-tokens-registration-options-range/Bool(j-bool(j))
+  else semantic-tokens-registration-options-range/Object(unsafe/t-json(j))
+
+pub fun semantic-tokens-registration-options-range/cases(v: semantic-tokens-registration-options-range, bool: bool -> e a, object: semantic-tokens-registration-options-range-object -> e a): e a
+  match v.view
+    semantic-tokens-registration-options-range/Bool(x) -> bool(x)
+    semantic-tokens-registration-options-range/Object(x) -> object(x)
+
+pub fun semantic-tokens-registration-options-range/as-bool(v: semantic-tokens-registration-options-range): maybe<bool>
+  match v.view { semantic-tokens-registration-options-range/Bool(x) -> Just(x); _ -> Nothing }
+pub fun semantic-tokens-registration-options-range/as-object(v: semantic-tokens-registration-options-range): maybe<semantic-tokens-registration-options-range-object>
+  match v.view { semantic-tokens-registration-options-range/Object(x) -> Just(x); _ -> Nothing }
+
+pub fun semantic-tokens-registration-options-full-delta(delta: maybe<bool> = Nothing): semantic-tokens-registration-options-full-delta
+  unsafe/t-json(j-obj([delta.maybe/map(fn(y) ("delta", JSBool(y)))]))
+
+// The server supports deltas for full documents.
+pub fun semantic-tokens-registration-options-full-delta/delta(v: semantic-tokens-registration-options-full-delta): maybe<bool>
+  j-opt(unsafe/json(v), "delta", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
+
+pub fun bool/semantic-tokens-registration-options-full(x: bool): semantic-tokens-registration-options-full
+  unsafe/t-json(JSBool(x))
+pub fun delta/semantic-tokens-registration-options-full(x: semantic-tokens-registration-options-full-delta): semantic-tokens-registration-options-full
+  unsafe/t-json(unsafe/json(x))
+
+// The alternative a `semantic-tokens-registration-options-full` holds.
+pub type semantic-tokens-registration-options-full-view
+  semantic-tokens-registration-options-full/Bool(bool: bool)
+  semantic-tokens-registration-options-full/Delta(delta: semantic-tokens-registration-options-full-delta)
+
+pub fun semantic-tokens-registration-options-full/view(v: semantic-tokens-registration-options-full): semantic-tokens-registration-options-full-view
+  val j = unsafe/json(v)
+  if conforms(j, SBool) then semantic-tokens-registration-options-full/Bool(j-bool(j))
+  else semantic-tokens-registration-options-full/Delta(unsafe/t-json(j))
+
+pub fun semantic-tokens-registration-options-full/cases(v: semantic-tokens-registration-options-full, bool: bool -> e a, delta: semantic-tokens-registration-options-full-delta -> e a): e a
+  match v.view
+    semantic-tokens-registration-options-full/Bool(x) -> bool(x)
+    semantic-tokens-registration-options-full/Delta(x) -> delta(x)
+
+pub fun semantic-tokens-registration-options-full/as-bool(v: semantic-tokens-registration-options-full): maybe<bool>
+  match v.view { semantic-tokens-registration-options-full/Bool(x) -> Just(x); _ -> Nothing }
+pub fun semantic-tokens-registration-options-full/as-delta(v: semantic-tokens-registration-options-full): maybe<semantic-tokens-registration-options-full-delta>
+  match v.view { semantic-tokens-registration-options-full/Delta(x) -> Just(x); _ -> Nothing }
+
+// @since 3.16.0
+pub fun semantic-tokens-registration-options(document-selector: maybe<document-selector>, legend: semantic-tokens-legend, work-done-progress: maybe<bool> = Nothing, range: maybe<semantic-tokens-registration-options-range> = Nothing, full: maybe<semantic-tokens-registration-options-full> = Nothing, id: maybe<string> = Nothing): semantic-tokens-registration-options
+  unsafe/t-json(j-obj([Just(("documentSelector", (match document-selector { Just(x0) -> JSList(x0.list/map(fn(x1) unsafe/json(x1))); Nothing -> JSNull }))), work-done-progress.maybe/map(fn(y) ("workDoneProgress", JSBool(y))), Just(("legend", unsafe/json(legend))), range.maybe/map(fn(y) ("range", unsafe/json(y))), full.maybe/map(fn(y) ("full", unsafe/json(y))), id.maybe/map(fn(y) ("id", JSString(y)))]))
+
+// A document selector to identify the scope of the registration. If set to null the document selector provided on the client side will be used.
+pub fun semantic-tokens-registration-options/document-selector(v: semantic-tokens-registration-options): maybe<document-selector>
+  (if j-is-null(j-req(unsafe/json(v), "documentSelector")) then Nothing else Just(j-list(j-req(unsafe/json(v), "documentSelector")).list/map(fn(x0) unsafe/t-json(x0))))
+pub fun semantic-tokens-registration-options/work-done-progress(v: semantic-tokens-registration-options): maybe<bool>
+  j-opt(unsafe/json(v), "workDoneProgress", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
+// The legend used by the server
+pub fun semantic-tokens-registration-options/legend(v: semantic-tokens-registration-options): semantic-tokens-legend
+  unsafe/t-json(j-req(unsafe/json(v), "legend"))
+// Server supports providing semantic tokens for a specific range of a document.
+pub fun semantic-tokens-registration-options/range(v: semantic-tokens-registration-options): maybe<semantic-tokens-registration-options-range>
+  j-opt(unsafe/json(v), "range", fn(x0) conforms(x0, shape-semantic-tokens-registration-options-range), fn(y) unsafe/t-json(y))
+// Server supports providing semantic tokens for a full document.
+pub fun semantic-tokens-registration-options/full(v: semantic-tokens-registration-options): maybe<semantic-tokens-registration-options-full>
+  j-opt(unsafe/json(v), "full", fn(x0) conforms(x0, shape-semantic-tokens-registration-options-full), fn(y) unsafe/t-json(y))
+// The id used to register the request. The id can be used to deregister the request again. See also Registration#id.
+pub fun semantic-tokens-registration-options/id(v: semantic-tokens-registration-options): maybe<string>
+  j-opt(unsafe/json(v), "id", fn(x0) conforms(x0, SString), fn(y) j-string(y))
+
+pub fun linked-editing-range-registration-options(document-selector: maybe<document-selector>, work-done-progress: maybe<bool> = Nothing, id: maybe<string> = Nothing): linked-editing-range-registration-options
+  unsafe/t-json(j-obj([Just(("documentSelector", (match document-selector { Just(x0) -> JSList(x0.list/map(fn(x1) unsafe/json(x1))); Nothing -> JSNull }))), work-done-progress.maybe/map(fn(y) ("workDoneProgress", JSBool(y))), id.maybe/map(fn(y) ("id", JSString(y)))]))
+
+// A document selector to identify the scope of the registration. If set to null the document selector provided on the client side will be used.
+pub fun linked-editing-range-registration-options/document-selector(v: linked-editing-range-registration-options): maybe<document-selector>
+  (if j-is-null(j-req(unsafe/json(v), "documentSelector")) then Nothing else Just(j-list(j-req(unsafe/json(v), "documentSelector")).list/map(fn(x0) unsafe/t-json(x0))))
+pub fun linked-editing-range-registration-options/work-done-progress(v: linked-editing-range-registration-options): maybe<bool>
+  j-opt(unsafe/json(v), "workDoneProgress", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
+// The id used to register the request. The id can be used to deregister the request again. See also Registration#id.
+pub fun linked-editing-range-registration-options/id(v: linked-editing-range-registration-options): maybe<string>
+  j-opt(unsafe/json(v), "id", fn(x0) conforms(x0, SString), fn(y) j-string(y))
+
 // The options to register for file operations.
 pub fun file-operation-registration-options(filters: list<file-operation-filter>): file-operation-registration-options
   unsafe/t-json(j-obj([Just(("filters", JSList(filters.list/map(fn(x0) unsafe/json(x0)))))]))
@@ -199,6 +1089,57 @@ pub fun file-operation-registration-options(filters: list<file-operation-filter>
 pub fun file-operation-registration-options/filters(v: file-operation-registration-options): list<file-operation-filter>
   j-list(j-req(unsafe/json(v), "filters")).list/map(fn(x0) unsafe/t-json(x0))
 
+pub fun moniker-registration-options(document-selector: maybe<document-selector>, work-done-progress: maybe<bool> = Nothing): moniker-registration-options
+  unsafe/t-json(j-obj([Just(("documentSelector", (match document-selector { Just(x0) -> JSList(x0.list/map(fn(x1) unsafe/json(x1))); Nothing -> JSNull }))), work-done-progress.maybe/map(fn(y) ("workDoneProgress", JSBool(y)))]))
+
+// A document selector to identify the scope of the registration. If set to null the document selector provided on the client side will be used.
+pub fun moniker-registration-options/document-selector(v: moniker-registration-options): maybe<document-selector>
+  (if j-is-null(j-req(unsafe/json(v), "documentSelector")) then Nothing else Just(j-list(j-req(unsafe/json(v), "documentSelector")).list/map(fn(x0) unsafe/t-json(x0))))
+pub fun moniker-registration-options/work-done-progress(v: moniker-registration-options): maybe<bool>
+  j-opt(unsafe/json(v), "workDoneProgress", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
+
+// Type hierarchy options used during static or dynamic registration.
+pub fun type-hierarchy-registration-options(document-selector: maybe<document-selector>, work-done-progress: maybe<bool> = Nothing, id: maybe<string> = Nothing): type-hierarchy-registration-options
+  unsafe/t-json(j-obj([Just(("documentSelector", (match document-selector { Just(x0) -> JSList(x0.list/map(fn(x1) unsafe/json(x1))); Nothing -> JSNull }))), work-done-progress.maybe/map(fn(y) ("workDoneProgress", JSBool(y))), id.maybe/map(fn(y) ("id", JSString(y)))]))
+
+// A document selector to identify the scope of the registration. If set to null the document selector provided on the client side will be used.
+pub fun type-hierarchy-registration-options/document-selector(v: type-hierarchy-registration-options): maybe<document-selector>
+  (if j-is-null(j-req(unsafe/json(v), "documentSelector")) then Nothing else Just(j-list(j-req(unsafe/json(v), "documentSelector")).list/map(fn(x0) unsafe/t-json(x0))))
+pub fun type-hierarchy-registration-options/work-done-progress(v: type-hierarchy-registration-options): maybe<bool>
+  j-opt(unsafe/json(v), "workDoneProgress", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
+// The id used to register the request. The id can be used to deregister the request again. See also Registration#id.
+pub fun type-hierarchy-registration-options/id(v: type-hierarchy-registration-options): maybe<string>
+  j-opt(unsafe/json(v), "id", fn(x0) conforms(x0, SString), fn(y) j-string(y))
+
+// Inline value options used during static or dynamic registration.
+pub fun inline-value-registration-options(document-selector: maybe<document-selector>, work-done-progress: maybe<bool> = Nothing, id: maybe<string> = Nothing): inline-value-registration-options
+  unsafe/t-json(j-obj([work-done-progress.maybe/map(fn(y) ("workDoneProgress", JSBool(y))), Just(("documentSelector", (match document-selector { Just(x0) -> JSList(x0.list/map(fn(x1) unsafe/json(x1))); Nothing -> JSNull }))), id.maybe/map(fn(y) ("id", JSString(y)))]))
+
+pub fun inline-value-registration-options/work-done-progress(v: inline-value-registration-options): maybe<bool>
+  j-opt(unsafe/json(v), "workDoneProgress", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
+// A document selector to identify the scope of the registration. If set to null the document selector provided on the client side will be used.
+pub fun inline-value-registration-options/document-selector(v: inline-value-registration-options): maybe<document-selector>
+  (if j-is-null(j-req(unsafe/json(v), "documentSelector")) then Nothing else Just(j-list(j-req(unsafe/json(v), "documentSelector")).list/map(fn(x0) unsafe/t-json(x0))))
+// The id used to register the request. The id can be used to deregister the request again. See also Registration#id.
+pub fun inline-value-registration-options/id(v: inline-value-registration-options): maybe<string>
+  j-opt(unsafe/json(v), "id", fn(x0) conforms(x0, SString), fn(y) j-string(y))
+
+// Inlay hint options used during static or dynamic registration.
+pub fun inlay-hint-registration-options(document-selector: maybe<document-selector>, work-done-progress: maybe<bool> = Nothing, resolve-provider: maybe<bool> = Nothing, id: maybe<string> = Nothing): inlay-hint-registration-options
+  unsafe/t-json(j-obj([work-done-progress.maybe/map(fn(y) ("workDoneProgress", JSBool(y))), resolve-provider.maybe/map(fn(y) ("resolveProvider", JSBool(y))), Just(("documentSelector", (match document-selector { Just(x0) -> JSList(x0.list/map(fn(x1) unsafe/json(x1))); Nothing -> JSNull }))), id.maybe/map(fn(y) ("id", JSString(y)))]))
+
+pub fun inlay-hint-registration-options/work-done-progress(v: inlay-hint-registration-options): maybe<bool>
+  j-opt(unsafe/json(v), "workDoneProgress", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
+// The server provides support to resolve additional information for an inlay hint item.
+pub fun inlay-hint-registration-options/resolve-provider(v: inlay-hint-registration-options): maybe<bool>
+  j-opt(unsafe/json(v), "resolveProvider", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
+// A document selector to identify the scope of the registration. If set to null the document selector provided on the client side will be used.
+pub fun inlay-hint-registration-options/document-selector(v: inlay-hint-registration-options): maybe<document-selector>
+  (if j-is-null(j-req(unsafe/json(v), "documentSelector")) then Nothing else Just(j-list(j-req(unsafe/json(v), "documentSelector")).list/map(fn(x0) unsafe/t-json(x0))))
+// The id used to register the request. The id can be used to deregister the request again. See also Registration#id.
+pub fun inlay-hint-registration-options/id(v: inlay-hint-registration-options): maybe<string>
+  j-opt(unsafe/json(v), "id", fn(x0) conforms(x0, SString), fn(y) j-string(y))
+
 pub fun full-document-diagnostic-report/document-diagnostic-report-partial-result-related-documents(x: full-document-diagnostic-report): document-diagnostic-report-partial-result-related-documents
   unsafe/t-json(unsafe/json(x))
 pub fun unchanged-document-diagnostic-report/document-diagnostic-report-partial-result-related-documents(x: unchanged-document-diagnostic-report): document-diagnostic-report-partial-result-related-documents
@@ -206,23 +1147,23 @@ pub fun unchanged-document-diagnostic-report/document-diagnostic-report-partial-
 
 // The alternative a `document-diagnostic-report-partial-result-related-documents` holds.
 pub type document-diagnostic-report-partial-result-related-documents-view
-  Document-diagnostic-report-partial-result-related-documents-full-document-diagnostic-report(full-document-diagnostic-report: full-document-diagnostic-report)
-  Document-diagnostic-report-partial-result-related-documents-unchanged-document-diagnostic-report(unchanged-document-diagnostic-report: unchanged-document-diagnostic-report)
+  document-diagnostic-report-partial-result-related-documents/FullDocumentDiagnosticReport(full-document-diagnostic-report: full-document-diagnostic-report)
+  document-diagnostic-report-partial-result-related-documents/UnchangedDocumentDiagnosticReport(unchanged-document-diagnostic-report: unchanged-document-diagnostic-report)
 
 pub fun document-diagnostic-report-partial-result-related-documents/view(v: document-diagnostic-report-partial-result-related-documents): document-diagnostic-report-partial-result-related-documents-view
   val j = unsafe/json(v)
-  if conforms(j, shape-full-document-diagnostic-report) then Document-diagnostic-report-partial-result-related-documents-full-document-diagnostic-report(unsafe/t-json(j))
-  else Document-diagnostic-report-partial-result-related-documents-unchanged-document-diagnostic-report(unsafe/t-json(j))
+  if conforms(j, shape-full-document-diagnostic-report) then document-diagnostic-report-partial-result-related-documents/FullDocumentDiagnosticReport(unsafe/t-json(j))
+  else document-diagnostic-report-partial-result-related-documents/UnchangedDocumentDiagnosticReport(unsafe/t-json(j))
 
 pub fun document-diagnostic-report-partial-result-related-documents/cases(v: document-diagnostic-report-partial-result-related-documents, full-document-diagnostic-report: full-document-diagnostic-report -> e a, unchanged-document-diagnostic-report: unchanged-document-diagnostic-report -> e a): e a
   match v.view
-    Document-diagnostic-report-partial-result-related-documents-full-document-diagnostic-report(x) -> full-document-diagnostic-report(x)
-    Document-diagnostic-report-partial-result-related-documents-unchanged-document-diagnostic-report(x) -> unchanged-document-diagnostic-report(x)
+    document-diagnostic-report-partial-result-related-documents/FullDocumentDiagnosticReport(x) -> full-document-diagnostic-report(x)
+    document-diagnostic-report-partial-result-related-documents/UnchangedDocumentDiagnosticReport(x) -> unchanged-document-diagnostic-report(x)
 
 pub fun document-diagnostic-report-partial-result-related-documents/as-full-document-diagnostic-report(v: document-diagnostic-report-partial-result-related-documents): maybe<full-document-diagnostic-report>
-  match v.view { Document-diagnostic-report-partial-result-related-documents-full-document-diagnostic-report(x) -> Just(x); _ -> Nothing }
+  match v.view { document-diagnostic-report-partial-result-related-documents/FullDocumentDiagnosticReport(x) -> Just(x); _ -> Nothing }
 pub fun document-diagnostic-report-partial-result-related-documents/as-unchanged-document-diagnostic-report(v: document-diagnostic-report-partial-result-related-documents): maybe<unchanged-document-diagnostic-report>
-  match v.view { Document-diagnostic-report-partial-result-related-documents-unchanged-document-diagnostic-report(x) -> Just(x); _ -> Nothing }
+  match v.view { document-diagnostic-report-partial-result-related-documents/UnchangedDocumentDiagnosticReport(x) -> Just(x); _ -> Nothing }
 
 // A partial result for a document diagnostic report.
 pub fun document-diagnostic-report-partial-result(related-documents: list<(string, document-diagnostic-report-partial-result-related-documents)>): document-diagnostic-report-partial-result
@@ -363,23 +1304,23 @@ pub fun string-list/did-change-configuration-registration-options-section(x: lis
 
 // The alternative a `did-change-configuration-registration-options-section` holds.
 pub type did-change-configuration-registration-options-section-view
-  Did-change-configuration-registration-options-section-string(string: string)
-  Did-change-configuration-registration-options-section-string-list(string-list: list<string>)
+  did-change-configuration-registration-options-section/String(string: string)
+  did-change-configuration-registration-options-section/StringList(string-list: list<string>)
 
 pub fun did-change-configuration-registration-options-section/view(v: did-change-configuration-registration-options-section): did-change-configuration-registration-options-section-view
   val j = unsafe/json(v)
-  if conforms(j, SString) then Did-change-configuration-registration-options-section-string(j-string(j))
-  else Did-change-configuration-registration-options-section-string-list(j-list(j).list/map(fn(x0) j-string(x0)))
+  if conforms(j, SString) then did-change-configuration-registration-options-section/String(j-string(j))
+  else did-change-configuration-registration-options-section/StringList(j-list(j).list/map(fn(x0) j-string(x0)))
 
 pub fun did-change-configuration-registration-options-section/cases(v: did-change-configuration-registration-options-section, string: string -> e a, string-list: list<string> -> e a): e a
   match v.view
-    Did-change-configuration-registration-options-section-string(x) -> string(x)
-    Did-change-configuration-registration-options-section-string-list(x) -> string-list(x)
+    did-change-configuration-registration-options-section/String(x) -> string(x)
+    did-change-configuration-registration-options-section/StringList(x) -> string-list(x)
 
 pub fun did-change-configuration-registration-options-section/as-string(v: did-change-configuration-registration-options-section): maybe<string>
-  match v.view { Did-change-configuration-registration-options-section-string(x) -> Just(x); _ -> Nothing }
+  match v.view { did-change-configuration-registration-options-section/String(x) -> Just(x); _ -> Nothing }
 pub fun did-change-configuration-registration-options-section/as-string-list(v: did-change-configuration-registration-options-section): maybe<list<string>>
-  match v.view { Did-change-configuration-registration-options-section-string-list(x) -> Just(x); _ -> Nothing }
+  match v.view { did-change-configuration-registration-options-section/StringList(x) -> Just(x); _ -> Nothing }
 
 pub fun did-change-configuration-registration-options(section: maybe<did-change-configuration-registration-options-section> = Nothing): did-change-configuration-registration-options
   unsafe/t-json(j-obj([section.maybe/map(fn(y) ("section", unsafe/json(y)))]))
@@ -528,23 +1469,23 @@ pub fun string/cancel-params-id(x: string): cancel-params-id
 
 // The alternative a `cancel-params-id` holds.
 pub type cancel-params-id-view
-  Cancel-params-id-int(int: int)
-  Cancel-params-id-string(string: string)
+  cancel-params-id/Int(int: int)
+  cancel-params-id/String(string: string)
 
 pub fun cancel-params-id/view(v: cancel-params-id): cancel-params-id-view
   val j = unsafe/json(v)
-  if conforms(j, SInt) then Cancel-params-id-int(j-int(j))
-  else Cancel-params-id-string(j-string(j))
+  if conforms(j, SInt) then cancel-params-id/Int(j-int(j))
+  else cancel-params-id/String(j-string(j))
 
 pub fun cancel-params-id/cases(v: cancel-params-id, int: int -> e a, string: string -> e a): e a
   match v.view
-    Cancel-params-id-int(x) -> int(x)
-    Cancel-params-id-string(x) -> string(x)
+    cancel-params-id/Int(x) -> int(x)
+    cancel-params-id/String(x) -> string(x)
 
 pub fun cancel-params-id/as-int(v: cancel-params-id): maybe<int>
-  match v.view { Cancel-params-id-int(x) -> Just(x); _ -> Nothing }
+  match v.view { cancel-params-id/Int(x) -> Just(x); _ -> Nothing }
 pub fun cancel-params-id/as-string(v: cancel-params-id): maybe<string>
-  match v.view { Cancel-params-id-string(x) -> Just(x); _ -> Nothing }
+  match v.view { cancel-params-id/String(x) -> Just(x); _ -> Nothing }
 
 pub fun cancel-params(id: cancel-params-id): cancel-params
   unsafe/t-json(j-obj([Just(("id", unsafe/json(id)))]))
@@ -614,10 +1555,112 @@ pub fun document-color-options(work-done-progress: maybe<bool> = Nothing): docum
 pub fun document-color-options/work-done-progress(v: document-color-options): maybe<bool>
   j-opt(unsafe/json(v), "workDoneProgress", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
 
+pub fun folding-range-options(work-done-progress: maybe<bool> = Nothing): folding-range-options
+  unsafe/t-json(j-obj([work-done-progress.maybe/map(fn(y) ("workDoneProgress", JSBool(y)))]))
+
+pub fun folding-range-options/work-done-progress(v: folding-range-options): maybe<bool>
+  j-opt(unsafe/json(v), "workDoneProgress", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
+
 pub fun declaration-options(work-done-progress: maybe<bool> = Nothing): declaration-options
   unsafe/t-json(j-obj([work-done-progress.maybe/map(fn(y) ("workDoneProgress", JSBool(y)))]))
 
 pub fun declaration-options/work-done-progress(v: declaration-options): maybe<bool>
+  j-opt(unsafe/json(v), "workDoneProgress", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
+
+pub fun selection-range-options(work-done-progress: maybe<bool> = Nothing): selection-range-options
+  unsafe/t-json(j-obj([work-done-progress.maybe/map(fn(y) ("workDoneProgress", JSBool(y)))]))
+
+pub fun selection-range-options/work-done-progress(v: selection-range-options): maybe<bool>
+  j-opt(unsafe/json(v), "workDoneProgress", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
+
+// Call hierarchy options used during static registration.
+pub fun call-hierarchy-options(work-done-progress: maybe<bool> = Nothing): call-hierarchy-options
+  unsafe/t-json(j-obj([work-done-progress.maybe/map(fn(y) ("workDoneProgress", JSBool(y)))]))
+
+pub fun call-hierarchy-options/work-done-progress(v: call-hierarchy-options): maybe<bool>
+  j-opt(unsafe/json(v), "workDoneProgress", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
+
+pub fun semantic-tokens-options-range-object(): semantic-tokens-options-range-object
+  unsafe/t-json(j-obj([]))
+
+
+pub fun bool/semantic-tokens-options-range(x: bool): semantic-tokens-options-range
+  unsafe/t-json(JSBool(x))
+pub fun object/semantic-tokens-options-range(x: semantic-tokens-options-range-object): semantic-tokens-options-range
+  unsafe/t-json(unsafe/json(x))
+
+// The alternative a `semantic-tokens-options-range` holds.
+pub type semantic-tokens-options-range-view
+  semantic-tokens-options-range/Bool(bool: bool)
+  semantic-tokens-options-range/Object(object: semantic-tokens-options-range-object)
+
+pub fun semantic-tokens-options-range/view(v: semantic-tokens-options-range): semantic-tokens-options-range-view
+  val j = unsafe/json(v)
+  if conforms(j, SBool) then semantic-tokens-options-range/Bool(j-bool(j))
+  else semantic-tokens-options-range/Object(unsafe/t-json(j))
+
+pub fun semantic-tokens-options-range/cases(v: semantic-tokens-options-range, bool: bool -> e a, object: semantic-tokens-options-range-object -> e a): e a
+  match v.view
+    semantic-tokens-options-range/Bool(x) -> bool(x)
+    semantic-tokens-options-range/Object(x) -> object(x)
+
+pub fun semantic-tokens-options-range/as-bool(v: semantic-tokens-options-range): maybe<bool>
+  match v.view { semantic-tokens-options-range/Bool(x) -> Just(x); _ -> Nothing }
+pub fun semantic-tokens-options-range/as-object(v: semantic-tokens-options-range): maybe<semantic-tokens-options-range-object>
+  match v.view { semantic-tokens-options-range/Object(x) -> Just(x); _ -> Nothing }
+
+pub fun semantic-tokens-options-full-delta(delta: maybe<bool> = Nothing): semantic-tokens-options-full-delta
+  unsafe/t-json(j-obj([delta.maybe/map(fn(y) ("delta", JSBool(y)))]))
+
+// The server supports deltas for full documents.
+pub fun semantic-tokens-options-full-delta/delta(v: semantic-tokens-options-full-delta): maybe<bool>
+  j-opt(unsafe/json(v), "delta", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
+
+pub fun bool/semantic-tokens-options-full(x: bool): semantic-tokens-options-full
+  unsafe/t-json(JSBool(x))
+pub fun delta/semantic-tokens-options-full(x: semantic-tokens-options-full-delta): semantic-tokens-options-full
+  unsafe/t-json(unsafe/json(x))
+
+// The alternative a `semantic-tokens-options-full` holds.
+pub type semantic-tokens-options-full-view
+  semantic-tokens-options-full/Bool(bool: bool)
+  semantic-tokens-options-full/Delta(delta: semantic-tokens-options-full-delta)
+
+pub fun semantic-tokens-options-full/view(v: semantic-tokens-options-full): semantic-tokens-options-full-view
+  val j = unsafe/json(v)
+  if conforms(j, SBool) then semantic-tokens-options-full/Bool(j-bool(j))
+  else semantic-tokens-options-full/Delta(unsafe/t-json(j))
+
+pub fun semantic-tokens-options-full/cases(v: semantic-tokens-options-full, bool: bool -> e a, delta: semantic-tokens-options-full-delta -> e a): e a
+  match v.view
+    semantic-tokens-options-full/Bool(x) -> bool(x)
+    semantic-tokens-options-full/Delta(x) -> delta(x)
+
+pub fun semantic-tokens-options-full/as-bool(v: semantic-tokens-options-full): maybe<bool>
+  match v.view { semantic-tokens-options-full/Bool(x) -> Just(x); _ -> Nothing }
+pub fun semantic-tokens-options-full/as-delta(v: semantic-tokens-options-full): maybe<semantic-tokens-options-full-delta>
+  match v.view { semantic-tokens-options-full/Delta(x) -> Just(x); _ -> Nothing }
+
+// @since 3.16.0
+pub fun semantic-tokens-options(legend: semantic-tokens-legend, work-done-progress: maybe<bool> = Nothing, range: maybe<semantic-tokens-options-range> = Nothing, full: maybe<semantic-tokens-options-full> = Nothing): semantic-tokens-options
+  unsafe/t-json(j-obj([work-done-progress.maybe/map(fn(y) ("workDoneProgress", JSBool(y))), Just(("legend", unsafe/json(legend))), range.maybe/map(fn(y) ("range", unsafe/json(y))), full.maybe/map(fn(y) ("full", unsafe/json(y)))]))
+
+pub fun semantic-tokens-options/work-done-progress(v: semantic-tokens-options): maybe<bool>
+  j-opt(unsafe/json(v), "workDoneProgress", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
+// The legend used by the server
+pub fun semantic-tokens-options/legend(v: semantic-tokens-options): semantic-tokens-legend
+  unsafe/t-json(j-req(unsafe/json(v), "legend"))
+// Server supports providing semantic tokens for a specific range of a document.
+pub fun semantic-tokens-options/range(v: semantic-tokens-options): maybe<semantic-tokens-options-range>
+  j-opt(unsafe/json(v), "range", fn(x0) conforms(x0, shape-semantic-tokens-options-range), fn(y) unsafe/t-json(y))
+// Server supports providing semantic tokens for a full document.
+pub fun semantic-tokens-options/full(v: semantic-tokens-options): maybe<semantic-tokens-options-full>
+  j-opt(unsafe/json(v), "full", fn(x0) conforms(x0, shape-semantic-tokens-options-full), fn(y) unsafe/t-json(y))
+
+pub fun linked-editing-range-options(work-done-progress: maybe<bool> = Nothing): linked-editing-range-options
+  unsafe/t-json(j-obj([work-done-progress.maybe/map(fn(y) ("workDoneProgress", JSBool(y)))]))
+
+pub fun linked-editing-range-options/work-done-progress(v: linked-editing-range-options): maybe<bool>
   j-opt(unsafe/json(v), "workDoneProgress", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
 
 // A filter to describe in which file operation requests or notifications the server is interested in receiving.
@@ -630,6 +1673,36 @@ pub fun file-operation-filter/scheme(v: file-operation-filter): maybe<string>
 // The actual file operation pattern.
 pub fun file-operation-filter/pattern(v: file-operation-filter): file-operation-pattern
   unsafe/t-json(j-req(unsafe/json(v), "pattern"))
+
+pub fun moniker-options(work-done-progress: maybe<bool> = Nothing): moniker-options
+  unsafe/t-json(j-obj([work-done-progress.maybe/map(fn(y) ("workDoneProgress", JSBool(y)))]))
+
+pub fun moniker-options/work-done-progress(v: moniker-options): maybe<bool>
+  j-opt(unsafe/json(v), "workDoneProgress", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
+
+// Type hierarchy options used during static registration.
+pub fun type-hierarchy-options(work-done-progress: maybe<bool> = Nothing): type-hierarchy-options
+  unsafe/t-json(j-obj([work-done-progress.maybe/map(fn(y) ("workDoneProgress", JSBool(y)))]))
+
+pub fun type-hierarchy-options/work-done-progress(v: type-hierarchy-options): maybe<bool>
+  j-opt(unsafe/json(v), "workDoneProgress", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
+
+// Inline value options used during static registration.
+pub fun inline-value-options(work-done-progress: maybe<bool> = Nothing): inline-value-options
+  unsafe/t-json(j-obj([work-done-progress.maybe/map(fn(y) ("workDoneProgress", JSBool(y)))]))
+
+pub fun inline-value-options/work-done-progress(v: inline-value-options): maybe<bool>
+  j-opt(unsafe/json(v), "workDoneProgress", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
+
+// Inlay hint options used during static registration.
+pub fun inlay-hint-options(work-done-progress: maybe<bool> = Nothing, resolve-provider: maybe<bool> = Nothing): inlay-hint-options
+  unsafe/t-json(j-obj([work-done-progress.maybe/map(fn(y) ("workDoneProgress", JSBool(y))), resolve-provider.maybe/map(fn(y) ("resolveProvider", JSBool(y)))]))
+
+pub fun inlay-hint-options/work-done-progress(v: inlay-hint-options): maybe<bool>
+  j-opt(unsafe/json(v), "workDoneProgress", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
+// The server provides support to resolve additional information for an inlay hint item.
+pub fun inlay-hint-options/resolve-provider(v: inlay-hint-options): maybe<bool>
+  j-opt(unsafe/json(v), "resolveProvider", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
 
 // Diagnostic options.
 pub fun diagnostic-options(inter-file-dependencies: bool, workspace-diagnostics: bool, work-done-progress: maybe<bool> = Nothing, identifier: maybe<string> = Nothing): diagnostic-options
@@ -679,23 +1752,23 @@ pub fun text-document-sync-kind/server-capabilities-text-document-sync(x: text-d
 
 // The alternative a `server-capabilities-text-document-sync` holds.
 pub type server-capabilities-text-document-sync-view
-  Server-capabilities-text-document-sync-text-document-sync-options(text-document-sync-options: text-document-sync-options)
-  Server-capabilities-text-document-sync-text-document-sync-kind(text-document-sync-kind: text-document-sync-kind)
+  server-capabilities-text-document-sync/TextDocumentSyncOptions(text-document-sync-options: text-document-sync-options)
+  server-capabilities-text-document-sync/TextDocumentSyncKind(text-document-sync-kind: text-document-sync-kind)
 
 pub fun server-capabilities-text-document-sync/view(v: server-capabilities-text-document-sync): server-capabilities-text-document-sync-view
   val j = unsafe/json(v)
-  if conforms(j, shape-text-document-sync-options) then Server-capabilities-text-document-sync-text-document-sync-options(unsafe/t-json(j))
-  else Server-capabilities-text-document-sync-text-document-sync-kind(unsafe/t-json(j))
+  if conforms(j, shape-text-document-sync-options) then server-capabilities-text-document-sync/TextDocumentSyncOptions(unsafe/t-json(j))
+  else server-capabilities-text-document-sync/TextDocumentSyncKind(unsafe/t-json(j))
 
 pub fun server-capabilities-text-document-sync/cases(v: server-capabilities-text-document-sync, text-document-sync-options: text-document-sync-options -> e a, text-document-sync-kind: text-document-sync-kind -> e a): e a
   match v.view
-    Server-capabilities-text-document-sync-text-document-sync-options(x) -> text-document-sync-options(x)
-    Server-capabilities-text-document-sync-text-document-sync-kind(x) -> text-document-sync-kind(x)
+    server-capabilities-text-document-sync/TextDocumentSyncOptions(x) -> text-document-sync-options(x)
+    server-capabilities-text-document-sync/TextDocumentSyncKind(x) -> text-document-sync-kind(x)
 
 pub fun server-capabilities-text-document-sync/as-text-document-sync-options(v: server-capabilities-text-document-sync): maybe<text-document-sync-options>
-  match v.view { Server-capabilities-text-document-sync-text-document-sync-options(x) -> Just(x); _ -> Nothing }
+  match v.view { server-capabilities-text-document-sync/TextDocumentSyncOptions(x) -> Just(x); _ -> Nothing }
 pub fun server-capabilities-text-document-sync/as-text-document-sync-kind(v: server-capabilities-text-document-sync): maybe<text-document-sync-kind>
-  match v.view { Server-capabilities-text-document-sync-text-document-sync-kind(x) -> Just(x); _ -> Nothing }
+  match v.view { server-capabilities-text-document-sync/TextDocumentSyncKind(x) -> Just(x); _ -> Nothing }
 
 pub fun notebook-document-sync-options/server-capabilities-notebook-document-sync(x: notebook-document-sync-options): server-capabilities-notebook-document-sync
   unsafe/t-json(unsafe/json(x))
@@ -704,23 +1777,23 @@ pub fun notebook-document-sync-registration-options/server-capabilities-notebook
 
 // The alternative a `server-capabilities-notebook-document-sync` holds.
 pub type server-capabilities-notebook-document-sync-view
-  Server-capabilities-notebook-document-sync-notebook-document-sync-options(notebook-document-sync-options: notebook-document-sync-options)
-  Server-capabilities-notebook-document-sync-notebook-document-sync-registration-options(notebook-document-sync-registration-options: notebook-document-sync-registration-options)
+  server-capabilities-notebook-document-sync/NotebookDocumentSyncOptions(notebook-document-sync-options: notebook-document-sync-options)
+  server-capabilities-notebook-document-sync/NotebookDocumentSyncRegistrationOptions(notebook-document-sync-registration-options: notebook-document-sync-registration-options)
 
 pub fun server-capabilities-notebook-document-sync/view(v: server-capabilities-notebook-document-sync): server-capabilities-notebook-document-sync-view
   val j = unsafe/json(v)
-  if conforms(j, shape-notebook-document-sync-options) then Server-capabilities-notebook-document-sync-notebook-document-sync-options(unsafe/t-json(j))
-  else Server-capabilities-notebook-document-sync-notebook-document-sync-registration-options(unsafe/t-json(j))
+  if conforms(j, shape-notebook-document-sync-options) then server-capabilities-notebook-document-sync/NotebookDocumentSyncOptions(unsafe/t-json(j))
+  else server-capabilities-notebook-document-sync/NotebookDocumentSyncRegistrationOptions(unsafe/t-json(j))
 
 pub fun server-capabilities-notebook-document-sync/cases(v: server-capabilities-notebook-document-sync, notebook-document-sync-options: notebook-document-sync-options -> e a, notebook-document-sync-registration-options: notebook-document-sync-registration-options -> e a): e a
   match v.view
-    Server-capabilities-notebook-document-sync-notebook-document-sync-options(x) -> notebook-document-sync-options(x)
-    Server-capabilities-notebook-document-sync-notebook-document-sync-registration-options(x) -> notebook-document-sync-registration-options(x)
+    server-capabilities-notebook-document-sync/NotebookDocumentSyncOptions(x) -> notebook-document-sync-options(x)
+    server-capabilities-notebook-document-sync/NotebookDocumentSyncRegistrationOptions(x) -> notebook-document-sync-registration-options(x)
 
 pub fun server-capabilities-notebook-document-sync/as-notebook-document-sync-options(v: server-capabilities-notebook-document-sync): maybe<notebook-document-sync-options>
-  match v.view { Server-capabilities-notebook-document-sync-notebook-document-sync-options(x) -> Just(x); _ -> Nothing }
+  match v.view { server-capabilities-notebook-document-sync/NotebookDocumentSyncOptions(x) -> Just(x); _ -> Nothing }
 pub fun server-capabilities-notebook-document-sync/as-notebook-document-sync-registration-options(v: server-capabilities-notebook-document-sync): maybe<notebook-document-sync-registration-options>
-  match v.view { Server-capabilities-notebook-document-sync-notebook-document-sync-registration-options(x) -> Just(x); _ -> Nothing }
+  match v.view { server-capabilities-notebook-document-sync/NotebookDocumentSyncRegistrationOptions(x) -> Just(x); _ -> Nothing }
 
 pub fun bool/server-capabilities-hover-provider(x: bool): server-capabilities-hover-provider
   unsafe/t-json(JSBool(x))
@@ -729,23 +1802,23 @@ pub fun hover-options/server-capabilities-hover-provider(x: hover-options): serv
 
 // The alternative a `server-capabilities-hover-provider` holds.
 pub type server-capabilities-hover-provider-view
-  Server-capabilities-hover-provider-bool(bool: bool)
-  Server-capabilities-hover-provider-hover-options(hover-options: hover-options)
+  server-capabilities-hover-provider/Bool(bool: bool)
+  server-capabilities-hover-provider/HoverOptions(hover-options: hover-options)
 
 pub fun server-capabilities-hover-provider/view(v: server-capabilities-hover-provider): server-capabilities-hover-provider-view
   val j = unsafe/json(v)
-  if conforms(j, SBool) then Server-capabilities-hover-provider-bool(j-bool(j))
-  else Server-capabilities-hover-provider-hover-options(unsafe/t-json(j))
+  if conforms(j, SBool) then server-capabilities-hover-provider/Bool(j-bool(j))
+  else server-capabilities-hover-provider/HoverOptions(unsafe/t-json(j))
 
 pub fun server-capabilities-hover-provider/cases(v: server-capabilities-hover-provider, bool: bool -> e a, hover-options: hover-options -> e a): e a
   match v.view
-    Server-capabilities-hover-provider-bool(x) -> bool(x)
-    Server-capabilities-hover-provider-hover-options(x) -> hover-options(x)
+    server-capabilities-hover-provider/Bool(x) -> bool(x)
+    server-capabilities-hover-provider/HoverOptions(x) -> hover-options(x)
 
 pub fun server-capabilities-hover-provider/as-bool(v: server-capabilities-hover-provider): maybe<bool>
-  match v.view { Server-capabilities-hover-provider-bool(x) -> Just(x); _ -> Nothing }
+  match v.view { server-capabilities-hover-provider/Bool(x) -> Just(x); _ -> Nothing }
 pub fun server-capabilities-hover-provider/as-hover-options(v: server-capabilities-hover-provider): maybe<hover-options>
-  match v.view { Server-capabilities-hover-provider-hover-options(x) -> Just(x); _ -> Nothing }
+  match v.view { server-capabilities-hover-provider/HoverOptions(x) -> Just(x); _ -> Nothing }
 
 pub fun declaration-registration-options/server-capabilities-declaration-provider(x: declaration-registration-options): server-capabilities-declaration-provider
   unsafe/t-json(unsafe/json(x))
@@ -756,28 +1829,28 @@ pub fun declaration-options/server-capabilities-declaration-provider(x: declarat
 
 // The alternative a `server-capabilities-declaration-provider` holds.
 pub type server-capabilities-declaration-provider-view
-  Server-capabilities-declaration-provider-declaration-registration-options(declaration-registration-options: declaration-registration-options)
-  Server-capabilities-declaration-provider-bool(bool: bool)
-  Server-capabilities-declaration-provider-declaration-options(declaration-options: declaration-options)
+  server-capabilities-declaration-provider/DeclarationRegistrationOptions(declaration-registration-options: declaration-registration-options)
+  server-capabilities-declaration-provider/Bool(bool: bool)
+  server-capabilities-declaration-provider/DeclarationOptions(declaration-options: declaration-options)
 
 pub fun server-capabilities-declaration-provider/view(v: server-capabilities-declaration-provider): server-capabilities-declaration-provider-view
   val j = unsafe/json(v)
-  if conforms(j, shape-declaration-registration-options) then Server-capabilities-declaration-provider-declaration-registration-options(unsafe/t-json(j))
-  elif conforms(j, SBool) then Server-capabilities-declaration-provider-bool(j-bool(j))
-  else Server-capabilities-declaration-provider-declaration-options(unsafe/t-json(j))
+  if conforms(j, shape-declaration-registration-options) then server-capabilities-declaration-provider/DeclarationRegistrationOptions(unsafe/t-json(j))
+  elif conforms(j, SBool) then server-capabilities-declaration-provider/Bool(j-bool(j))
+  else server-capabilities-declaration-provider/DeclarationOptions(unsafe/t-json(j))
 
 pub fun server-capabilities-declaration-provider/cases(v: server-capabilities-declaration-provider, declaration-registration-options: declaration-registration-options -> e a, bool: bool -> e a, declaration-options: declaration-options -> e a): e a
   match v.view
-    Server-capabilities-declaration-provider-declaration-registration-options(x) -> declaration-registration-options(x)
-    Server-capabilities-declaration-provider-bool(x) -> bool(x)
-    Server-capabilities-declaration-provider-declaration-options(x) -> declaration-options(x)
+    server-capabilities-declaration-provider/DeclarationRegistrationOptions(x) -> declaration-registration-options(x)
+    server-capabilities-declaration-provider/Bool(x) -> bool(x)
+    server-capabilities-declaration-provider/DeclarationOptions(x) -> declaration-options(x)
 
 pub fun server-capabilities-declaration-provider/as-declaration-registration-options(v: server-capabilities-declaration-provider): maybe<declaration-registration-options>
-  match v.view { Server-capabilities-declaration-provider-declaration-registration-options(x) -> Just(x); _ -> Nothing }
+  match v.view { server-capabilities-declaration-provider/DeclarationRegistrationOptions(x) -> Just(x); _ -> Nothing }
 pub fun server-capabilities-declaration-provider/as-bool(v: server-capabilities-declaration-provider): maybe<bool>
-  match v.view { Server-capabilities-declaration-provider-bool(x) -> Just(x); _ -> Nothing }
+  match v.view { server-capabilities-declaration-provider/Bool(x) -> Just(x); _ -> Nothing }
 pub fun server-capabilities-declaration-provider/as-declaration-options(v: server-capabilities-declaration-provider): maybe<declaration-options>
-  match v.view { Server-capabilities-declaration-provider-declaration-options(x) -> Just(x); _ -> Nothing }
+  match v.view { server-capabilities-declaration-provider/DeclarationOptions(x) -> Just(x); _ -> Nothing }
 
 pub fun bool/server-capabilities-definition-provider(x: bool): server-capabilities-definition-provider
   unsafe/t-json(JSBool(x))
@@ -786,23 +1859,23 @@ pub fun definition-options/server-capabilities-definition-provider(x: definition
 
 // The alternative a `server-capabilities-definition-provider` holds.
 pub type server-capabilities-definition-provider-view
-  Server-capabilities-definition-provider-bool(bool: bool)
-  Server-capabilities-definition-provider-definition-options(definition-options: definition-options)
+  server-capabilities-definition-provider/Bool(bool: bool)
+  server-capabilities-definition-provider/DefinitionOptions(definition-options: definition-options)
 
 pub fun server-capabilities-definition-provider/view(v: server-capabilities-definition-provider): server-capabilities-definition-provider-view
   val j = unsafe/json(v)
-  if conforms(j, SBool) then Server-capabilities-definition-provider-bool(j-bool(j))
-  else Server-capabilities-definition-provider-definition-options(unsafe/t-json(j))
+  if conforms(j, SBool) then server-capabilities-definition-provider/Bool(j-bool(j))
+  else server-capabilities-definition-provider/DefinitionOptions(unsafe/t-json(j))
 
 pub fun server-capabilities-definition-provider/cases(v: server-capabilities-definition-provider, bool: bool -> e a, definition-options: definition-options -> e a): e a
   match v.view
-    Server-capabilities-definition-provider-bool(x) -> bool(x)
-    Server-capabilities-definition-provider-definition-options(x) -> definition-options(x)
+    server-capabilities-definition-provider/Bool(x) -> bool(x)
+    server-capabilities-definition-provider/DefinitionOptions(x) -> definition-options(x)
 
 pub fun server-capabilities-definition-provider/as-bool(v: server-capabilities-definition-provider): maybe<bool>
-  match v.view { Server-capabilities-definition-provider-bool(x) -> Just(x); _ -> Nothing }
+  match v.view { server-capabilities-definition-provider/Bool(x) -> Just(x); _ -> Nothing }
 pub fun server-capabilities-definition-provider/as-definition-options(v: server-capabilities-definition-provider): maybe<definition-options>
-  match v.view { Server-capabilities-definition-provider-definition-options(x) -> Just(x); _ -> Nothing }
+  match v.view { server-capabilities-definition-provider/DefinitionOptions(x) -> Just(x); _ -> Nothing }
 
 pub fun type-definition-registration-options/server-capabilities-type-definition-provider(x: type-definition-registration-options): server-capabilities-type-definition-provider
   unsafe/t-json(unsafe/json(x))
@@ -813,28 +1886,28 @@ pub fun type-definition-options/server-capabilities-type-definition-provider(x: 
 
 // The alternative a `server-capabilities-type-definition-provider` holds.
 pub type server-capabilities-type-definition-provider-view
-  Server-capabilities-type-definition-provider-type-definition-registration-options(type-definition-registration-options: type-definition-registration-options)
-  Server-capabilities-type-definition-provider-bool(bool: bool)
-  Server-capabilities-type-definition-provider-type-definition-options(type-definition-options: type-definition-options)
+  server-capabilities-type-definition-provider/TypeDefinitionRegistrationOptions(type-definition-registration-options: type-definition-registration-options)
+  server-capabilities-type-definition-provider/Bool(bool: bool)
+  server-capabilities-type-definition-provider/TypeDefinitionOptions(type-definition-options: type-definition-options)
 
 pub fun server-capabilities-type-definition-provider/view(v: server-capabilities-type-definition-provider): server-capabilities-type-definition-provider-view
   val j = unsafe/json(v)
-  if conforms(j, shape-type-definition-registration-options) then Server-capabilities-type-definition-provider-type-definition-registration-options(unsafe/t-json(j))
-  elif conforms(j, SBool) then Server-capabilities-type-definition-provider-bool(j-bool(j))
-  else Server-capabilities-type-definition-provider-type-definition-options(unsafe/t-json(j))
+  if conforms(j, shape-type-definition-registration-options) then server-capabilities-type-definition-provider/TypeDefinitionRegistrationOptions(unsafe/t-json(j))
+  elif conforms(j, SBool) then server-capabilities-type-definition-provider/Bool(j-bool(j))
+  else server-capabilities-type-definition-provider/TypeDefinitionOptions(unsafe/t-json(j))
 
 pub fun server-capabilities-type-definition-provider/cases(v: server-capabilities-type-definition-provider, type-definition-registration-options: type-definition-registration-options -> e a, bool: bool -> e a, type-definition-options: type-definition-options -> e a): e a
   match v.view
-    Server-capabilities-type-definition-provider-type-definition-registration-options(x) -> type-definition-registration-options(x)
-    Server-capabilities-type-definition-provider-bool(x) -> bool(x)
-    Server-capabilities-type-definition-provider-type-definition-options(x) -> type-definition-options(x)
+    server-capabilities-type-definition-provider/TypeDefinitionRegistrationOptions(x) -> type-definition-registration-options(x)
+    server-capabilities-type-definition-provider/Bool(x) -> bool(x)
+    server-capabilities-type-definition-provider/TypeDefinitionOptions(x) -> type-definition-options(x)
 
 pub fun server-capabilities-type-definition-provider/as-type-definition-registration-options(v: server-capabilities-type-definition-provider): maybe<type-definition-registration-options>
-  match v.view { Server-capabilities-type-definition-provider-type-definition-registration-options(x) -> Just(x); _ -> Nothing }
+  match v.view { server-capabilities-type-definition-provider/TypeDefinitionRegistrationOptions(x) -> Just(x); _ -> Nothing }
 pub fun server-capabilities-type-definition-provider/as-bool(v: server-capabilities-type-definition-provider): maybe<bool>
-  match v.view { Server-capabilities-type-definition-provider-bool(x) -> Just(x); _ -> Nothing }
+  match v.view { server-capabilities-type-definition-provider/Bool(x) -> Just(x); _ -> Nothing }
 pub fun server-capabilities-type-definition-provider/as-type-definition-options(v: server-capabilities-type-definition-provider): maybe<type-definition-options>
-  match v.view { Server-capabilities-type-definition-provider-type-definition-options(x) -> Just(x); _ -> Nothing }
+  match v.view { server-capabilities-type-definition-provider/TypeDefinitionOptions(x) -> Just(x); _ -> Nothing }
 
 pub fun implementation-registration-options/server-capabilities-implementation-provider(x: implementation-registration-options): server-capabilities-implementation-provider
   unsafe/t-json(unsafe/json(x))
@@ -845,28 +1918,28 @@ pub fun implementation-options/server-capabilities-implementation-provider(x: im
 
 // The alternative a `server-capabilities-implementation-provider` holds.
 pub type server-capabilities-implementation-provider-view
-  Server-capabilities-implementation-provider-implementation-registration-options(implementation-registration-options: implementation-registration-options)
-  Server-capabilities-implementation-provider-bool(bool: bool)
-  Server-capabilities-implementation-provider-implementation-options(implementation-options: implementation-options)
+  server-capabilities-implementation-provider/ImplementationRegistrationOptions(implementation-registration-options: implementation-registration-options)
+  server-capabilities-implementation-provider/Bool(bool: bool)
+  server-capabilities-implementation-provider/ImplementationOptions(implementation-options: implementation-options)
 
 pub fun server-capabilities-implementation-provider/view(v: server-capabilities-implementation-provider): server-capabilities-implementation-provider-view
   val j = unsafe/json(v)
-  if conforms(j, shape-implementation-registration-options) then Server-capabilities-implementation-provider-implementation-registration-options(unsafe/t-json(j))
-  elif conforms(j, SBool) then Server-capabilities-implementation-provider-bool(j-bool(j))
-  else Server-capabilities-implementation-provider-implementation-options(unsafe/t-json(j))
+  if conforms(j, shape-implementation-registration-options) then server-capabilities-implementation-provider/ImplementationRegistrationOptions(unsafe/t-json(j))
+  elif conforms(j, SBool) then server-capabilities-implementation-provider/Bool(j-bool(j))
+  else server-capabilities-implementation-provider/ImplementationOptions(unsafe/t-json(j))
 
 pub fun server-capabilities-implementation-provider/cases(v: server-capabilities-implementation-provider, implementation-registration-options: implementation-registration-options -> e a, bool: bool -> e a, implementation-options: implementation-options -> e a): e a
   match v.view
-    Server-capabilities-implementation-provider-implementation-registration-options(x) -> implementation-registration-options(x)
-    Server-capabilities-implementation-provider-bool(x) -> bool(x)
-    Server-capabilities-implementation-provider-implementation-options(x) -> implementation-options(x)
+    server-capabilities-implementation-provider/ImplementationRegistrationOptions(x) -> implementation-registration-options(x)
+    server-capabilities-implementation-provider/Bool(x) -> bool(x)
+    server-capabilities-implementation-provider/ImplementationOptions(x) -> implementation-options(x)
 
 pub fun server-capabilities-implementation-provider/as-implementation-registration-options(v: server-capabilities-implementation-provider): maybe<implementation-registration-options>
-  match v.view { Server-capabilities-implementation-provider-implementation-registration-options(x) -> Just(x); _ -> Nothing }
+  match v.view { server-capabilities-implementation-provider/ImplementationRegistrationOptions(x) -> Just(x); _ -> Nothing }
 pub fun server-capabilities-implementation-provider/as-bool(v: server-capabilities-implementation-provider): maybe<bool>
-  match v.view { Server-capabilities-implementation-provider-bool(x) -> Just(x); _ -> Nothing }
+  match v.view { server-capabilities-implementation-provider/Bool(x) -> Just(x); _ -> Nothing }
 pub fun server-capabilities-implementation-provider/as-implementation-options(v: server-capabilities-implementation-provider): maybe<implementation-options>
-  match v.view { Server-capabilities-implementation-provider-implementation-options(x) -> Just(x); _ -> Nothing }
+  match v.view { server-capabilities-implementation-provider/ImplementationOptions(x) -> Just(x); _ -> Nothing }
 
 pub fun bool/server-capabilities-references-provider(x: bool): server-capabilities-references-provider
   unsafe/t-json(JSBool(x))
@@ -875,23 +1948,23 @@ pub fun reference-options/server-capabilities-references-provider(x: reference-o
 
 // The alternative a `server-capabilities-references-provider` holds.
 pub type server-capabilities-references-provider-view
-  Server-capabilities-references-provider-bool(bool: bool)
-  Server-capabilities-references-provider-reference-options(reference-options: reference-options)
+  server-capabilities-references-provider/Bool(bool: bool)
+  server-capabilities-references-provider/ReferenceOptions(reference-options: reference-options)
 
 pub fun server-capabilities-references-provider/view(v: server-capabilities-references-provider): server-capabilities-references-provider-view
   val j = unsafe/json(v)
-  if conforms(j, SBool) then Server-capabilities-references-provider-bool(j-bool(j))
-  else Server-capabilities-references-provider-reference-options(unsafe/t-json(j))
+  if conforms(j, SBool) then server-capabilities-references-provider/Bool(j-bool(j))
+  else server-capabilities-references-provider/ReferenceOptions(unsafe/t-json(j))
 
 pub fun server-capabilities-references-provider/cases(v: server-capabilities-references-provider, bool: bool -> e a, reference-options: reference-options -> e a): e a
   match v.view
-    Server-capabilities-references-provider-bool(x) -> bool(x)
-    Server-capabilities-references-provider-reference-options(x) -> reference-options(x)
+    server-capabilities-references-provider/Bool(x) -> bool(x)
+    server-capabilities-references-provider/ReferenceOptions(x) -> reference-options(x)
 
 pub fun server-capabilities-references-provider/as-bool(v: server-capabilities-references-provider): maybe<bool>
-  match v.view { Server-capabilities-references-provider-bool(x) -> Just(x); _ -> Nothing }
+  match v.view { server-capabilities-references-provider/Bool(x) -> Just(x); _ -> Nothing }
 pub fun server-capabilities-references-provider/as-reference-options(v: server-capabilities-references-provider): maybe<reference-options>
-  match v.view { Server-capabilities-references-provider-reference-options(x) -> Just(x); _ -> Nothing }
+  match v.view { server-capabilities-references-provider/ReferenceOptions(x) -> Just(x); _ -> Nothing }
 
 pub fun bool/server-capabilities-document-highlight-provider(x: bool): server-capabilities-document-highlight-provider
   unsafe/t-json(JSBool(x))
@@ -900,23 +1973,23 @@ pub fun document-highlight-options/server-capabilities-document-highlight-provid
 
 // The alternative a `server-capabilities-document-highlight-provider` holds.
 pub type server-capabilities-document-highlight-provider-view
-  Server-capabilities-document-highlight-provider-bool(bool: bool)
-  Server-capabilities-document-highlight-provider-document-highlight-options(document-highlight-options: document-highlight-options)
+  server-capabilities-document-highlight-provider/Bool(bool: bool)
+  server-capabilities-document-highlight-provider/DocumentHighlightOptions(document-highlight-options: document-highlight-options)
 
 pub fun server-capabilities-document-highlight-provider/view(v: server-capabilities-document-highlight-provider): server-capabilities-document-highlight-provider-view
   val j = unsafe/json(v)
-  if conforms(j, SBool) then Server-capabilities-document-highlight-provider-bool(j-bool(j))
-  else Server-capabilities-document-highlight-provider-document-highlight-options(unsafe/t-json(j))
+  if conforms(j, SBool) then server-capabilities-document-highlight-provider/Bool(j-bool(j))
+  else server-capabilities-document-highlight-provider/DocumentHighlightOptions(unsafe/t-json(j))
 
 pub fun server-capabilities-document-highlight-provider/cases(v: server-capabilities-document-highlight-provider, bool: bool -> e a, document-highlight-options: document-highlight-options -> e a): e a
   match v.view
-    Server-capabilities-document-highlight-provider-bool(x) -> bool(x)
-    Server-capabilities-document-highlight-provider-document-highlight-options(x) -> document-highlight-options(x)
+    server-capabilities-document-highlight-provider/Bool(x) -> bool(x)
+    server-capabilities-document-highlight-provider/DocumentHighlightOptions(x) -> document-highlight-options(x)
 
 pub fun server-capabilities-document-highlight-provider/as-bool(v: server-capabilities-document-highlight-provider): maybe<bool>
-  match v.view { Server-capabilities-document-highlight-provider-bool(x) -> Just(x); _ -> Nothing }
+  match v.view { server-capabilities-document-highlight-provider/Bool(x) -> Just(x); _ -> Nothing }
 pub fun server-capabilities-document-highlight-provider/as-document-highlight-options(v: server-capabilities-document-highlight-provider): maybe<document-highlight-options>
-  match v.view { Server-capabilities-document-highlight-provider-document-highlight-options(x) -> Just(x); _ -> Nothing }
+  match v.view { server-capabilities-document-highlight-provider/DocumentHighlightOptions(x) -> Just(x); _ -> Nothing }
 
 pub fun bool/server-capabilities-document-symbol-provider(x: bool): server-capabilities-document-symbol-provider
   unsafe/t-json(JSBool(x))
@@ -925,23 +1998,23 @@ pub fun document-symbol-options/server-capabilities-document-symbol-provider(x: 
 
 // The alternative a `server-capabilities-document-symbol-provider` holds.
 pub type server-capabilities-document-symbol-provider-view
-  Server-capabilities-document-symbol-provider-bool(bool: bool)
-  Server-capabilities-document-symbol-provider-document-symbol-options(document-symbol-options: document-symbol-options)
+  server-capabilities-document-symbol-provider/Bool(bool: bool)
+  server-capabilities-document-symbol-provider/DocumentSymbolOptions(document-symbol-options: document-symbol-options)
 
 pub fun server-capabilities-document-symbol-provider/view(v: server-capabilities-document-symbol-provider): server-capabilities-document-symbol-provider-view
   val j = unsafe/json(v)
-  if conforms(j, SBool) then Server-capabilities-document-symbol-provider-bool(j-bool(j))
-  else Server-capabilities-document-symbol-provider-document-symbol-options(unsafe/t-json(j))
+  if conforms(j, SBool) then server-capabilities-document-symbol-provider/Bool(j-bool(j))
+  else server-capabilities-document-symbol-provider/DocumentSymbolOptions(unsafe/t-json(j))
 
 pub fun server-capabilities-document-symbol-provider/cases(v: server-capabilities-document-symbol-provider, bool: bool -> e a, document-symbol-options: document-symbol-options -> e a): e a
   match v.view
-    Server-capabilities-document-symbol-provider-bool(x) -> bool(x)
-    Server-capabilities-document-symbol-provider-document-symbol-options(x) -> document-symbol-options(x)
+    server-capabilities-document-symbol-provider/Bool(x) -> bool(x)
+    server-capabilities-document-symbol-provider/DocumentSymbolOptions(x) -> document-symbol-options(x)
 
 pub fun server-capabilities-document-symbol-provider/as-bool(v: server-capabilities-document-symbol-provider): maybe<bool>
-  match v.view { Server-capabilities-document-symbol-provider-bool(x) -> Just(x); _ -> Nothing }
+  match v.view { server-capabilities-document-symbol-provider/Bool(x) -> Just(x); _ -> Nothing }
 pub fun server-capabilities-document-symbol-provider/as-document-symbol-options(v: server-capabilities-document-symbol-provider): maybe<document-symbol-options>
-  match v.view { Server-capabilities-document-symbol-provider-document-symbol-options(x) -> Just(x); _ -> Nothing }
+  match v.view { server-capabilities-document-symbol-provider/DocumentSymbolOptions(x) -> Just(x); _ -> Nothing }
 
 pub fun bool/server-capabilities-code-action-provider(x: bool): server-capabilities-code-action-provider
   unsafe/t-json(JSBool(x))
@@ -950,23 +2023,23 @@ pub fun code-action-options/server-capabilities-code-action-provider(x: code-act
 
 // The alternative a `server-capabilities-code-action-provider` holds.
 pub type server-capabilities-code-action-provider-view
-  Server-capabilities-code-action-provider-bool(bool: bool)
-  Server-capabilities-code-action-provider-code-action-options(code-action-options: code-action-options)
+  server-capabilities-code-action-provider/Bool(bool: bool)
+  server-capabilities-code-action-provider/CodeActionOptions(code-action-options: code-action-options)
 
 pub fun server-capabilities-code-action-provider/view(v: server-capabilities-code-action-provider): server-capabilities-code-action-provider-view
   val j = unsafe/json(v)
-  if conforms(j, SBool) then Server-capabilities-code-action-provider-bool(j-bool(j))
-  else Server-capabilities-code-action-provider-code-action-options(unsafe/t-json(j))
+  if conforms(j, SBool) then server-capabilities-code-action-provider/Bool(j-bool(j))
+  else server-capabilities-code-action-provider/CodeActionOptions(unsafe/t-json(j))
 
 pub fun server-capabilities-code-action-provider/cases(v: server-capabilities-code-action-provider, bool: bool -> e a, code-action-options: code-action-options -> e a): e a
   match v.view
-    Server-capabilities-code-action-provider-bool(x) -> bool(x)
-    Server-capabilities-code-action-provider-code-action-options(x) -> code-action-options(x)
+    server-capabilities-code-action-provider/Bool(x) -> bool(x)
+    server-capabilities-code-action-provider/CodeActionOptions(x) -> code-action-options(x)
 
 pub fun server-capabilities-code-action-provider/as-bool(v: server-capabilities-code-action-provider): maybe<bool>
-  match v.view { Server-capabilities-code-action-provider-bool(x) -> Just(x); _ -> Nothing }
+  match v.view { server-capabilities-code-action-provider/Bool(x) -> Just(x); _ -> Nothing }
 pub fun server-capabilities-code-action-provider/as-code-action-options(v: server-capabilities-code-action-provider): maybe<code-action-options>
-  match v.view { Server-capabilities-code-action-provider-code-action-options(x) -> Just(x); _ -> Nothing }
+  match v.view { server-capabilities-code-action-provider/CodeActionOptions(x) -> Just(x); _ -> Nothing }
 
 pub fun document-color-registration-options/server-capabilities-color-provider(x: document-color-registration-options): server-capabilities-color-provider
   unsafe/t-json(unsafe/json(x))
@@ -977,28 +2050,28 @@ pub fun document-color-options/server-capabilities-color-provider(x: document-co
 
 // The alternative a `server-capabilities-color-provider` holds.
 pub type server-capabilities-color-provider-view
-  Server-capabilities-color-provider-document-color-registration-options(document-color-registration-options: document-color-registration-options)
-  Server-capabilities-color-provider-bool(bool: bool)
-  Server-capabilities-color-provider-document-color-options(document-color-options: document-color-options)
+  server-capabilities-color-provider/DocumentColorRegistrationOptions(document-color-registration-options: document-color-registration-options)
+  server-capabilities-color-provider/Bool(bool: bool)
+  server-capabilities-color-provider/DocumentColorOptions(document-color-options: document-color-options)
 
 pub fun server-capabilities-color-provider/view(v: server-capabilities-color-provider): server-capabilities-color-provider-view
   val j = unsafe/json(v)
-  if conforms(j, shape-document-color-registration-options) then Server-capabilities-color-provider-document-color-registration-options(unsafe/t-json(j))
-  elif conforms(j, SBool) then Server-capabilities-color-provider-bool(j-bool(j))
-  else Server-capabilities-color-provider-document-color-options(unsafe/t-json(j))
+  if conforms(j, shape-document-color-registration-options) then server-capabilities-color-provider/DocumentColorRegistrationOptions(unsafe/t-json(j))
+  elif conforms(j, SBool) then server-capabilities-color-provider/Bool(j-bool(j))
+  else server-capabilities-color-provider/DocumentColorOptions(unsafe/t-json(j))
 
 pub fun server-capabilities-color-provider/cases(v: server-capabilities-color-provider, document-color-registration-options: document-color-registration-options -> e a, bool: bool -> e a, document-color-options: document-color-options -> e a): e a
   match v.view
-    Server-capabilities-color-provider-document-color-registration-options(x) -> document-color-registration-options(x)
-    Server-capabilities-color-provider-bool(x) -> bool(x)
-    Server-capabilities-color-provider-document-color-options(x) -> document-color-options(x)
+    server-capabilities-color-provider/DocumentColorRegistrationOptions(x) -> document-color-registration-options(x)
+    server-capabilities-color-provider/Bool(x) -> bool(x)
+    server-capabilities-color-provider/DocumentColorOptions(x) -> document-color-options(x)
 
 pub fun server-capabilities-color-provider/as-document-color-registration-options(v: server-capabilities-color-provider): maybe<document-color-registration-options>
-  match v.view { Server-capabilities-color-provider-document-color-registration-options(x) -> Just(x); _ -> Nothing }
+  match v.view { server-capabilities-color-provider/DocumentColorRegistrationOptions(x) -> Just(x); _ -> Nothing }
 pub fun server-capabilities-color-provider/as-bool(v: server-capabilities-color-provider): maybe<bool>
-  match v.view { Server-capabilities-color-provider-bool(x) -> Just(x); _ -> Nothing }
+  match v.view { server-capabilities-color-provider/Bool(x) -> Just(x); _ -> Nothing }
 pub fun server-capabilities-color-provider/as-document-color-options(v: server-capabilities-color-provider): maybe<document-color-options>
-  match v.view { Server-capabilities-color-provider-document-color-options(x) -> Just(x); _ -> Nothing }
+  match v.view { server-capabilities-color-provider/DocumentColorOptions(x) -> Just(x); _ -> Nothing }
 
 pub fun bool/server-capabilities-workspace-symbol-provider(x: bool): server-capabilities-workspace-symbol-provider
   unsafe/t-json(JSBool(x))
@@ -1007,23 +2080,23 @@ pub fun workspace-symbol-options/server-capabilities-workspace-symbol-provider(x
 
 // The alternative a `server-capabilities-workspace-symbol-provider` holds.
 pub type server-capabilities-workspace-symbol-provider-view
-  Server-capabilities-workspace-symbol-provider-bool(bool: bool)
-  Server-capabilities-workspace-symbol-provider-workspace-symbol-options(workspace-symbol-options: workspace-symbol-options)
+  server-capabilities-workspace-symbol-provider/Bool(bool: bool)
+  server-capabilities-workspace-symbol-provider/WorkspaceSymbolOptions(workspace-symbol-options: workspace-symbol-options)
 
 pub fun server-capabilities-workspace-symbol-provider/view(v: server-capabilities-workspace-symbol-provider): server-capabilities-workspace-symbol-provider-view
   val j = unsafe/json(v)
-  if conforms(j, SBool) then Server-capabilities-workspace-symbol-provider-bool(j-bool(j))
-  else Server-capabilities-workspace-symbol-provider-workspace-symbol-options(unsafe/t-json(j))
+  if conforms(j, SBool) then server-capabilities-workspace-symbol-provider/Bool(j-bool(j))
+  else server-capabilities-workspace-symbol-provider/WorkspaceSymbolOptions(unsafe/t-json(j))
 
 pub fun server-capabilities-workspace-symbol-provider/cases(v: server-capabilities-workspace-symbol-provider, bool: bool -> e a, workspace-symbol-options: workspace-symbol-options -> e a): e a
   match v.view
-    Server-capabilities-workspace-symbol-provider-bool(x) -> bool(x)
-    Server-capabilities-workspace-symbol-provider-workspace-symbol-options(x) -> workspace-symbol-options(x)
+    server-capabilities-workspace-symbol-provider/Bool(x) -> bool(x)
+    server-capabilities-workspace-symbol-provider/WorkspaceSymbolOptions(x) -> workspace-symbol-options(x)
 
 pub fun server-capabilities-workspace-symbol-provider/as-bool(v: server-capabilities-workspace-symbol-provider): maybe<bool>
-  match v.view { Server-capabilities-workspace-symbol-provider-bool(x) -> Just(x); _ -> Nothing }
+  match v.view { server-capabilities-workspace-symbol-provider/Bool(x) -> Just(x); _ -> Nothing }
 pub fun server-capabilities-workspace-symbol-provider/as-workspace-symbol-options(v: server-capabilities-workspace-symbol-provider): maybe<workspace-symbol-options>
-  match v.view { Server-capabilities-workspace-symbol-provider-workspace-symbol-options(x) -> Just(x); _ -> Nothing }
+  match v.view { server-capabilities-workspace-symbol-provider/WorkspaceSymbolOptions(x) -> Just(x); _ -> Nothing }
 
 pub fun bool/server-capabilities-document-formatting-provider(x: bool): server-capabilities-document-formatting-provider
   unsafe/t-json(JSBool(x))
@@ -1032,23 +2105,23 @@ pub fun document-formatting-options/server-capabilities-document-formatting-prov
 
 // The alternative a `server-capabilities-document-formatting-provider` holds.
 pub type server-capabilities-document-formatting-provider-view
-  Server-capabilities-document-formatting-provider-bool(bool: bool)
-  Server-capabilities-document-formatting-provider-document-formatting-options(document-formatting-options: document-formatting-options)
+  server-capabilities-document-formatting-provider/Bool(bool: bool)
+  server-capabilities-document-formatting-provider/DocumentFormattingOptions(document-formatting-options: document-formatting-options)
 
 pub fun server-capabilities-document-formatting-provider/view(v: server-capabilities-document-formatting-provider): server-capabilities-document-formatting-provider-view
   val j = unsafe/json(v)
-  if conforms(j, SBool) then Server-capabilities-document-formatting-provider-bool(j-bool(j))
-  else Server-capabilities-document-formatting-provider-document-formatting-options(unsafe/t-json(j))
+  if conforms(j, SBool) then server-capabilities-document-formatting-provider/Bool(j-bool(j))
+  else server-capabilities-document-formatting-provider/DocumentFormattingOptions(unsafe/t-json(j))
 
 pub fun server-capabilities-document-formatting-provider/cases(v: server-capabilities-document-formatting-provider, bool: bool -> e a, document-formatting-options: document-formatting-options -> e a): e a
   match v.view
-    Server-capabilities-document-formatting-provider-bool(x) -> bool(x)
-    Server-capabilities-document-formatting-provider-document-formatting-options(x) -> document-formatting-options(x)
+    server-capabilities-document-formatting-provider/Bool(x) -> bool(x)
+    server-capabilities-document-formatting-provider/DocumentFormattingOptions(x) -> document-formatting-options(x)
 
 pub fun server-capabilities-document-formatting-provider/as-bool(v: server-capabilities-document-formatting-provider): maybe<bool>
-  match v.view { Server-capabilities-document-formatting-provider-bool(x) -> Just(x); _ -> Nothing }
+  match v.view { server-capabilities-document-formatting-provider/Bool(x) -> Just(x); _ -> Nothing }
 pub fun server-capabilities-document-formatting-provider/as-document-formatting-options(v: server-capabilities-document-formatting-provider): maybe<document-formatting-options>
-  match v.view { Server-capabilities-document-formatting-provider-document-formatting-options(x) -> Just(x); _ -> Nothing }
+  match v.view { server-capabilities-document-formatting-provider/DocumentFormattingOptions(x) -> Just(x); _ -> Nothing }
 
 pub fun bool/server-capabilities-document-range-formatting-provider(x: bool): server-capabilities-document-range-formatting-provider
   unsafe/t-json(JSBool(x))
@@ -1057,23 +2130,23 @@ pub fun document-range-formatting-options/server-capabilities-document-range-for
 
 // The alternative a `server-capabilities-document-range-formatting-provider` holds.
 pub type server-capabilities-document-range-formatting-provider-view
-  Server-capabilities-document-range-formatting-provider-bool(bool: bool)
-  Server-capabilities-document-range-formatting-provider-document-range-formatting-options(document-range-formatting-options: document-range-formatting-options)
+  server-capabilities-document-range-formatting-provider/Bool(bool: bool)
+  server-capabilities-document-range-formatting-provider/DocumentRangeFormattingOptions(document-range-formatting-options: document-range-formatting-options)
 
 pub fun server-capabilities-document-range-formatting-provider/view(v: server-capabilities-document-range-formatting-provider): server-capabilities-document-range-formatting-provider-view
   val j = unsafe/json(v)
-  if conforms(j, SBool) then Server-capabilities-document-range-formatting-provider-bool(j-bool(j))
-  else Server-capabilities-document-range-formatting-provider-document-range-formatting-options(unsafe/t-json(j))
+  if conforms(j, SBool) then server-capabilities-document-range-formatting-provider/Bool(j-bool(j))
+  else server-capabilities-document-range-formatting-provider/DocumentRangeFormattingOptions(unsafe/t-json(j))
 
 pub fun server-capabilities-document-range-formatting-provider/cases(v: server-capabilities-document-range-formatting-provider, bool: bool -> e a, document-range-formatting-options: document-range-formatting-options -> e a): e a
   match v.view
-    Server-capabilities-document-range-formatting-provider-bool(x) -> bool(x)
-    Server-capabilities-document-range-formatting-provider-document-range-formatting-options(x) -> document-range-formatting-options(x)
+    server-capabilities-document-range-formatting-provider/Bool(x) -> bool(x)
+    server-capabilities-document-range-formatting-provider/DocumentRangeFormattingOptions(x) -> document-range-formatting-options(x)
 
 pub fun server-capabilities-document-range-formatting-provider/as-bool(v: server-capabilities-document-range-formatting-provider): maybe<bool>
-  match v.view { Server-capabilities-document-range-formatting-provider-bool(x) -> Just(x); _ -> Nothing }
+  match v.view { server-capabilities-document-range-formatting-provider/Bool(x) -> Just(x); _ -> Nothing }
 pub fun server-capabilities-document-range-formatting-provider/as-document-range-formatting-options(v: server-capabilities-document-range-formatting-provider): maybe<document-range-formatting-options>
-  match v.view { Server-capabilities-document-range-formatting-provider-document-range-formatting-options(x) -> Just(x); _ -> Nothing }
+  match v.view { server-capabilities-document-range-formatting-provider/DocumentRangeFormattingOptions(x) -> Just(x); _ -> Nothing }
 
 pub fun bool/server-capabilities-rename-provider(x: bool): server-capabilities-rename-provider
   unsafe/t-json(JSBool(x))
@@ -1082,23 +2155,23 @@ pub fun rename-options/server-capabilities-rename-provider(x: rename-options): s
 
 // The alternative a `server-capabilities-rename-provider` holds.
 pub type server-capabilities-rename-provider-view
-  Server-capabilities-rename-provider-bool(bool: bool)
-  Server-capabilities-rename-provider-rename-options(rename-options: rename-options)
+  server-capabilities-rename-provider/Bool(bool: bool)
+  server-capabilities-rename-provider/RenameOptions(rename-options: rename-options)
 
 pub fun server-capabilities-rename-provider/view(v: server-capabilities-rename-provider): server-capabilities-rename-provider-view
   val j = unsafe/json(v)
-  if conforms(j, SBool) then Server-capabilities-rename-provider-bool(j-bool(j))
-  else Server-capabilities-rename-provider-rename-options(unsafe/t-json(j))
+  if conforms(j, SBool) then server-capabilities-rename-provider/Bool(j-bool(j))
+  else server-capabilities-rename-provider/RenameOptions(unsafe/t-json(j))
 
 pub fun server-capabilities-rename-provider/cases(v: server-capabilities-rename-provider, bool: bool -> e a, rename-options: rename-options -> e a): e a
   match v.view
-    Server-capabilities-rename-provider-bool(x) -> bool(x)
-    Server-capabilities-rename-provider-rename-options(x) -> rename-options(x)
+    server-capabilities-rename-provider/Bool(x) -> bool(x)
+    server-capabilities-rename-provider/RenameOptions(x) -> rename-options(x)
 
 pub fun server-capabilities-rename-provider/as-bool(v: server-capabilities-rename-provider): maybe<bool>
-  match v.view { Server-capabilities-rename-provider-bool(x) -> Just(x); _ -> Nothing }
+  match v.view { server-capabilities-rename-provider/Bool(x) -> Just(x); _ -> Nothing }
 pub fun server-capabilities-rename-provider/as-rename-options(v: server-capabilities-rename-provider): maybe<rename-options>
-  match v.view { Server-capabilities-rename-provider-rename-options(x) -> Just(x); _ -> Nothing }
+  match v.view { server-capabilities-rename-provider/RenameOptions(x) -> Just(x); _ -> Nothing }
 
 pub fun folding-range-registration-options/server-capabilities-folding-range-provider(x: folding-range-registration-options): server-capabilities-folding-range-provider
   unsafe/t-json(unsafe/json(x))
@@ -1109,28 +2182,28 @@ pub fun folding-range-options/server-capabilities-folding-range-provider(x: fold
 
 // The alternative a `server-capabilities-folding-range-provider` holds.
 pub type server-capabilities-folding-range-provider-view
-  Server-capabilities-folding-range-provider-folding-range-registration-options(folding-range-registration-options: folding-range-registration-options)
-  Server-capabilities-folding-range-provider-bool(bool: bool)
-  Server-capabilities-folding-range-provider-folding-range-options(folding-range-options: folding-range-options)
+  server-capabilities-folding-range-provider/FoldingRangeRegistrationOptions(folding-range-registration-options: folding-range-registration-options)
+  server-capabilities-folding-range-provider/Bool(bool: bool)
+  server-capabilities-folding-range-provider/FoldingRangeOptions(folding-range-options: folding-range-options)
 
 pub fun server-capabilities-folding-range-provider/view(v: server-capabilities-folding-range-provider): server-capabilities-folding-range-provider-view
   val j = unsafe/json(v)
-  if conforms(j, shape-folding-range-registration-options) then Server-capabilities-folding-range-provider-folding-range-registration-options(unsafe/t-json(j))
-  elif conforms(j, SBool) then Server-capabilities-folding-range-provider-bool(j-bool(j))
-  else Server-capabilities-folding-range-provider-folding-range-options(unsafe/t-json(j))
+  if conforms(j, shape-folding-range-registration-options) then server-capabilities-folding-range-provider/FoldingRangeRegistrationOptions(unsafe/t-json(j))
+  elif conforms(j, SBool) then server-capabilities-folding-range-provider/Bool(j-bool(j))
+  else server-capabilities-folding-range-provider/FoldingRangeOptions(unsafe/t-json(j))
 
 pub fun server-capabilities-folding-range-provider/cases(v: server-capabilities-folding-range-provider, folding-range-registration-options: folding-range-registration-options -> e a, bool: bool -> e a, folding-range-options: folding-range-options -> e a): e a
   match v.view
-    Server-capabilities-folding-range-provider-folding-range-registration-options(x) -> folding-range-registration-options(x)
-    Server-capabilities-folding-range-provider-bool(x) -> bool(x)
-    Server-capabilities-folding-range-provider-folding-range-options(x) -> folding-range-options(x)
+    server-capabilities-folding-range-provider/FoldingRangeRegistrationOptions(x) -> folding-range-registration-options(x)
+    server-capabilities-folding-range-provider/Bool(x) -> bool(x)
+    server-capabilities-folding-range-provider/FoldingRangeOptions(x) -> folding-range-options(x)
 
 pub fun server-capabilities-folding-range-provider/as-folding-range-registration-options(v: server-capabilities-folding-range-provider): maybe<folding-range-registration-options>
-  match v.view { Server-capabilities-folding-range-provider-folding-range-registration-options(x) -> Just(x); _ -> Nothing }
+  match v.view { server-capabilities-folding-range-provider/FoldingRangeRegistrationOptions(x) -> Just(x); _ -> Nothing }
 pub fun server-capabilities-folding-range-provider/as-bool(v: server-capabilities-folding-range-provider): maybe<bool>
-  match v.view { Server-capabilities-folding-range-provider-bool(x) -> Just(x); _ -> Nothing }
+  match v.view { server-capabilities-folding-range-provider/Bool(x) -> Just(x); _ -> Nothing }
 pub fun server-capabilities-folding-range-provider/as-folding-range-options(v: server-capabilities-folding-range-provider): maybe<folding-range-options>
-  match v.view { Server-capabilities-folding-range-provider-folding-range-options(x) -> Just(x); _ -> Nothing }
+  match v.view { server-capabilities-folding-range-provider/FoldingRangeOptions(x) -> Just(x); _ -> Nothing }
 
 pub fun selection-range-registration-options/server-capabilities-selection-range-provider(x: selection-range-registration-options): server-capabilities-selection-range-provider
   unsafe/t-json(unsafe/json(x))
@@ -1141,28 +2214,28 @@ pub fun selection-range-options/server-capabilities-selection-range-provider(x: 
 
 // The alternative a `server-capabilities-selection-range-provider` holds.
 pub type server-capabilities-selection-range-provider-view
-  Server-capabilities-selection-range-provider-selection-range-registration-options(selection-range-registration-options: selection-range-registration-options)
-  Server-capabilities-selection-range-provider-bool(bool: bool)
-  Server-capabilities-selection-range-provider-selection-range-options(selection-range-options: selection-range-options)
+  server-capabilities-selection-range-provider/SelectionRangeRegistrationOptions(selection-range-registration-options: selection-range-registration-options)
+  server-capabilities-selection-range-provider/Bool(bool: bool)
+  server-capabilities-selection-range-provider/SelectionRangeOptions(selection-range-options: selection-range-options)
 
 pub fun server-capabilities-selection-range-provider/view(v: server-capabilities-selection-range-provider): server-capabilities-selection-range-provider-view
   val j = unsafe/json(v)
-  if conforms(j, shape-selection-range-registration-options) then Server-capabilities-selection-range-provider-selection-range-registration-options(unsafe/t-json(j))
-  elif conforms(j, SBool) then Server-capabilities-selection-range-provider-bool(j-bool(j))
-  else Server-capabilities-selection-range-provider-selection-range-options(unsafe/t-json(j))
+  if conforms(j, shape-selection-range-registration-options) then server-capabilities-selection-range-provider/SelectionRangeRegistrationOptions(unsafe/t-json(j))
+  elif conforms(j, SBool) then server-capabilities-selection-range-provider/Bool(j-bool(j))
+  else server-capabilities-selection-range-provider/SelectionRangeOptions(unsafe/t-json(j))
 
 pub fun server-capabilities-selection-range-provider/cases(v: server-capabilities-selection-range-provider, selection-range-registration-options: selection-range-registration-options -> e a, bool: bool -> e a, selection-range-options: selection-range-options -> e a): e a
   match v.view
-    Server-capabilities-selection-range-provider-selection-range-registration-options(x) -> selection-range-registration-options(x)
-    Server-capabilities-selection-range-provider-bool(x) -> bool(x)
-    Server-capabilities-selection-range-provider-selection-range-options(x) -> selection-range-options(x)
+    server-capabilities-selection-range-provider/SelectionRangeRegistrationOptions(x) -> selection-range-registration-options(x)
+    server-capabilities-selection-range-provider/Bool(x) -> bool(x)
+    server-capabilities-selection-range-provider/SelectionRangeOptions(x) -> selection-range-options(x)
 
 pub fun server-capabilities-selection-range-provider/as-selection-range-registration-options(v: server-capabilities-selection-range-provider): maybe<selection-range-registration-options>
-  match v.view { Server-capabilities-selection-range-provider-selection-range-registration-options(x) -> Just(x); _ -> Nothing }
+  match v.view { server-capabilities-selection-range-provider/SelectionRangeRegistrationOptions(x) -> Just(x); _ -> Nothing }
 pub fun server-capabilities-selection-range-provider/as-bool(v: server-capabilities-selection-range-provider): maybe<bool>
-  match v.view { Server-capabilities-selection-range-provider-bool(x) -> Just(x); _ -> Nothing }
+  match v.view { server-capabilities-selection-range-provider/Bool(x) -> Just(x); _ -> Nothing }
 pub fun server-capabilities-selection-range-provider/as-selection-range-options(v: server-capabilities-selection-range-provider): maybe<selection-range-options>
-  match v.view { Server-capabilities-selection-range-provider-selection-range-options(x) -> Just(x); _ -> Nothing }
+  match v.view { server-capabilities-selection-range-provider/SelectionRangeOptions(x) -> Just(x); _ -> Nothing }
 
 pub fun call-hierarchy-registration-options/server-capabilities-call-hierarchy-provider(x: call-hierarchy-registration-options): server-capabilities-call-hierarchy-provider
   unsafe/t-json(unsafe/json(x))
@@ -1173,28 +2246,28 @@ pub fun call-hierarchy-options/server-capabilities-call-hierarchy-provider(x: ca
 
 // The alternative a `server-capabilities-call-hierarchy-provider` holds.
 pub type server-capabilities-call-hierarchy-provider-view
-  Server-capabilities-call-hierarchy-provider-call-hierarchy-registration-options(call-hierarchy-registration-options: call-hierarchy-registration-options)
-  Server-capabilities-call-hierarchy-provider-bool(bool: bool)
-  Server-capabilities-call-hierarchy-provider-call-hierarchy-options(call-hierarchy-options: call-hierarchy-options)
+  server-capabilities-call-hierarchy-provider/CallHierarchyRegistrationOptions(call-hierarchy-registration-options: call-hierarchy-registration-options)
+  server-capabilities-call-hierarchy-provider/Bool(bool: bool)
+  server-capabilities-call-hierarchy-provider/CallHierarchyOptions(call-hierarchy-options: call-hierarchy-options)
 
 pub fun server-capabilities-call-hierarchy-provider/view(v: server-capabilities-call-hierarchy-provider): server-capabilities-call-hierarchy-provider-view
   val j = unsafe/json(v)
-  if conforms(j, shape-call-hierarchy-registration-options) then Server-capabilities-call-hierarchy-provider-call-hierarchy-registration-options(unsafe/t-json(j))
-  elif conforms(j, SBool) then Server-capabilities-call-hierarchy-provider-bool(j-bool(j))
-  else Server-capabilities-call-hierarchy-provider-call-hierarchy-options(unsafe/t-json(j))
+  if conforms(j, shape-call-hierarchy-registration-options) then server-capabilities-call-hierarchy-provider/CallHierarchyRegistrationOptions(unsafe/t-json(j))
+  elif conforms(j, SBool) then server-capabilities-call-hierarchy-provider/Bool(j-bool(j))
+  else server-capabilities-call-hierarchy-provider/CallHierarchyOptions(unsafe/t-json(j))
 
 pub fun server-capabilities-call-hierarchy-provider/cases(v: server-capabilities-call-hierarchy-provider, call-hierarchy-registration-options: call-hierarchy-registration-options -> e a, bool: bool -> e a, call-hierarchy-options: call-hierarchy-options -> e a): e a
   match v.view
-    Server-capabilities-call-hierarchy-provider-call-hierarchy-registration-options(x) -> call-hierarchy-registration-options(x)
-    Server-capabilities-call-hierarchy-provider-bool(x) -> bool(x)
-    Server-capabilities-call-hierarchy-provider-call-hierarchy-options(x) -> call-hierarchy-options(x)
+    server-capabilities-call-hierarchy-provider/CallHierarchyRegistrationOptions(x) -> call-hierarchy-registration-options(x)
+    server-capabilities-call-hierarchy-provider/Bool(x) -> bool(x)
+    server-capabilities-call-hierarchy-provider/CallHierarchyOptions(x) -> call-hierarchy-options(x)
 
 pub fun server-capabilities-call-hierarchy-provider/as-call-hierarchy-registration-options(v: server-capabilities-call-hierarchy-provider): maybe<call-hierarchy-registration-options>
-  match v.view { Server-capabilities-call-hierarchy-provider-call-hierarchy-registration-options(x) -> Just(x); _ -> Nothing }
+  match v.view { server-capabilities-call-hierarchy-provider/CallHierarchyRegistrationOptions(x) -> Just(x); _ -> Nothing }
 pub fun server-capabilities-call-hierarchy-provider/as-bool(v: server-capabilities-call-hierarchy-provider): maybe<bool>
-  match v.view { Server-capabilities-call-hierarchy-provider-bool(x) -> Just(x); _ -> Nothing }
+  match v.view { server-capabilities-call-hierarchy-provider/Bool(x) -> Just(x); _ -> Nothing }
 pub fun server-capabilities-call-hierarchy-provider/as-call-hierarchy-options(v: server-capabilities-call-hierarchy-provider): maybe<call-hierarchy-options>
-  match v.view { Server-capabilities-call-hierarchy-provider-call-hierarchy-options(x) -> Just(x); _ -> Nothing }
+  match v.view { server-capabilities-call-hierarchy-provider/CallHierarchyOptions(x) -> Just(x); _ -> Nothing }
 
 pub fun linked-editing-range-registration-options/server-capabilities-linked-editing-range-provider(x: linked-editing-range-registration-options): server-capabilities-linked-editing-range-provider
   unsafe/t-json(unsafe/json(x))
@@ -1205,28 +2278,28 @@ pub fun linked-editing-range-options/server-capabilities-linked-editing-range-pr
 
 // The alternative a `server-capabilities-linked-editing-range-provider` holds.
 pub type server-capabilities-linked-editing-range-provider-view
-  Server-capabilities-linked-editing-range-provider-linked-editing-range-registration-options(linked-editing-range-registration-options: linked-editing-range-registration-options)
-  Server-capabilities-linked-editing-range-provider-bool(bool: bool)
-  Server-capabilities-linked-editing-range-provider-linked-editing-range-options(linked-editing-range-options: linked-editing-range-options)
+  server-capabilities-linked-editing-range-provider/LinkedEditingRangeRegistrationOptions(linked-editing-range-registration-options: linked-editing-range-registration-options)
+  server-capabilities-linked-editing-range-provider/Bool(bool: bool)
+  server-capabilities-linked-editing-range-provider/LinkedEditingRangeOptions(linked-editing-range-options: linked-editing-range-options)
 
 pub fun server-capabilities-linked-editing-range-provider/view(v: server-capabilities-linked-editing-range-provider): server-capabilities-linked-editing-range-provider-view
   val j = unsafe/json(v)
-  if conforms(j, shape-linked-editing-range-registration-options) then Server-capabilities-linked-editing-range-provider-linked-editing-range-registration-options(unsafe/t-json(j))
-  elif conforms(j, SBool) then Server-capabilities-linked-editing-range-provider-bool(j-bool(j))
-  else Server-capabilities-linked-editing-range-provider-linked-editing-range-options(unsafe/t-json(j))
+  if conforms(j, shape-linked-editing-range-registration-options) then server-capabilities-linked-editing-range-provider/LinkedEditingRangeRegistrationOptions(unsafe/t-json(j))
+  elif conforms(j, SBool) then server-capabilities-linked-editing-range-provider/Bool(j-bool(j))
+  else server-capabilities-linked-editing-range-provider/LinkedEditingRangeOptions(unsafe/t-json(j))
 
 pub fun server-capabilities-linked-editing-range-provider/cases(v: server-capabilities-linked-editing-range-provider, linked-editing-range-registration-options: linked-editing-range-registration-options -> e a, bool: bool -> e a, linked-editing-range-options: linked-editing-range-options -> e a): e a
   match v.view
-    Server-capabilities-linked-editing-range-provider-linked-editing-range-registration-options(x) -> linked-editing-range-registration-options(x)
-    Server-capabilities-linked-editing-range-provider-bool(x) -> bool(x)
-    Server-capabilities-linked-editing-range-provider-linked-editing-range-options(x) -> linked-editing-range-options(x)
+    server-capabilities-linked-editing-range-provider/LinkedEditingRangeRegistrationOptions(x) -> linked-editing-range-registration-options(x)
+    server-capabilities-linked-editing-range-provider/Bool(x) -> bool(x)
+    server-capabilities-linked-editing-range-provider/LinkedEditingRangeOptions(x) -> linked-editing-range-options(x)
 
 pub fun server-capabilities-linked-editing-range-provider/as-linked-editing-range-registration-options(v: server-capabilities-linked-editing-range-provider): maybe<linked-editing-range-registration-options>
-  match v.view { Server-capabilities-linked-editing-range-provider-linked-editing-range-registration-options(x) -> Just(x); _ -> Nothing }
+  match v.view { server-capabilities-linked-editing-range-provider/LinkedEditingRangeRegistrationOptions(x) -> Just(x); _ -> Nothing }
 pub fun server-capabilities-linked-editing-range-provider/as-bool(v: server-capabilities-linked-editing-range-provider): maybe<bool>
-  match v.view { Server-capabilities-linked-editing-range-provider-bool(x) -> Just(x); _ -> Nothing }
+  match v.view { server-capabilities-linked-editing-range-provider/Bool(x) -> Just(x); _ -> Nothing }
 pub fun server-capabilities-linked-editing-range-provider/as-linked-editing-range-options(v: server-capabilities-linked-editing-range-provider): maybe<linked-editing-range-options>
-  match v.view { Server-capabilities-linked-editing-range-provider-linked-editing-range-options(x) -> Just(x); _ -> Nothing }
+  match v.view { server-capabilities-linked-editing-range-provider/LinkedEditingRangeOptions(x) -> Just(x); _ -> Nothing }
 
 pub fun semantic-tokens-registration-options/server-capabilities-semantic-tokens-provider(x: semantic-tokens-registration-options): server-capabilities-semantic-tokens-provider
   unsafe/t-json(unsafe/json(x))
@@ -1235,23 +2308,23 @@ pub fun semantic-tokens-options/server-capabilities-semantic-tokens-provider(x: 
 
 // The alternative a `server-capabilities-semantic-tokens-provider` holds.
 pub type server-capabilities-semantic-tokens-provider-view
-  Server-capabilities-semantic-tokens-provider-semantic-tokens-registration-options(semantic-tokens-registration-options: semantic-tokens-registration-options)
-  Server-capabilities-semantic-tokens-provider-semantic-tokens-options(semantic-tokens-options: semantic-tokens-options)
+  server-capabilities-semantic-tokens-provider/SemanticTokensRegistrationOptions(semantic-tokens-registration-options: semantic-tokens-registration-options)
+  server-capabilities-semantic-tokens-provider/SemanticTokensOptions(semantic-tokens-options: semantic-tokens-options)
 
 pub fun server-capabilities-semantic-tokens-provider/view(v: server-capabilities-semantic-tokens-provider): server-capabilities-semantic-tokens-provider-view
   val j = unsafe/json(v)
-  if conforms(j, shape-semantic-tokens-registration-options) then Server-capabilities-semantic-tokens-provider-semantic-tokens-registration-options(unsafe/t-json(j))
-  else Server-capabilities-semantic-tokens-provider-semantic-tokens-options(unsafe/t-json(j))
+  if conforms(j, shape-semantic-tokens-registration-options) then server-capabilities-semantic-tokens-provider/SemanticTokensRegistrationOptions(unsafe/t-json(j))
+  else server-capabilities-semantic-tokens-provider/SemanticTokensOptions(unsafe/t-json(j))
 
 pub fun server-capabilities-semantic-tokens-provider/cases(v: server-capabilities-semantic-tokens-provider, semantic-tokens-registration-options: semantic-tokens-registration-options -> e a, semantic-tokens-options: semantic-tokens-options -> e a): e a
   match v.view
-    Server-capabilities-semantic-tokens-provider-semantic-tokens-registration-options(x) -> semantic-tokens-registration-options(x)
-    Server-capabilities-semantic-tokens-provider-semantic-tokens-options(x) -> semantic-tokens-options(x)
+    server-capabilities-semantic-tokens-provider/SemanticTokensRegistrationOptions(x) -> semantic-tokens-registration-options(x)
+    server-capabilities-semantic-tokens-provider/SemanticTokensOptions(x) -> semantic-tokens-options(x)
 
 pub fun server-capabilities-semantic-tokens-provider/as-semantic-tokens-registration-options(v: server-capabilities-semantic-tokens-provider): maybe<semantic-tokens-registration-options>
-  match v.view { Server-capabilities-semantic-tokens-provider-semantic-tokens-registration-options(x) -> Just(x); _ -> Nothing }
+  match v.view { server-capabilities-semantic-tokens-provider/SemanticTokensRegistrationOptions(x) -> Just(x); _ -> Nothing }
 pub fun server-capabilities-semantic-tokens-provider/as-semantic-tokens-options(v: server-capabilities-semantic-tokens-provider): maybe<semantic-tokens-options>
-  match v.view { Server-capabilities-semantic-tokens-provider-semantic-tokens-options(x) -> Just(x); _ -> Nothing }
+  match v.view { server-capabilities-semantic-tokens-provider/SemanticTokensOptions(x) -> Just(x); _ -> Nothing }
 
 pub fun moniker-registration-options/server-capabilities-moniker-provider(x: moniker-registration-options): server-capabilities-moniker-provider
   unsafe/t-json(unsafe/json(x))
@@ -1262,28 +2335,28 @@ pub fun moniker-options/server-capabilities-moniker-provider(x: moniker-options)
 
 // The alternative a `server-capabilities-moniker-provider` holds.
 pub type server-capabilities-moniker-provider-view
-  Server-capabilities-moniker-provider-moniker-registration-options(moniker-registration-options: moniker-registration-options)
-  Server-capabilities-moniker-provider-bool(bool: bool)
-  Server-capabilities-moniker-provider-moniker-options(moniker-options: moniker-options)
+  server-capabilities-moniker-provider/MonikerRegistrationOptions(moniker-registration-options: moniker-registration-options)
+  server-capabilities-moniker-provider/Bool(bool: bool)
+  server-capabilities-moniker-provider/MonikerOptions(moniker-options: moniker-options)
 
 pub fun server-capabilities-moniker-provider/view(v: server-capabilities-moniker-provider): server-capabilities-moniker-provider-view
   val j = unsafe/json(v)
-  if conforms(j, shape-moniker-registration-options) then Server-capabilities-moniker-provider-moniker-registration-options(unsafe/t-json(j))
-  elif conforms(j, SBool) then Server-capabilities-moniker-provider-bool(j-bool(j))
-  else Server-capabilities-moniker-provider-moniker-options(unsafe/t-json(j))
+  if conforms(j, shape-moniker-registration-options) then server-capabilities-moniker-provider/MonikerRegistrationOptions(unsafe/t-json(j))
+  elif conforms(j, SBool) then server-capabilities-moniker-provider/Bool(j-bool(j))
+  else server-capabilities-moniker-provider/MonikerOptions(unsafe/t-json(j))
 
 pub fun server-capabilities-moniker-provider/cases(v: server-capabilities-moniker-provider, moniker-registration-options: moniker-registration-options -> e a, bool: bool -> e a, moniker-options: moniker-options -> e a): e a
   match v.view
-    Server-capabilities-moniker-provider-moniker-registration-options(x) -> moniker-registration-options(x)
-    Server-capabilities-moniker-provider-bool(x) -> bool(x)
-    Server-capabilities-moniker-provider-moniker-options(x) -> moniker-options(x)
+    server-capabilities-moniker-provider/MonikerRegistrationOptions(x) -> moniker-registration-options(x)
+    server-capabilities-moniker-provider/Bool(x) -> bool(x)
+    server-capabilities-moniker-provider/MonikerOptions(x) -> moniker-options(x)
 
 pub fun server-capabilities-moniker-provider/as-moniker-registration-options(v: server-capabilities-moniker-provider): maybe<moniker-registration-options>
-  match v.view { Server-capabilities-moniker-provider-moniker-registration-options(x) -> Just(x); _ -> Nothing }
+  match v.view { server-capabilities-moniker-provider/MonikerRegistrationOptions(x) -> Just(x); _ -> Nothing }
 pub fun server-capabilities-moniker-provider/as-bool(v: server-capabilities-moniker-provider): maybe<bool>
-  match v.view { Server-capabilities-moniker-provider-bool(x) -> Just(x); _ -> Nothing }
+  match v.view { server-capabilities-moniker-provider/Bool(x) -> Just(x); _ -> Nothing }
 pub fun server-capabilities-moniker-provider/as-moniker-options(v: server-capabilities-moniker-provider): maybe<moniker-options>
-  match v.view { Server-capabilities-moniker-provider-moniker-options(x) -> Just(x); _ -> Nothing }
+  match v.view { server-capabilities-moniker-provider/MonikerOptions(x) -> Just(x); _ -> Nothing }
 
 pub fun type-hierarchy-registration-options/server-capabilities-type-hierarchy-provider(x: type-hierarchy-registration-options): server-capabilities-type-hierarchy-provider
   unsafe/t-json(unsafe/json(x))
@@ -1294,28 +2367,28 @@ pub fun type-hierarchy-options/server-capabilities-type-hierarchy-provider(x: ty
 
 // The alternative a `server-capabilities-type-hierarchy-provider` holds.
 pub type server-capabilities-type-hierarchy-provider-view
-  Server-capabilities-type-hierarchy-provider-type-hierarchy-registration-options(type-hierarchy-registration-options: type-hierarchy-registration-options)
-  Server-capabilities-type-hierarchy-provider-bool(bool: bool)
-  Server-capabilities-type-hierarchy-provider-type-hierarchy-options(type-hierarchy-options: type-hierarchy-options)
+  server-capabilities-type-hierarchy-provider/TypeHierarchyRegistrationOptions(type-hierarchy-registration-options: type-hierarchy-registration-options)
+  server-capabilities-type-hierarchy-provider/Bool(bool: bool)
+  server-capabilities-type-hierarchy-provider/TypeHierarchyOptions(type-hierarchy-options: type-hierarchy-options)
 
 pub fun server-capabilities-type-hierarchy-provider/view(v: server-capabilities-type-hierarchy-provider): server-capabilities-type-hierarchy-provider-view
   val j = unsafe/json(v)
-  if conforms(j, shape-type-hierarchy-registration-options) then Server-capabilities-type-hierarchy-provider-type-hierarchy-registration-options(unsafe/t-json(j))
-  elif conforms(j, SBool) then Server-capabilities-type-hierarchy-provider-bool(j-bool(j))
-  else Server-capabilities-type-hierarchy-provider-type-hierarchy-options(unsafe/t-json(j))
+  if conforms(j, shape-type-hierarchy-registration-options) then server-capabilities-type-hierarchy-provider/TypeHierarchyRegistrationOptions(unsafe/t-json(j))
+  elif conforms(j, SBool) then server-capabilities-type-hierarchy-provider/Bool(j-bool(j))
+  else server-capabilities-type-hierarchy-provider/TypeHierarchyOptions(unsafe/t-json(j))
 
 pub fun server-capabilities-type-hierarchy-provider/cases(v: server-capabilities-type-hierarchy-provider, type-hierarchy-registration-options: type-hierarchy-registration-options -> e a, bool: bool -> e a, type-hierarchy-options: type-hierarchy-options -> e a): e a
   match v.view
-    Server-capabilities-type-hierarchy-provider-type-hierarchy-registration-options(x) -> type-hierarchy-registration-options(x)
-    Server-capabilities-type-hierarchy-provider-bool(x) -> bool(x)
-    Server-capabilities-type-hierarchy-provider-type-hierarchy-options(x) -> type-hierarchy-options(x)
+    server-capabilities-type-hierarchy-provider/TypeHierarchyRegistrationOptions(x) -> type-hierarchy-registration-options(x)
+    server-capabilities-type-hierarchy-provider/Bool(x) -> bool(x)
+    server-capabilities-type-hierarchy-provider/TypeHierarchyOptions(x) -> type-hierarchy-options(x)
 
 pub fun server-capabilities-type-hierarchy-provider/as-type-hierarchy-registration-options(v: server-capabilities-type-hierarchy-provider): maybe<type-hierarchy-registration-options>
-  match v.view { Server-capabilities-type-hierarchy-provider-type-hierarchy-registration-options(x) -> Just(x); _ -> Nothing }
+  match v.view { server-capabilities-type-hierarchy-provider/TypeHierarchyRegistrationOptions(x) -> Just(x); _ -> Nothing }
 pub fun server-capabilities-type-hierarchy-provider/as-bool(v: server-capabilities-type-hierarchy-provider): maybe<bool>
-  match v.view { Server-capabilities-type-hierarchy-provider-bool(x) -> Just(x); _ -> Nothing }
+  match v.view { server-capabilities-type-hierarchy-provider/Bool(x) -> Just(x); _ -> Nothing }
 pub fun server-capabilities-type-hierarchy-provider/as-type-hierarchy-options(v: server-capabilities-type-hierarchy-provider): maybe<type-hierarchy-options>
-  match v.view { Server-capabilities-type-hierarchy-provider-type-hierarchy-options(x) -> Just(x); _ -> Nothing }
+  match v.view { server-capabilities-type-hierarchy-provider/TypeHierarchyOptions(x) -> Just(x); _ -> Nothing }
 
 pub fun inline-value-registration-options/server-capabilities-inline-value-provider(x: inline-value-registration-options): server-capabilities-inline-value-provider
   unsafe/t-json(unsafe/json(x))
@@ -1326,28 +2399,28 @@ pub fun inline-value-options/server-capabilities-inline-value-provider(x: inline
 
 // The alternative a `server-capabilities-inline-value-provider` holds.
 pub type server-capabilities-inline-value-provider-view
-  Server-capabilities-inline-value-provider-inline-value-registration-options(inline-value-registration-options: inline-value-registration-options)
-  Server-capabilities-inline-value-provider-bool(bool: bool)
-  Server-capabilities-inline-value-provider-inline-value-options(inline-value-options: inline-value-options)
+  server-capabilities-inline-value-provider/InlineValueRegistrationOptions(inline-value-registration-options: inline-value-registration-options)
+  server-capabilities-inline-value-provider/Bool(bool: bool)
+  server-capabilities-inline-value-provider/InlineValueOptions(inline-value-options: inline-value-options)
 
 pub fun server-capabilities-inline-value-provider/view(v: server-capabilities-inline-value-provider): server-capabilities-inline-value-provider-view
   val j = unsafe/json(v)
-  if conforms(j, shape-inline-value-registration-options) then Server-capabilities-inline-value-provider-inline-value-registration-options(unsafe/t-json(j))
-  elif conforms(j, SBool) then Server-capabilities-inline-value-provider-bool(j-bool(j))
-  else Server-capabilities-inline-value-provider-inline-value-options(unsafe/t-json(j))
+  if conforms(j, shape-inline-value-registration-options) then server-capabilities-inline-value-provider/InlineValueRegistrationOptions(unsafe/t-json(j))
+  elif conforms(j, SBool) then server-capabilities-inline-value-provider/Bool(j-bool(j))
+  else server-capabilities-inline-value-provider/InlineValueOptions(unsafe/t-json(j))
 
 pub fun server-capabilities-inline-value-provider/cases(v: server-capabilities-inline-value-provider, inline-value-registration-options: inline-value-registration-options -> e a, bool: bool -> e a, inline-value-options: inline-value-options -> e a): e a
   match v.view
-    Server-capabilities-inline-value-provider-inline-value-registration-options(x) -> inline-value-registration-options(x)
-    Server-capabilities-inline-value-provider-bool(x) -> bool(x)
-    Server-capabilities-inline-value-provider-inline-value-options(x) -> inline-value-options(x)
+    server-capabilities-inline-value-provider/InlineValueRegistrationOptions(x) -> inline-value-registration-options(x)
+    server-capabilities-inline-value-provider/Bool(x) -> bool(x)
+    server-capabilities-inline-value-provider/InlineValueOptions(x) -> inline-value-options(x)
 
 pub fun server-capabilities-inline-value-provider/as-inline-value-registration-options(v: server-capabilities-inline-value-provider): maybe<inline-value-registration-options>
-  match v.view { Server-capabilities-inline-value-provider-inline-value-registration-options(x) -> Just(x); _ -> Nothing }
+  match v.view { server-capabilities-inline-value-provider/InlineValueRegistrationOptions(x) -> Just(x); _ -> Nothing }
 pub fun server-capabilities-inline-value-provider/as-bool(v: server-capabilities-inline-value-provider): maybe<bool>
-  match v.view { Server-capabilities-inline-value-provider-bool(x) -> Just(x); _ -> Nothing }
+  match v.view { server-capabilities-inline-value-provider/Bool(x) -> Just(x); _ -> Nothing }
 pub fun server-capabilities-inline-value-provider/as-inline-value-options(v: server-capabilities-inline-value-provider): maybe<inline-value-options>
-  match v.view { Server-capabilities-inline-value-provider-inline-value-options(x) -> Just(x); _ -> Nothing }
+  match v.view { server-capabilities-inline-value-provider/InlineValueOptions(x) -> Just(x); _ -> Nothing }
 
 pub fun inlay-hint-registration-options/server-capabilities-inlay-hint-provider(x: inlay-hint-registration-options): server-capabilities-inlay-hint-provider
   unsafe/t-json(unsafe/json(x))
@@ -1358,28 +2431,28 @@ pub fun inlay-hint-options/server-capabilities-inlay-hint-provider(x: inlay-hint
 
 // The alternative a `server-capabilities-inlay-hint-provider` holds.
 pub type server-capabilities-inlay-hint-provider-view
-  Server-capabilities-inlay-hint-provider-inlay-hint-registration-options(inlay-hint-registration-options: inlay-hint-registration-options)
-  Server-capabilities-inlay-hint-provider-bool(bool: bool)
-  Server-capabilities-inlay-hint-provider-inlay-hint-options(inlay-hint-options: inlay-hint-options)
+  server-capabilities-inlay-hint-provider/InlayHintRegistrationOptions(inlay-hint-registration-options: inlay-hint-registration-options)
+  server-capabilities-inlay-hint-provider/Bool(bool: bool)
+  server-capabilities-inlay-hint-provider/InlayHintOptions(inlay-hint-options: inlay-hint-options)
 
 pub fun server-capabilities-inlay-hint-provider/view(v: server-capabilities-inlay-hint-provider): server-capabilities-inlay-hint-provider-view
   val j = unsafe/json(v)
-  if conforms(j, shape-inlay-hint-registration-options) then Server-capabilities-inlay-hint-provider-inlay-hint-registration-options(unsafe/t-json(j))
-  elif conforms(j, SBool) then Server-capabilities-inlay-hint-provider-bool(j-bool(j))
-  else Server-capabilities-inlay-hint-provider-inlay-hint-options(unsafe/t-json(j))
+  if conforms(j, shape-inlay-hint-registration-options) then server-capabilities-inlay-hint-provider/InlayHintRegistrationOptions(unsafe/t-json(j))
+  elif conforms(j, SBool) then server-capabilities-inlay-hint-provider/Bool(j-bool(j))
+  else server-capabilities-inlay-hint-provider/InlayHintOptions(unsafe/t-json(j))
 
 pub fun server-capabilities-inlay-hint-provider/cases(v: server-capabilities-inlay-hint-provider, inlay-hint-registration-options: inlay-hint-registration-options -> e a, bool: bool -> e a, inlay-hint-options: inlay-hint-options -> e a): e a
   match v.view
-    Server-capabilities-inlay-hint-provider-inlay-hint-registration-options(x) -> inlay-hint-registration-options(x)
-    Server-capabilities-inlay-hint-provider-bool(x) -> bool(x)
-    Server-capabilities-inlay-hint-provider-inlay-hint-options(x) -> inlay-hint-options(x)
+    server-capabilities-inlay-hint-provider/InlayHintRegistrationOptions(x) -> inlay-hint-registration-options(x)
+    server-capabilities-inlay-hint-provider/Bool(x) -> bool(x)
+    server-capabilities-inlay-hint-provider/InlayHintOptions(x) -> inlay-hint-options(x)
 
 pub fun server-capabilities-inlay-hint-provider/as-inlay-hint-registration-options(v: server-capabilities-inlay-hint-provider): maybe<inlay-hint-registration-options>
-  match v.view { Server-capabilities-inlay-hint-provider-inlay-hint-registration-options(x) -> Just(x); _ -> Nothing }
+  match v.view { server-capabilities-inlay-hint-provider/InlayHintRegistrationOptions(x) -> Just(x); _ -> Nothing }
 pub fun server-capabilities-inlay-hint-provider/as-bool(v: server-capabilities-inlay-hint-provider): maybe<bool>
-  match v.view { Server-capabilities-inlay-hint-provider-bool(x) -> Just(x); _ -> Nothing }
+  match v.view { server-capabilities-inlay-hint-provider/Bool(x) -> Just(x); _ -> Nothing }
 pub fun server-capabilities-inlay-hint-provider/as-inlay-hint-options(v: server-capabilities-inlay-hint-provider): maybe<inlay-hint-options>
-  match v.view { Server-capabilities-inlay-hint-provider-inlay-hint-options(x) -> Just(x); _ -> Nothing }
+  match v.view { server-capabilities-inlay-hint-provider/InlayHintOptions(x) -> Just(x); _ -> Nothing }
 
 pub fun diagnostic-registration-options/server-capabilities-diagnostic-provider(x: diagnostic-registration-options): server-capabilities-diagnostic-provider
   unsafe/t-json(unsafe/json(x))
@@ -1388,23 +2461,23 @@ pub fun diagnostic-options/server-capabilities-diagnostic-provider(x: diagnostic
 
 // The alternative a `server-capabilities-diagnostic-provider` holds.
 pub type server-capabilities-diagnostic-provider-view
-  Server-capabilities-diagnostic-provider-diagnostic-registration-options(diagnostic-registration-options: diagnostic-registration-options)
-  Server-capabilities-diagnostic-provider-diagnostic-options(diagnostic-options: diagnostic-options)
+  server-capabilities-diagnostic-provider/DiagnosticRegistrationOptions(diagnostic-registration-options: diagnostic-registration-options)
+  server-capabilities-diagnostic-provider/DiagnosticOptions(diagnostic-options: diagnostic-options)
 
 pub fun server-capabilities-diagnostic-provider/view(v: server-capabilities-diagnostic-provider): server-capabilities-diagnostic-provider-view
   val j = unsafe/json(v)
-  if conforms(j, shape-diagnostic-registration-options) then Server-capabilities-diagnostic-provider-diagnostic-registration-options(unsafe/t-json(j))
-  else Server-capabilities-diagnostic-provider-diagnostic-options(unsafe/t-json(j))
+  if conforms(j, shape-diagnostic-registration-options) then server-capabilities-diagnostic-provider/DiagnosticRegistrationOptions(unsafe/t-json(j))
+  else server-capabilities-diagnostic-provider/DiagnosticOptions(unsafe/t-json(j))
 
 pub fun server-capabilities-diagnostic-provider/cases(v: server-capabilities-diagnostic-provider, diagnostic-registration-options: diagnostic-registration-options -> e a, diagnostic-options: diagnostic-options -> e a): e a
   match v.view
-    Server-capabilities-diagnostic-provider-diagnostic-registration-options(x) -> diagnostic-registration-options(x)
-    Server-capabilities-diagnostic-provider-diagnostic-options(x) -> diagnostic-options(x)
+    server-capabilities-diagnostic-provider/DiagnosticRegistrationOptions(x) -> diagnostic-registration-options(x)
+    server-capabilities-diagnostic-provider/DiagnosticOptions(x) -> diagnostic-options(x)
 
 pub fun server-capabilities-diagnostic-provider/as-diagnostic-registration-options(v: server-capabilities-diagnostic-provider): maybe<diagnostic-registration-options>
-  match v.view { Server-capabilities-diagnostic-provider-diagnostic-registration-options(x) -> Just(x); _ -> Nothing }
+  match v.view { server-capabilities-diagnostic-provider/DiagnosticRegistrationOptions(x) -> Just(x); _ -> Nothing }
 pub fun server-capabilities-diagnostic-provider/as-diagnostic-options(v: server-capabilities-diagnostic-provider): maybe<diagnostic-options>
-  match v.view { Server-capabilities-diagnostic-provider-diagnostic-options(x) -> Just(x); _ -> Nothing }
+  match v.view { server-capabilities-diagnostic-provider/DiagnosticOptions(x) -> Just(x); _ -> Nothing }
 
 pub fun server-capabilities-workspace(workspace-folders: maybe<workspace-folders-server-capabilities> = Nothing, file-operations: maybe<file-operation-options> = Nothing): server-capabilities-workspace
   unsafe/t-json(j-obj([workspace-folders.maybe/map(fn(y) ("workspaceFolders", unsafe/json(y))), file-operations.maybe/map(fn(y) ("fileOperations", unsafe/json(y)))]))
@@ -1543,23 +2616,23 @@ pub fun pattern/glob-pattern(x: pattern): glob-pattern
 
 // The alternative a `glob-pattern` holds.
 pub type glob-pattern-view
-  Glob-pattern-relative-pattern(relative-pattern: relative-pattern)
-  Glob-pattern-pattern(pattern: pattern)
+  glob-pattern/RelativePattern(relative-pattern: relative-pattern)
+  glob-pattern/Pattern(pattern: pattern)
 
 pub fun glob-pattern/view(v: glob-pattern): glob-pattern-view
   val j = unsafe/json(v)
-  if conforms(j, shape-relative-pattern) then Glob-pattern-relative-pattern(unsafe/t-json(j))
-  else Glob-pattern-pattern(j-string(j))
+  if conforms(j, shape-relative-pattern) then glob-pattern/RelativePattern(unsafe/t-json(j))
+  else glob-pattern/Pattern(j-string(j))
 
 pub fun glob-pattern/cases(v: glob-pattern, relative-pattern: relative-pattern -> e a, pattern: pattern -> e a): e a
   match v.view
-    Glob-pattern-relative-pattern(x) -> relative-pattern(x)
-    Glob-pattern-pattern(x) -> pattern(x)
+    glob-pattern/RelativePattern(x) -> relative-pattern(x)
+    glob-pattern/Pattern(x) -> pattern(x)
 
 pub fun glob-pattern/as-relative-pattern(v: glob-pattern): maybe<relative-pattern>
-  match v.view { Glob-pattern-relative-pattern(x) -> Just(x); _ -> Nothing }
+  match v.view { glob-pattern/RelativePattern(x) -> Just(x); _ -> Nothing }
 pub fun glob-pattern/as-pattern(v: glob-pattern): maybe<pattern>
-  match v.view { Glob-pattern-pattern(x) -> Just(x); _ -> Nothing }
+  match v.view { glob-pattern/Pattern(x) -> Just(x); _ -> Nothing }
 
 pub fun file-system-watcher(glob-pattern: glob-pattern, kind: maybe<watch-kind> = Nothing): file-system-watcher
   unsafe/t-json(j-obj([Just(("globPattern", unsafe/json(glob-pattern))), kind.maybe/map(fn(y) ("kind", unsafe/json(y)))]))
@@ -1570,6 +2643,52 @@ pub fun file-system-watcher/glob-pattern(v: file-system-watcher): glob-pattern
 // The kind of events of interest. If omitted it defaults to WatchKind.Create | WatchKind.Change | WatchKind.Delete which is 7.
 pub fun file-system-watcher/kind(v: file-system-watcher): maybe<watch-kind>
   j-opt(unsafe/json(v), "kind", fn(x0) conforms(x0, shape-watch-kind), fn(y) unsafe/t-json(y))
+
+pub fun completion-options-completion-item(label-details-support: maybe<bool> = Nothing): completion-options-completion-item
+  unsafe/t-json(j-obj([label-details-support.maybe/map(fn(y) ("labelDetailsSupport", JSBool(y)))]))
+
+// The server has support for completion item label details (see also `CompletionItemLabelDetails`) when receiving a completion item in a resolve call.
+pub fun completion-options-completion-item/label-details-support(v: completion-options-completion-item): maybe<bool>
+  j-opt(unsafe/json(v), "labelDetailsSupport", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
+
+// Completion options.
+pub fun completion-options(work-done-progress: maybe<bool> = Nothing, trigger-characters: maybe<list<string>> = Nothing, all-commit-characters: maybe<list<string>> = Nothing, resolve-provider: maybe<bool> = Nothing, completion-item: maybe<completion-options-completion-item> = Nothing): completion-options
+  unsafe/t-json(j-obj([work-done-progress.maybe/map(fn(y) ("workDoneProgress", JSBool(y))), trigger-characters.maybe/map(fn(y) ("triggerCharacters", JSList(y.list/map(fn(x0) JSString(x0))))), all-commit-characters.maybe/map(fn(y) ("allCommitCharacters", JSList(y.list/map(fn(x0) JSString(x0))))), resolve-provider.maybe/map(fn(y) ("resolveProvider", JSBool(y))), completion-item.maybe/map(fn(y) ("completionItem", unsafe/json(y)))]))
+
+pub fun completion-options/work-done-progress(v: completion-options): maybe<bool>
+  j-opt(unsafe/json(v), "workDoneProgress", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
+// Most tools trigger completion request automatically without explicitly requesting it using a keyboard shortcut (e.g. Ctrl+Space). Typically they do so when the user starts to type an identifier. For example if the user types `c` in a JavaScript file code complete will automatically pop up present `console` besides others as a completion item. Characters that make up identifiers don't need to be listed here.
+pub fun completion-options/trigger-characters(v: completion-options): maybe<list<string>>
+  j-opt(unsafe/json(v), "triggerCharacters", fn(x0) conforms(x0, SList(SString)), fn(y) j-list(y).list/map(fn(x0) j-string(x0)))
+// The list of all possible characters that commit a completion. This field can be used if clients don't support individual commit characters per completion item. See `ClientCapabilities.textDocument.completion.completionItem.commitCharactersSupport`
+pub fun completion-options/all-commit-characters(v: completion-options): maybe<list<string>>
+  j-opt(unsafe/json(v), "allCommitCharacters", fn(x0) conforms(x0, SList(SString)), fn(y) j-list(y).list/map(fn(x0) j-string(x0)))
+// The server provides support to resolve additional information for a completion item.
+pub fun completion-options/resolve-provider(v: completion-options): maybe<bool>
+  j-opt(unsafe/json(v), "resolveProvider", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
+// The server supports the following `CompletionItem` specific capabilities.
+pub fun completion-options/completion-item(v: completion-options): maybe<completion-options-completion-item>
+  j-opt(unsafe/json(v), "completionItem", fn(x0) conforms(x0, shape-completion-options-completion-item), fn(y) unsafe/t-json(y))
+
+// Hover options.
+pub fun hover-options(work-done-progress: maybe<bool> = Nothing): hover-options
+  unsafe/t-json(j-obj([work-done-progress.maybe/map(fn(y) ("workDoneProgress", JSBool(y)))]))
+
+pub fun hover-options/work-done-progress(v: hover-options): maybe<bool>
+  j-opt(unsafe/json(v), "workDoneProgress", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
+
+// Server Capabilities for a SignatureHelpRequest.
+pub fun signature-help-options(work-done-progress: maybe<bool> = Nothing, trigger-characters: maybe<list<string>> = Nothing, retrigger-characters: maybe<list<string>> = Nothing): signature-help-options
+  unsafe/t-json(j-obj([work-done-progress.maybe/map(fn(y) ("workDoneProgress", JSBool(y))), trigger-characters.maybe/map(fn(y) ("triggerCharacters", JSList(y.list/map(fn(x0) JSString(x0))))), retrigger-characters.maybe/map(fn(y) ("retriggerCharacters", JSList(y.list/map(fn(x0) JSString(x0)))))]))
+
+pub fun signature-help-options/work-done-progress(v: signature-help-options): maybe<bool>
+  j-opt(unsafe/json(v), "workDoneProgress", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
+// List of characters that trigger signature help automatically.
+pub fun signature-help-options/trigger-characters(v: signature-help-options): maybe<list<string>>
+  j-opt(unsafe/json(v), "triggerCharacters", fn(x0) conforms(x0, SList(SString)), fn(y) j-list(y).list/map(fn(x0) j-string(x0)))
+// List of characters that re-trigger signature help.
+pub fun signature-help-options/retrigger-characters(v: signature-help-options): maybe<list<string>>
+  j-opt(unsafe/json(v), "retriggerCharacters", fn(x0) conforms(x0, SList(SString)), fn(y) j-list(y).list/map(fn(x0) j-string(x0)))
 
 // Server Capabilities for a DefinitionRequest.
 pub fun definition-options(work-done-progress: maybe<bool> = Nothing): definition-options
@@ -1583,6 +2702,13 @@ pub fun reference-options(work-done-progress: maybe<bool> = Nothing): reference-
   unsafe/t-json(j-obj([work-done-progress.maybe/map(fn(y) ("workDoneProgress", JSBool(y)))]))
 
 pub fun reference-options/work-done-progress(v: reference-options): maybe<bool>
+  j-opt(unsafe/json(v), "workDoneProgress", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
+
+// Provider options for a DocumentHighlightRequest.
+pub fun document-highlight-options(work-done-progress: maybe<bool> = Nothing): document-highlight-options
+  unsafe/t-json(j-obj([work-done-progress.maybe/map(fn(y) ("workDoneProgress", JSBool(y)))]))
+
+pub fun document-highlight-options/work-done-progress(v: document-highlight-options): maybe<bool>
   j-opt(unsafe/json(v), "workDoneProgress", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
 
 // A base for all symbol information.
@@ -1601,6 +2727,59 @@ pub fun base-symbol-information/tags(v: base-symbol-information): maybe<list<sym
 // The name of the symbol containing this symbol. This information is for user interface purposes (e.g. to render a qualifier in the user interface if necessary). It can't be used to re-infer a hierarchy for the document symbols.
 pub fun base-symbol-information/container-name(v: base-symbol-information): maybe<string>
   j-opt(unsafe/json(v), "containerName", fn(x0) conforms(x0, SString), fn(y) j-string(y))
+
+// Provider options for a DocumentSymbolRequest.
+pub fun document-symbol-options(work-done-progress: maybe<bool> = Nothing, label: maybe<string> = Nothing): document-symbol-options
+  unsafe/t-json(j-obj([work-done-progress.maybe/map(fn(y) ("workDoneProgress", JSBool(y))), label.maybe/map(fn(y) ("label", JSString(y)))]))
+
+pub fun document-symbol-options/work-done-progress(v: document-symbol-options): maybe<bool>
+  j-opt(unsafe/json(v), "workDoneProgress", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
+// A human-readable string that is shown when multiple outlines trees are shown for the same document.
+pub fun document-symbol-options/label(v: document-symbol-options): maybe<string>
+  j-opt(unsafe/json(v), "label", fn(x0) conforms(x0, SString), fn(y) j-string(y))
+
+// Provider options for a CodeActionRequest.
+pub fun code-action-options(work-done-progress: maybe<bool> = Nothing, code-action-kinds: maybe<list<code-action-kind>> = Nothing, resolve-provider: maybe<bool> = Nothing): code-action-options
+  unsafe/t-json(j-obj([work-done-progress.maybe/map(fn(y) ("workDoneProgress", JSBool(y))), code-action-kinds.maybe/map(fn(y) ("codeActionKinds", JSList(y.list/map(fn(x0) unsafe/json(x0))))), resolve-provider.maybe/map(fn(y) ("resolveProvider", JSBool(y)))]))
+
+pub fun code-action-options/work-done-progress(v: code-action-options): maybe<bool>
+  j-opt(unsafe/json(v), "workDoneProgress", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
+// CodeActionKinds that this server may return.
+pub fun code-action-options/code-action-kinds(v: code-action-options): maybe<list<code-action-kind>>
+  j-opt(unsafe/json(v), "codeActionKinds", fn(x0) conforms(x0, SList(shape-code-action-kind)), fn(y) j-list(y).list/map(fn(x0) unsafe/t-json(x0)))
+// The server provides support to resolve additional information for a code action.
+pub fun code-action-options/resolve-provider(v: code-action-options): maybe<bool>
+  j-opt(unsafe/json(v), "resolveProvider", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
+
+// Server capabilities for a WorkspaceSymbolRequest.
+pub fun workspace-symbol-options(work-done-progress: maybe<bool> = Nothing, resolve-provider: maybe<bool> = Nothing): workspace-symbol-options
+  unsafe/t-json(j-obj([work-done-progress.maybe/map(fn(y) ("workDoneProgress", JSBool(y))), resolve-provider.maybe/map(fn(y) ("resolveProvider", JSBool(y)))]))
+
+pub fun workspace-symbol-options/work-done-progress(v: workspace-symbol-options): maybe<bool>
+  j-opt(unsafe/json(v), "workDoneProgress", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
+// The server provides support to resolve additional information for a workspace symbol.
+pub fun workspace-symbol-options/resolve-provider(v: workspace-symbol-options): maybe<bool>
+  j-opt(unsafe/json(v), "resolveProvider", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
+
+// Code Lens provider options of a CodeLensRequest.
+pub fun code-lens-options(work-done-progress: maybe<bool> = Nothing, resolve-provider: maybe<bool> = Nothing): code-lens-options
+  unsafe/t-json(j-obj([work-done-progress.maybe/map(fn(y) ("workDoneProgress", JSBool(y))), resolve-provider.maybe/map(fn(y) ("resolveProvider", JSBool(y)))]))
+
+pub fun code-lens-options/work-done-progress(v: code-lens-options): maybe<bool>
+  j-opt(unsafe/json(v), "workDoneProgress", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
+// Code lens has a resolve provider as well.
+pub fun code-lens-options/resolve-provider(v: code-lens-options): maybe<bool>
+  j-opt(unsafe/json(v), "resolveProvider", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
+
+// Provider options for a DocumentLinkRequest.
+pub fun document-link-options(work-done-progress: maybe<bool> = Nothing, resolve-provider: maybe<bool> = Nothing): document-link-options
+  unsafe/t-json(j-obj([work-done-progress.maybe/map(fn(y) ("workDoneProgress", JSBool(y))), resolve-provider.maybe/map(fn(y) ("resolveProvider", JSBool(y)))]))
+
+pub fun document-link-options/work-done-progress(v: document-link-options): maybe<bool>
+  j-opt(unsafe/json(v), "workDoneProgress", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
+// Document links have a resolve provider as well.
+pub fun document-link-options/resolve-provider(v: document-link-options): maybe<bool>
+  j-opt(unsafe/json(v), "resolveProvider", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
 
 // Provider options for a DocumentFormattingRequest.
 pub fun document-formatting-options(work-done-progress: maybe<bool> = Nothing): document-formatting-options
@@ -1626,6 +2805,37 @@ pub fun document-on-type-formatting-options/first-trigger-character(v: document-
 // More trigger characters.
 pub fun document-on-type-formatting-options/more-trigger-character(v: document-on-type-formatting-options): maybe<list<string>>
   j-opt(unsafe/json(v), "moreTriggerCharacter", fn(x0) conforms(x0, SList(SString)), fn(y) j-list(y).list/map(fn(x0) j-string(x0)))
+
+// Provider options for a RenameRequest.
+pub fun rename-options(work-done-progress: maybe<bool> = Nothing, prepare-provider: maybe<bool> = Nothing): rename-options
+  unsafe/t-json(j-obj([work-done-progress.maybe/map(fn(y) ("workDoneProgress", JSBool(y))), prepare-provider.maybe/map(fn(y) ("prepareProvider", JSBool(y)))]))
+
+pub fun rename-options/work-done-progress(v: rename-options): maybe<bool>
+  j-opt(unsafe/json(v), "workDoneProgress", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
+// Renames should be checked and tested before being executed.
+pub fun rename-options/prepare-provider(v: rename-options): maybe<bool>
+  j-opt(unsafe/json(v), "prepareProvider", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
+
+// The server capabilities of a ExecuteCommandRequest.
+pub fun execute-command-options(commands: list<string>, work-done-progress: maybe<bool> = Nothing): execute-command-options
+  unsafe/t-json(j-obj([work-done-progress.maybe/map(fn(y) ("workDoneProgress", JSBool(y))), Just(("commands", JSList(commands.list/map(fn(x0) JSString(x0)))))]))
+
+pub fun execute-command-options/work-done-progress(v: execute-command-options): maybe<bool>
+  j-opt(unsafe/json(v), "workDoneProgress", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
+// The commands to be executed on the server
+pub fun execute-command-options/commands(v: execute-command-options): list<string>
+  j-list(j-req(unsafe/json(v), "commands")).list/map(fn(x0) j-string(x0))
+
+// @since 3.16.0
+pub fun semantic-tokens-legend(token-types: list<string>, token-modifiers: list<string>): semantic-tokens-legend
+  unsafe/t-json(j-obj([Just(("tokenTypes", JSList(token-types.list/map(fn(x0) JSString(x0))))), Just(("tokenModifiers", JSList(token-modifiers.list/map(fn(x0) JSString(x0)))))]))
+
+// The token types a server uses.
+pub fun semantic-tokens-legend/token-types(v: semantic-tokens-legend): list<string>
+  j-list(j-req(unsafe/json(v), "tokenTypes")).list/map(fn(x0) j-string(x0))
+// The token modifiers a server uses.
+pub fun semantic-tokens-legend/token-modifiers(v: semantic-tokens-legend): list<string>
+  j-list(j-req(unsafe/json(v), "tokenModifiers")).list/map(fn(x0) j-string(x0))
 
 // A generic resource operation.
 pub fun resource-operation(kind: string, annotation-id: maybe<change-annotation-identifier> = Nothing): resource-operation
@@ -1682,23 +2892,23 @@ pub fun save-options/text-document-sync-options-save(x: save-options): text-docu
 
 // The alternative a `text-document-sync-options-save` holds.
 pub type text-document-sync-options-save-view
-  Text-document-sync-options-save-bool(bool: bool)
-  Text-document-sync-options-save-save-options(save-options: save-options)
+  text-document-sync-options-save/Bool(bool: bool)
+  text-document-sync-options-save/SaveOptions(save-options: save-options)
 
 pub fun text-document-sync-options-save/view(v: text-document-sync-options-save): text-document-sync-options-save-view
   val j = unsafe/json(v)
-  if conforms(j, SBool) then Text-document-sync-options-save-bool(j-bool(j))
-  else Text-document-sync-options-save-save-options(unsafe/t-json(j))
+  if conforms(j, SBool) then text-document-sync-options-save/Bool(j-bool(j))
+  else text-document-sync-options-save/SaveOptions(unsafe/t-json(j))
 
 pub fun text-document-sync-options-save/cases(v: text-document-sync-options-save, bool: bool -> e a, save-options: save-options -> e a): e a
   match v.view
-    Text-document-sync-options-save-bool(x) -> bool(x)
-    Text-document-sync-options-save-save-options(x) -> save-options(x)
+    text-document-sync-options-save/Bool(x) -> bool(x)
+    text-document-sync-options-save/SaveOptions(x) -> save-options(x)
 
 pub fun text-document-sync-options-save/as-bool(v: text-document-sync-options-save): maybe<bool>
-  match v.view { Text-document-sync-options-save-bool(x) -> Just(x); _ -> Nothing }
+  match v.view { text-document-sync-options-save/Bool(x) -> Just(x); _ -> Nothing }
 pub fun text-document-sync-options-save/as-save-options(v: text-document-sync-options-save): maybe<save-options>
-  match v.view { Text-document-sync-options-save-save-options(x) -> Just(x); _ -> Nothing }
+  match v.view { text-document-sync-options-save/SaveOptions(x) -> Just(x); _ -> Nothing }
 
 pub fun text-document-sync-options(open-close: maybe<bool> = Nothing, change: maybe<text-document-sync-kind> = Nothing, will-save: maybe<bool> = Nothing, will-save-wait-until: maybe<bool> = Nothing, save: maybe<text-document-sync-options-save> = Nothing): text-document-sync-options
   unsafe/t-json(j-obj([open-close.maybe/map(fn(y) ("openClose", JSBool(y))), change.maybe/map(fn(y) ("change", unsafe/json(y))), will-save.maybe/map(fn(y) ("willSave", JSBool(y))), will-save-wait-until.maybe/map(fn(y) ("willSaveWaitUntil", JSBool(y))), save.maybe/map(fn(y) ("save", unsafe/json(y)))]))
@@ -1719,78 +2929,6 @@ pub fun text-document-sync-options/will-save-wait-until(v: text-document-sync-op
 pub fun text-document-sync-options/save(v: text-document-sync-options): maybe<text-document-sync-options-save>
   j-opt(unsafe/json(v), "save", fn(x0) conforms(x0, shape-text-document-sync-options-save), fn(y) unsafe/t-json(y))
 
-pub fun notebook-document-filter-notebook-type(notebook-type: string, scheme: maybe<string> = Nothing, pattern: maybe<string> = Nothing): notebook-document-filter-notebook-type
-  unsafe/t-json(j-obj([Just(("notebookType", JSString(notebook-type))), scheme.maybe/map(fn(y) ("scheme", JSString(y))), pattern.maybe/map(fn(y) ("pattern", JSString(y)))]))
-
-// The type of the enclosing notebook.
-pub fun notebook-document-filter-notebook-type/notebook-type(v: notebook-document-filter-notebook-type): string
-  j-string(j-req(unsafe/json(v), "notebookType"))
-// A Uri Uri.scheme scheme, like `file` or `untitled`.
-pub fun notebook-document-filter-notebook-type/scheme(v: notebook-document-filter-notebook-type): maybe<string>
-  j-opt(unsafe/json(v), "scheme", fn(x0) conforms(x0, SString), fn(y) j-string(y))
-// A glob pattern.
-pub fun notebook-document-filter-notebook-type/pattern(v: notebook-document-filter-notebook-type): maybe<string>
-  j-opt(unsafe/json(v), "pattern", fn(x0) conforms(x0, SString), fn(y) j-string(y))
-
-pub fun notebook-document-filter-scheme(scheme: string, notebook-type: maybe<string> = Nothing, pattern: maybe<string> = Nothing): notebook-document-filter-scheme
-  unsafe/t-json(j-obj([notebook-type.maybe/map(fn(y) ("notebookType", JSString(y))), Just(("scheme", JSString(scheme))), pattern.maybe/map(fn(y) ("pattern", JSString(y)))]))
-
-// The type of the enclosing notebook.
-pub fun notebook-document-filter-scheme/notebook-type(v: notebook-document-filter-scheme): maybe<string>
-  j-opt(unsafe/json(v), "notebookType", fn(x0) conforms(x0, SString), fn(y) j-string(y))
-// A Uri Uri.scheme scheme, like `file` or `untitled`.
-pub fun notebook-document-filter-scheme/scheme(v: notebook-document-filter-scheme): string
-  j-string(j-req(unsafe/json(v), "scheme"))
-// A glob pattern.
-pub fun notebook-document-filter-scheme/pattern(v: notebook-document-filter-scheme): maybe<string>
-  j-opt(unsafe/json(v), "pattern", fn(x0) conforms(x0, SString), fn(y) j-string(y))
-
-pub fun notebook-document-filter-pattern(pattern: string, notebook-type: maybe<string> = Nothing, scheme: maybe<string> = Nothing): notebook-document-filter-pattern
-  unsafe/t-json(j-obj([notebook-type.maybe/map(fn(y) ("notebookType", JSString(y))), scheme.maybe/map(fn(y) ("scheme", JSString(y))), Just(("pattern", JSString(pattern)))]))
-
-// The type of the enclosing notebook.
-pub fun notebook-document-filter-pattern/notebook-type(v: notebook-document-filter-pattern): maybe<string>
-  j-opt(unsafe/json(v), "notebookType", fn(x0) conforms(x0, SString), fn(y) j-string(y))
-// A Uri Uri.scheme scheme, like `file` or `untitled`.
-pub fun notebook-document-filter-pattern/scheme(v: notebook-document-filter-pattern): maybe<string>
-  j-opt(unsafe/json(v), "scheme", fn(x0) conforms(x0, SString), fn(y) j-string(y))
-// A glob pattern.
-pub fun notebook-document-filter-pattern/pattern(v: notebook-document-filter-pattern): string
-  j-string(j-req(unsafe/json(v), "pattern"))
-
-// A notebook document filter denotes a notebook document by different properties. The properties will be match against the notebook's URI (same as with documents)
-pub fun notebook-type/notebook-document-filter(x: notebook-document-filter-notebook-type): notebook-document-filter
-  unsafe/t-json(unsafe/json(x))
-pub fun scheme/notebook-document-filter(x: notebook-document-filter-scheme): notebook-document-filter
-  unsafe/t-json(unsafe/json(x))
-pub fun pattern/notebook-document-filter(x: notebook-document-filter-pattern): notebook-document-filter
-  unsafe/t-json(unsafe/json(x))
-
-// The alternative a `notebook-document-filter` holds.
-pub type notebook-document-filter-view
-  Notebook-document-filter-notebook-type(notebook-type: notebook-document-filter-notebook-type)
-  Notebook-document-filter-scheme(scheme: notebook-document-filter-scheme)
-  Notebook-document-filter-pattern(pattern: notebook-document-filter-pattern)
-
-pub fun notebook-document-filter/view(v: notebook-document-filter): notebook-document-filter-view
-  val j = unsafe/json(v)
-  if conforms(j, shape-notebook-document-filter-notebook-type) then Notebook-document-filter-notebook-type(unsafe/t-json(j))
-  elif conforms(j, shape-notebook-document-filter-scheme) then Notebook-document-filter-scheme(unsafe/t-json(j))
-  else Notebook-document-filter-pattern(unsafe/t-json(j))
-
-pub fun notebook-document-filter/cases(v: notebook-document-filter, notebook-type: notebook-document-filter-notebook-type -> e a, scheme: notebook-document-filter-scheme -> e a, pattern: notebook-document-filter-pattern -> e a): e a
-  match v.view
-    Notebook-document-filter-notebook-type(x) -> notebook-type(x)
-    Notebook-document-filter-scheme(x) -> scheme(x)
-    Notebook-document-filter-pattern(x) -> pattern(x)
-
-pub fun notebook-document-filter/as-notebook-type(v: notebook-document-filter): maybe<notebook-document-filter-notebook-type>
-  match v.view { Notebook-document-filter-notebook-type(x) -> Just(x); _ -> Nothing }
-pub fun notebook-document-filter/as-scheme(v: notebook-document-filter): maybe<notebook-document-filter-scheme>
-  match v.view { Notebook-document-filter-scheme(x) -> Just(x); _ -> Nothing }
-pub fun notebook-document-filter/as-pattern(v: notebook-document-filter): maybe<notebook-document-filter-pattern>
-  match v.view { Notebook-document-filter-pattern(x) -> Just(x); _ -> Nothing }
-
 pub fun string/notebook-document-sync-options-notebook-selector-notebook-notebook(x: string): notebook-document-sync-options-notebook-selector-notebook-notebook
   unsafe/t-json(JSString(x))
 pub fun notebook-document-filter/notebook-document-sync-options-notebook-selector-notebook-notebook(x: notebook-document-filter): notebook-document-sync-options-notebook-selector-notebook-notebook
@@ -1798,23 +2936,23 @@ pub fun notebook-document-filter/notebook-document-sync-options-notebook-selecto
 
 // The alternative a `notebook-document-sync-options-notebook-selector-notebook-notebook` holds.
 pub type notebook-document-sync-options-notebook-selector-notebook-notebook-view
-  Notebook-document-sync-options-notebook-selector-notebook-notebook-string(string: string)
-  Notebook-document-sync-options-notebook-selector-notebook-notebook-notebook-document-filter(notebook-document-filter: notebook-document-filter)
+  notebook-document-sync-options-notebook-selector-notebook-notebook/String(string: string)
+  notebook-document-sync-options-notebook-selector-notebook-notebook/NotebookDocumentFilter(notebook-document-filter: notebook-document-filter)
 
 pub fun notebook-document-sync-options-notebook-selector-notebook-notebook/view(v: notebook-document-sync-options-notebook-selector-notebook-notebook): notebook-document-sync-options-notebook-selector-notebook-notebook-view
   val j = unsafe/json(v)
-  if conforms(j, SString) then Notebook-document-sync-options-notebook-selector-notebook-notebook-string(j-string(j))
-  else Notebook-document-sync-options-notebook-selector-notebook-notebook-notebook-document-filter(unsafe/t-json(j))
+  if conforms(j, SString) then notebook-document-sync-options-notebook-selector-notebook-notebook/String(j-string(j))
+  else notebook-document-sync-options-notebook-selector-notebook-notebook/NotebookDocumentFilter(unsafe/t-json(j))
 
 pub fun notebook-document-sync-options-notebook-selector-notebook-notebook/cases(v: notebook-document-sync-options-notebook-selector-notebook-notebook, string: string -> e a, notebook-document-filter: notebook-document-filter -> e a): e a
   match v.view
-    Notebook-document-sync-options-notebook-selector-notebook-notebook-string(x) -> string(x)
-    Notebook-document-sync-options-notebook-selector-notebook-notebook-notebook-document-filter(x) -> notebook-document-filter(x)
+    notebook-document-sync-options-notebook-selector-notebook-notebook/String(x) -> string(x)
+    notebook-document-sync-options-notebook-selector-notebook-notebook/NotebookDocumentFilter(x) -> notebook-document-filter(x)
 
 pub fun notebook-document-sync-options-notebook-selector-notebook-notebook/as-string(v: notebook-document-sync-options-notebook-selector-notebook-notebook): maybe<string>
-  match v.view { Notebook-document-sync-options-notebook-selector-notebook-notebook-string(x) -> Just(x); _ -> Nothing }
+  match v.view { notebook-document-sync-options-notebook-selector-notebook-notebook/String(x) -> Just(x); _ -> Nothing }
 pub fun notebook-document-sync-options-notebook-selector-notebook-notebook/as-notebook-document-filter(v: notebook-document-sync-options-notebook-selector-notebook-notebook): maybe<notebook-document-filter>
-  match v.view { Notebook-document-sync-options-notebook-selector-notebook-notebook-notebook-document-filter(x) -> Just(x); _ -> Nothing }
+  match v.view { notebook-document-sync-options-notebook-selector-notebook-notebook/NotebookDocumentFilter(x) -> Just(x); _ -> Nothing }
 
 pub fun notebook-document-sync-options-notebook-selector-notebook-cells(language: string): notebook-document-sync-options-notebook-selector-notebook-cells
   unsafe/t-json(j-obj([Just(("language", JSString(language)))]))
@@ -1839,23 +2977,23 @@ pub fun notebook-document-filter/notebook-document-sync-options-notebook-selecto
 
 // The alternative a `notebook-document-sync-options-notebook-selector-cells-notebook` holds.
 pub type notebook-document-sync-options-notebook-selector-cells-notebook-view
-  Notebook-document-sync-options-notebook-selector-cells-notebook-string(string: string)
-  Notebook-document-sync-options-notebook-selector-cells-notebook-notebook-document-filter(notebook-document-filter: notebook-document-filter)
+  notebook-document-sync-options-notebook-selector-cells-notebook/String(string: string)
+  notebook-document-sync-options-notebook-selector-cells-notebook/NotebookDocumentFilter(notebook-document-filter: notebook-document-filter)
 
 pub fun notebook-document-sync-options-notebook-selector-cells-notebook/view(v: notebook-document-sync-options-notebook-selector-cells-notebook): notebook-document-sync-options-notebook-selector-cells-notebook-view
   val j = unsafe/json(v)
-  if conforms(j, SString) then Notebook-document-sync-options-notebook-selector-cells-notebook-string(j-string(j))
-  else Notebook-document-sync-options-notebook-selector-cells-notebook-notebook-document-filter(unsafe/t-json(j))
+  if conforms(j, SString) then notebook-document-sync-options-notebook-selector-cells-notebook/String(j-string(j))
+  else notebook-document-sync-options-notebook-selector-cells-notebook/NotebookDocumentFilter(unsafe/t-json(j))
 
 pub fun notebook-document-sync-options-notebook-selector-cells-notebook/cases(v: notebook-document-sync-options-notebook-selector-cells-notebook, string: string -> e a, notebook-document-filter: notebook-document-filter -> e a): e a
   match v.view
-    Notebook-document-sync-options-notebook-selector-cells-notebook-string(x) -> string(x)
-    Notebook-document-sync-options-notebook-selector-cells-notebook-notebook-document-filter(x) -> notebook-document-filter(x)
+    notebook-document-sync-options-notebook-selector-cells-notebook/String(x) -> string(x)
+    notebook-document-sync-options-notebook-selector-cells-notebook/NotebookDocumentFilter(x) -> notebook-document-filter(x)
 
 pub fun notebook-document-sync-options-notebook-selector-cells-notebook/as-string(v: notebook-document-sync-options-notebook-selector-cells-notebook): maybe<string>
-  match v.view { Notebook-document-sync-options-notebook-selector-cells-notebook-string(x) -> Just(x); _ -> Nothing }
+  match v.view { notebook-document-sync-options-notebook-selector-cells-notebook/String(x) -> Just(x); _ -> Nothing }
 pub fun notebook-document-sync-options-notebook-selector-cells-notebook/as-notebook-document-filter(v: notebook-document-sync-options-notebook-selector-cells-notebook): maybe<notebook-document-filter>
-  match v.view { Notebook-document-sync-options-notebook-selector-cells-notebook-notebook-document-filter(x) -> Just(x); _ -> Nothing }
+  match v.view { notebook-document-sync-options-notebook-selector-cells-notebook/NotebookDocumentFilter(x) -> Just(x); _ -> Nothing }
 
 pub fun notebook-document-sync-options-notebook-selector-cells-cells(language: string): notebook-document-sync-options-notebook-selector-cells-cells
   unsafe/t-json(j-obj([Just(("language", JSString(language)))]))
@@ -1880,23 +3018,23 @@ pub fun cells/notebook-document-sync-options-notebook-selector(x: notebook-docum
 
 // The alternative a `notebook-document-sync-options-notebook-selector` holds.
 pub type notebook-document-sync-options-notebook-selector-view
-  Notebook-document-sync-options-notebook-selector-notebook(notebook: notebook-document-sync-options-notebook-selector-notebook)
-  Notebook-document-sync-options-notebook-selector-cells(cells: notebook-document-sync-options-notebook-selector-cells)
+  notebook-document-sync-options-notebook-selector/Notebook(notebook: notebook-document-sync-options-notebook-selector-notebook)
+  notebook-document-sync-options-notebook-selector/Cells(cells: notebook-document-sync-options-notebook-selector-cells)
 
 pub fun notebook-document-sync-options-notebook-selector/view(v: notebook-document-sync-options-notebook-selector): notebook-document-sync-options-notebook-selector-view
   val j = unsafe/json(v)
-  if conforms(j, shape-notebook-document-sync-options-notebook-selector-notebook) then Notebook-document-sync-options-notebook-selector-notebook(unsafe/t-json(j))
-  else Notebook-document-sync-options-notebook-selector-cells(unsafe/t-json(j))
+  if conforms(j, shape-notebook-document-sync-options-notebook-selector-notebook) then notebook-document-sync-options-notebook-selector/Notebook(unsafe/t-json(j))
+  else notebook-document-sync-options-notebook-selector/Cells(unsafe/t-json(j))
 
 pub fun notebook-document-sync-options-notebook-selector/cases(v: notebook-document-sync-options-notebook-selector, notebook: notebook-document-sync-options-notebook-selector-notebook -> e a, cells: notebook-document-sync-options-notebook-selector-cells -> e a): e a
   match v.view
-    Notebook-document-sync-options-notebook-selector-notebook(x) -> notebook(x)
-    Notebook-document-sync-options-notebook-selector-cells(x) -> cells(x)
+    notebook-document-sync-options-notebook-selector/Notebook(x) -> notebook(x)
+    notebook-document-sync-options-notebook-selector/Cells(x) -> cells(x)
 
 pub fun notebook-document-sync-options-notebook-selector/as-notebook(v: notebook-document-sync-options-notebook-selector): maybe<notebook-document-sync-options-notebook-selector-notebook>
-  match v.view { Notebook-document-sync-options-notebook-selector-notebook(x) -> Just(x); _ -> Nothing }
+  match v.view { notebook-document-sync-options-notebook-selector/Notebook(x) -> Just(x); _ -> Nothing }
 pub fun notebook-document-sync-options-notebook-selector/as-cells(v: notebook-document-sync-options-notebook-selector): maybe<notebook-document-sync-options-notebook-selector-cells>
-  match v.view { Notebook-document-sync-options-notebook-selector-cells(x) -> Just(x); _ -> Nothing }
+  match v.view { notebook-document-sync-options-notebook-selector/Cells(x) -> Just(x); _ -> Nothing }
 
 // Options specific to a notebook plus its cells to be synced to the server.
 pub fun notebook-document-sync-options(notebook-selector: list<notebook-document-sync-options-notebook-selector>, save: maybe<bool> = Nothing): notebook-document-sync-options
@@ -1916,23 +3054,23 @@ pub fun notebook-document-filter/notebook-document-sync-registration-options-not
 
 // The alternative a `notebook-document-sync-registration-options-notebook-selector-notebook-notebook` holds.
 pub type notebook-document-sync-registration-options-notebook-selector-notebook-notebook-view
-  Notebook-document-sync-registration-options-notebook-selector-notebook-notebook-string(string: string)
-  Notebook-document-sync-registration-options-notebook-selector-notebook-notebook-notebook-document-filter(notebook-document-filter: notebook-document-filter)
+  notebook-document-sync-registration-options-notebook-selector-notebook-notebook/String(string: string)
+  notebook-document-sync-registration-options-notebook-selector-notebook-notebook/NotebookDocumentFilter(notebook-document-filter: notebook-document-filter)
 
 pub fun notebook-document-sync-registration-options-notebook-selector-notebook-notebook/view(v: notebook-document-sync-registration-options-notebook-selector-notebook-notebook): notebook-document-sync-registration-options-notebook-selector-notebook-notebook-view
   val j = unsafe/json(v)
-  if conforms(j, SString) then Notebook-document-sync-registration-options-notebook-selector-notebook-notebook-string(j-string(j))
-  else Notebook-document-sync-registration-options-notebook-selector-notebook-notebook-notebook-document-filter(unsafe/t-json(j))
+  if conforms(j, SString) then notebook-document-sync-registration-options-notebook-selector-notebook-notebook/String(j-string(j))
+  else notebook-document-sync-registration-options-notebook-selector-notebook-notebook/NotebookDocumentFilter(unsafe/t-json(j))
 
 pub fun notebook-document-sync-registration-options-notebook-selector-notebook-notebook/cases(v: notebook-document-sync-registration-options-notebook-selector-notebook-notebook, string: string -> e a, notebook-document-filter: notebook-document-filter -> e a): e a
   match v.view
-    Notebook-document-sync-registration-options-notebook-selector-notebook-notebook-string(x) -> string(x)
-    Notebook-document-sync-registration-options-notebook-selector-notebook-notebook-notebook-document-filter(x) -> notebook-document-filter(x)
+    notebook-document-sync-registration-options-notebook-selector-notebook-notebook/String(x) -> string(x)
+    notebook-document-sync-registration-options-notebook-selector-notebook-notebook/NotebookDocumentFilter(x) -> notebook-document-filter(x)
 
 pub fun notebook-document-sync-registration-options-notebook-selector-notebook-notebook/as-string(v: notebook-document-sync-registration-options-notebook-selector-notebook-notebook): maybe<string>
-  match v.view { Notebook-document-sync-registration-options-notebook-selector-notebook-notebook-string(x) -> Just(x); _ -> Nothing }
+  match v.view { notebook-document-sync-registration-options-notebook-selector-notebook-notebook/String(x) -> Just(x); _ -> Nothing }
 pub fun notebook-document-sync-registration-options-notebook-selector-notebook-notebook/as-notebook-document-filter(v: notebook-document-sync-registration-options-notebook-selector-notebook-notebook): maybe<notebook-document-filter>
-  match v.view { Notebook-document-sync-registration-options-notebook-selector-notebook-notebook-notebook-document-filter(x) -> Just(x); _ -> Nothing }
+  match v.view { notebook-document-sync-registration-options-notebook-selector-notebook-notebook/NotebookDocumentFilter(x) -> Just(x); _ -> Nothing }
 
 pub fun notebook-document-sync-registration-options-notebook-selector-notebook-cells(language: string): notebook-document-sync-registration-options-notebook-selector-notebook-cells
   unsafe/t-json(j-obj([Just(("language", JSString(language)))]))
@@ -1957,23 +3095,23 @@ pub fun notebook-document-filter/notebook-document-sync-registration-options-not
 
 // The alternative a `notebook-document-sync-registration-options-notebook-selector-cells-notebook` holds.
 pub type notebook-document-sync-registration-options-notebook-selector-cells-notebook-view
-  Notebook-document-sync-registration-options-notebook-selector-cells-notebook-string(string: string)
-  Notebook-document-sync-registration-options-notebook-selector-cells-notebook-notebook-document-filter(notebook-document-filter: notebook-document-filter)
+  notebook-document-sync-registration-options-notebook-selector-cells-notebook/String(string: string)
+  notebook-document-sync-registration-options-notebook-selector-cells-notebook/NotebookDocumentFilter(notebook-document-filter: notebook-document-filter)
 
 pub fun notebook-document-sync-registration-options-notebook-selector-cells-notebook/view(v: notebook-document-sync-registration-options-notebook-selector-cells-notebook): notebook-document-sync-registration-options-notebook-selector-cells-notebook-view
   val j = unsafe/json(v)
-  if conforms(j, SString) then Notebook-document-sync-registration-options-notebook-selector-cells-notebook-string(j-string(j))
-  else Notebook-document-sync-registration-options-notebook-selector-cells-notebook-notebook-document-filter(unsafe/t-json(j))
+  if conforms(j, SString) then notebook-document-sync-registration-options-notebook-selector-cells-notebook/String(j-string(j))
+  else notebook-document-sync-registration-options-notebook-selector-cells-notebook/NotebookDocumentFilter(unsafe/t-json(j))
 
 pub fun notebook-document-sync-registration-options-notebook-selector-cells-notebook/cases(v: notebook-document-sync-registration-options-notebook-selector-cells-notebook, string: string -> e a, notebook-document-filter: notebook-document-filter -> e a): e a
   match v.view
-    Notebook-document-sync-registration-options-notebook-selector-cells-notebook-string(x) -> string(x)
-    Notebook-document-sync-registration-options-notebook-selector-cells-notebook-notebook-document-filter(x) -> notebook-document-filter(x)
+    notebook-document-sync-registration-options-notebook-selector-cells-notebook/String(x) -> string(x)
+    notebook-document-sync-registration-options-notebook-selector-cells-notebook/NotebookDocumentFilter(x) -> notebook-document-filter(x)
 
 pub fun notebook-document-sync-registration-options-notebook-selector-cells-notebook/as-string(v: notebook-document-sync-registration-options-notebook-selector-cells-notebook): maybe<string>
-  match v.view { Notebook-document-sync-registration-options-notebook-selector-cells-notebook-string(x) -> Just(x); _ -> Nothing }
+  match v.view { notebook-document-sync-registration-options-notebook-selector-cells-notebook/String(x) -> Just(x); _ -> Nothing }
 pub fun notebook-document-sync-registration-options-notebook-selector-cells-notebook/as-notebook-document-filter(v: notebook-document-sync-registration-options-notebook-selector-cells-notebook): maybe<notebook-document-filter>
-  match v.view { Notebook-document-sync-registration-options-notebook-selector-cells-notebook-notebook-document-filter(x) -> Just(x); _ -> Nothing }
+  match v.view { notebook-document-sync-registration-options-notebook-selector-cells-notebook/NotebookDocumentFilter(x) -> Just(x); _ -> Nothing }
 
 pub fun notebook-document-sync-registration-options-notebook-selector-cells-cells(language: string): notebook-document-sync-registration-options-notebook-selector-cells-cells
   unsafe/t-json(j-obj([Just(("language", JSString(language)))]))
@@ -1998,23 +3136,23 @@ pub fun cells/notebook-document-sync-registration-options-notebook-selector(x: n
 
 // The alternative a `notebook-document-sync-registration-options-notebook-selector` holds.
 pub type notebook-document-sync-registration-options-notebook-selector-view
-  Notebook-document-sync-registration-options-notebook-selector-notebook(notebook: notebook-document-sync-registration-options-notebook-selector-notebook)
-  Notebook-document-sync-registration-options-notebook-selector-cells(cells: notebook-document-sync-registration-options-notebook-selector-cells)
+  notebook-document-sync-registration-options-notebook-selector/Notebook(notebook: notebook-document-sync-registration-options-notebook-selector-notebook)
+  notebook-document-sync-registration-options-notebook-selector/Cells(cells: notebook-document-sync-registration-options-notebook-selector-cells)
 
 pub fun notebook-document-sync-registration-options-notebook-selector/view(v: notebook-document-sync-registration-options-notebook-selector): notebook-document-sync-registration-options-notebook-selector-view
   val j = unsafe/json(v)
-  if conforms(j, shape-notebook-document-sync-registration-options-notebook-selector-notebook) then Notebook-document-sync-registration-options-notebook-selector-notebook(unsafe/t-json(j))
-  else Notebook-document-sync-registration-options-notebook-selector-cells(unsafe/t-json(j))
+  if conforms(j, shape-notebook-document-sync-registration-options-notebook-selector-notebook) then notebook-document-sync-registration-options-notebook-selector/Notebook(unsafe/t-json(j))
+  else notebook-document-sync-registration-options-notebook-selector/Cells(unsafe/t-json(j))
 
 pub fun notebook-document-sync-registration-options-notebook-selector/cases(v: notebook-document-sync-registration-options-notebook-selector, notebook: notebook-document-sync-registration-options-notebook-selector-notebook -> e a, cells: notebook-document-sync-registration-options-notebook-selector-cells -> e a): e a
   match v.view
-    Notebook-document-sync-registration-options-notebook-selector-notebook(x) -> notebook(x)
-    Notebook-document-sync-registration-options-notebook-selector-cells(x) -> cells(x)
+    notebook-document-sync-registration-options-notebook-selector/Notebook(x) -> notebook(x)
+    notebook-document-sync-registration-options-notebook-selector/Cells(x) -> cells(x)
 
 pub fun notebook-document-sync-registration-options-notebook-selector/as-notebook(v: notebook-document-sync-registration-options-notebook-selector): maybe<notebook-document-sync-registration-options-notebook-selector-notebook>
-  match v.view { Notebook-document-sync-registration-options-notebook-selector-notebook(x) -> Just(x); _ -> Nothing }
+  match v.view { notebook-document-sync-registration-options-notebook-selector/Notebook(x) -> Just(x); _ -> Nothing }
 pub fun notebook-document-sync-registration-options-notebook-selector/as-cells(v: notebook-document-sync-registration-options-notebook-selector): maybe<notebook-document-sync-registration-options-notebook-selector-cells>
-  match v.view { Notebook-document-sync-registration-options-notebook-selector-cells(x) -> Just(x); _ -> Nothing }
+  match v.view { notebook-document-sync-registration-options-notebook-selector/Cells(x) -> Just(x); _ -> Nothing }
 
 // Registration options specific to a notebook.
 pub fun notebook-document-sync-registration-options(notebook-selector: list<notebook-document-sync-registration-options-notebook-selector>, save: maybe<bool> = Nothing, id: maybe<string> = Nothing): notebook-document-sync-registration-options
@@ -2029,6 +3167,41 @@ pub fun notebook-document-sync-registration-options/save(v: notebook-document-sy
 // The id used to register the request. The id can be used to deregister the request again. See also Registration#id.
 pub fun notebook-document-sync-registration-options/id(v: notebook-document-sync-registration-options): maybe<string>
   j-opt(unsafe/json(v), "id", fn(x0) conforms(x0, SString), fn(y) j-string(y))
+
+pub fun string/workspace-folders-server-capabilities-change-notifications(x: string): workspace-folders-server-capabilities-change-notifications
+  unsafe/t-json(JSString(x))
+pub fun bool/workspace-folders-server-capabilities-change-notifications(x: bool): workspace-folders-server-capabilities-change-notifications
+  unsafe/t-json(JSBool(x))
+
+// The alternative a `workspace-folders-server-capabilities-change-notifications` holds.
+pub type workspace-folders-server-capabilities-change-notifications-view
+  workspace-folders-server-capabilities-change-notifications/String(string: string)
+  workspace-folders-server-capabilities-change-notifications/Bool(bool: bool)
+
+pub fun workspace-folders-server-capabilities-change-notifications/view(v: workspace-folders-server-capabilities-change-notifications): workspace-folders-server-capabilities-change-notifications-view
+  val j = unsafe/json(v)
+  if conforms(j, SString) then workspace-folders-server-capabilities-change-notifications/String(j-string(j))
+  else workspace-folders-server-capabilities-change-notifications/Bool(j-bool(j))
+
+pub fun workspace-folders-server-capabilities-change-notifications/cases(v: workspace-folders-server-capabilities-change-notifications, string: string -> e a, bool: bool -> e a): e a
+  match v.view
+    workspace-folders-server-capabilities-change-notifications/String(x) -> string(x)
+    workspace-folders-server-capabilities-change-notifications/Bool(x) -> bool(x)
+
+pub fun workspace-folders-server-capabilities-change-notifications/as-string(v: workspace-folders-server-capabilities-change-notifications): maybe<string>
+  match v.view { workspace-folders-server-capabilities-change-notifications/String(x) -> Just(x); _ -> Nothing }
+pub fun workspace-folders-server-capabilities-change-notifications/as-bool(v: workspace-folders-server-capabilities-change-notifications): maybe<bool>
+  match v.view { workspace-folders-server-capabilities-change-notifications/Bool(x) -> Just(x); _ -> Nothing }
+
+pub fun workspace-folders-server-capabilities(supported: maybe<bool> = Nothing, change-notifications: maybe<workspace-folders-server-capabilities-change-notifications> = Nothing): workspace-folders-server-capabilities
+  unsafe/t-json(j-obj([supported.maybe/map(fn(y) ("supported", JSBool(y))), change-notifications.maybe/map(fn(y) ("changeNotifications", unsafe/json(y)))]))
+
+// The server has support for workspace folders
+pub fun workspace-folders-server-capabilities/supported(v: workspace-folders-server-capabilities): maybe<bool>
+  j-opt(unsafe/json(v), "supported", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
+// Whether the server wants to receive workspace folder change notifications.
+pub fun workspace-folders-server-capabilities/change-notifications(v: workspace-folders-server-capabilities): maybe<workspace-folders-server-capabilities-change-notifications>
+  j-opt(unsafe/json(v), "changeNotifications", fn(x0) conforms(x0, shape-workspace-folders-server-capabilities-change-notifications), fn(y) unsafe/t-json(y))
 
 // Options for notifications/requests for user operations on files.
 pub fun file-operation-options(did-create: maybe<file-operation-registration-options> = Nothing, will-create: maybe<file-operation-registration-options> = Nothing, did-rename: maybe<file-operation-registration-options> = Nothing, will-rename: maybe<file-operation-registration-options> = Nothing, did-delete: maybe<file-operation-registration-options> = Nothing, will-delete: maybe<file-operation-registration-options> = Nothing): file-operation-options
@@ -2052,42 +3225,6 @@ pub fun file-operation-options/did-delete(v: file-operation-options): maybe<file
 // The server is interested in receiving willDeleteFiles file requests.
 pub fun file-operation-options/will-delete(v: file-operation-options): maybe<file-operation-registration-options>
   j-opt(unsafe/json(v), "willDelete", fn(x0) conforms(x0, shape-file-operation-registration-options), fn(y) unsafe/t-json(y))
-
-pub fun string/notebook-cell-text-document-filter-notebook(x: string): notebook-cell-text-document-filter-notebook
-  unsafe/t-json(JSString(x))
-pub fun notebook-document-filter/notebook-cell-text-document-filter-notebook(x: notebook-document-filter): notebook-cell-text-document-filter-notebook
-  unsafe/t-json(unsafe/json(x))
-
-// The alternative a `notebook-cell-text-document-filter-notebook` holds.
-pub type notebook-cell-text-document-filter-notebook-view
-  Notebook-cell-text-document-filter-notebook-string(string: string)
-  Notebook-cell-text-document-filter-notebook-notebook-document-filter(notebook-document-filter: notebook-document-filter)
-
-pub fun notebook-cell-text-document-filter-notebook/view(v: notebook-cell-text-document-filter-notebook): notebook-cell-text-document-filter-notebook-view
-  val j = unsafe/json(v)
-  if conforms(j, SString) then Notebook-cell-text-document-filter-notebook-string(j-string(j))
-  else Notebook-cell-text-document-filter-notebook-notebook-document-filter(unsafe/t-json(j))
-
-pub fun notebook-cell-text-document-filter-notebook/cases(v: notebook-cell-text-document-filter-notebook, string: string -> e a, notebook-document-filter: notebook-document-filter -> e a): e a
-  match v.view
-    Notebook-cell-text-document-filter-notebook-string(x) -> string(x)
-    Notebook-cell-text-document-filter-notebook-notebook-document-filter(x) -> notebook-document-filter(x)
-
-pub fun notebook-cell-text-document-filter-notebook/as-string(v: notebook-cell-text-document-filter-notebook): maybe<string>
-  match v.view { Notebook-cell-text-document-filter-notebook-string(x) -> Just(x); _ -> Nothing }
-pub fun notebook-cell-text-document-filter-notebook/as-notebook-document-filter(v: notebook-cell-text-document-filter-notebook): maybe<notebook-document-filter>
-  match v.view { Notebook-cell-text-document-filter-notebook-notebook-document-filter(x) -> Just(x); _ -> Nothing }
-
-// A notebook cell text document filter denotes a cell text document by different properties.
-pub fun notebook-cell-text-document-filter(notebook: notebook-cell-text-document-filter-notebook, language: maybe<string> = Nothing): notebook-cell-text-document-filter
-  unsafe/t-json(j-obj([Just(("notebook", unsafe/json(notebook))), language.maybe/map(fn(y) ("language", JSString(y)))]))
-
-// A filter that matches against the notebook containing the notebook cell. If a string value is provided it matches against the notebook type. '*' matches every notebook.
-pub fun notebook-cell-text-document-filter/notebook(v: notebook-cell-text-document-filter): notebook-cell-text-document-filter-notebook
-  unsafe/t-json(j-req(unsafe/json(v), "notebook"))
-// A language id like `python`.
-pub fun notebook-cell-text-document-filter/language(v: notebook-cell-text-document-filter): maybe<string>
-  j-opt(unsafe/json(v), "language", fn(x0) conforms(x0, SString), fn(y) j-string(y))
 
 // Matching options for the file operation pattern.
 pub fun file-operation-pattern-options(ignore-case: maybe<bool> = Nothing): file-operation-pattern-options
@@ -2247,6 +3384,19 @@ pub fun notebook-document-client-capabilities(synchronization: notebook-document
 pub fun notebook-document-client-capabilities/synchronization(v: notebook-document-client-capabilities): notebook-document-sync-client-capabilities
   unsafe/t-json(j-req(unsafe/json(v), "synchronization"))
 
+pub fun window-client-capabilities(work-done-progress: maybe<bool> = Nothing, show-message: maybe<show-message-request-client-capabilities> = Nothing, show-document: maybe<show-document-client-capabilities> = Nothing): window-client-capabilities
+  unsafe/t-json(j-obj([work-done-progress.maybe/map(fn(y) ("workDoneProgress", JSBool(y))), show-message.maybe/map(fn(y) ("showMessage", unsafe/json(y))), show-document.maybe/map(fn(y) ("showDocument", unsafe/json(y)))]))
+
+// It indicates whether the client supports server initiated progress using the `window/workDoneProgress/create` request.
+pub fun window-client-capabilities/work-done-progress(v: window-client-capabilities): maybe<bool>
+  j-opt(unsafe/json(v), "workDoneProgress", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
+// Capabilities specific to the showMessage request.
+pub fun window-client-capabilities/show-message(v: window-client-capabilities): maybe<show-message-request-client-capabilities>
+  j-opt(unsafe/json(v), "showMessage", fn(x0) conforms(x0, shape-show-message-request-client-capabilities), fn(y) unsafe/t-json(y))
+// Capabilities specific to the showDocument request.
+pub fun window-client-capabilities/show-document(v: window-client-capabilities): maybe<show-document-client-capabilities>
+  j-opt(unsafe/json(v), "showDocument", fn(x0) conforms(x0, shape-show-document-client-capabilities), fn(y) unsafe/t-json(y))
+
 pub fun general-client-capabilities-stale-request-support(cancel: bool, retry-on-content-modified: list<string>): general-client-capabilities-stale-request-support
   unsafe/t-json(j-obj([Just(("cancel", JSBool(cancel))), Just(("retryOnContentModified", JSList(retry-on-content-modified.list/map(fn(x0) JSString(x0)))))]))
 
@@ -2281,23 +3431,23 @@ pub fun string/relative-pattern-base-uri(x: string): relative-pattern-base-uri
 
 // The alternative a `relative-pattern-base-uri` holds.
 pub type relative-pattern-base-uri-view
-  Relative-pattern-base-uri-workspace-folder(workspace-folder: workspace-folder)
-  Relative-pattern-base-uri-string(string: string)
+  relative-pattern-base-uri/WorkspaceFolder(workspace-folder: workspace-folder)
+  relative-pattern-base-uri/String(string: string)
 
 pub fun relative-pattern-base-uri/view(v: relative-pattern-base-uri): relative-pattern-base-uri-view
   val j = unsafe/json(v)
-  if conforms(j, shape-workspace-folder) then Relative-pattern-base-uri-workspace-folder(unsafe/t-json(j))
-  else Relative-pattern-base-uri-string(j-string(j))
+  if conforms(j, shape-workspace-folder) then relative-pattern-base-uri/WorkspaceFolder(unsafe/t-json(j))
+  else relative-pattern-base-uri/String(j-string(j))
 
 pub fun relative-pattern-base-uri/cases(v: relative-pattern-base-uri, workspace-folder: workspace-folder -> e a, string: string -> e a): e a
   match v.view
-    Relative-pattern-base-uri-workspace-folder(x) -> workspace-folder(x)
-    Relative-pattern-base-uri-string(x) -> string(x)
+    relative-pattern-base-uri/WorkspaceFolder(x) -> workspace-folder(x)
+    relative-pattern-base-uri/String(x) -> string(x)
 
 pub fun relative-pattern-base-uri/as-workspace-folder(v: relative-pattern-base-uri): maybe<workspace-folder>
-  match v.view { Relative-pattern-base-uri-workspace-folder(x) -> Just(x); _ -> Nothing }
+  match v.view { relative-pattern-base-uri/WorkspaceFolder(x) -> Just(x); _ -> Nothing }
 pub fun relative-pattern-base-uri/as-string(v: relative-pattern-base-uri): maybe<string>
-  match v.view { Relative-pattern-base-uri-string(x) -> Just(x); _ -> Nothing }
+  match v.view { relative-pattern-base-uri/String(x) -> Just(x); _ -> Nothing }
 
 // A relative pattern is a helper to construct glob patterns that are matched relatively to a base URI. The common value for a `baseUri` is a workspace folder root, but it can be another absolute URI as well.
 pub fun relative-pattern(base-uri: relative-pattern-base-uri, pattern: pattern): relative-pattern
@@ -2353,6 +3503,68 @@ pub fun did-change-watched-files-client-capabilities/dynamic-registration(v: did
 pub fun did-change-watched-files-client-capabilities/relative-pattern-support(v: did-change-watched-files-client-capabilities): maybe<bool>
   j-opt(unsafe/json(v), "relativePatternSupport", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
 
+pub fun workspace-symbol-client-capabilities-symbol-kind(value-set: maybe<list<symbol-kind>> = Nothing): workspace-symbol-client-capabilities-symbol-kind
+  unsafe/t-json(j-obj([value-set.maybe/map(fn(y) ("valueSet", JSList(y.list/map(fn(x0) unsafe/json(x0)))))]))
+
+// The symbol kind values the client supports. When this property exists the client also guarantees that it will handle values outside its set gracefully and falls back to a default value when unknown.
+pub fun workspace-symbol-client-capabilities-symbol-kind/value-set(v: workspace-symbol-client-capabilities-symbol-kind): maybe<list<symbol-kind>>
+  j-opt(unsafe/json(v), "valueSet", fn(x0) conforms(x0, SList(shape-symbol-kind)), fn(y) j-list(y).list/map(fn(x0) unsafe/t-json(x0)))
+
+pub fun workspace-symbol-client-capabilities-tag-support(value-set: list<symbol-tag>): workspace-symbol-client-capabilities-tag-support
+  unsafe/t-json(j-obj([Just(("valueSet", JSList(value-set.list/map(fn(x0) unsafe/json(x0)))))]))
+
+// The tags supported by the client.
+pub fun workspace-symbol-client-capabilities-tag-support/value-set(v: workspace-symbol-client-capabilities-tag-support): list<symbol-tag>
+  j-list(j-req(unsafe/json(v), "valueSet")).list/map(fn(x0) unsafe/t-json(x0))
+
+pub fun workspace-symbol-client-capabilities-resolve-support(properties: list<string>): workspace-symbol-client-capabilities-resolve-support
+  unsafe/t-json(j-obj([Just(("properties", JSList(properties.list/map(fn(x0) JSString(x0)))))]))
+
+// The properties that a client can resolve lazily. Usually `location.range`
+pub fun workspace-symbol-client-capabilities-resolve-support/properties(v: workspace-symbol-client-capabilities-resolve-support): list<string>
+  j-list(j-req(unsafe/json(v), "properties")).list/map(fn(x0) j-string(x0))
+
+// Client capabilities for a WorkspaceSymbolRequest.
+pub fun workspace-symbol-client-capabilities(dynamic-registration: maybe<bool> = Nothing, symbol-kind: maybe<workspace-symbol-client-capabilities-symbol-kind> = Nothing, tag-support: maybe<workspace-symbol-client-capabilities-tag-support> = Nothing, resolve-support: maybe<workspace-symbol-client-capabilities-resolve-support> = Nothing): workspace-symbol-client-capabilities
+  unsafe/t-json(j-obj([dynamic-registration.maybe/map(fn(y) ("dynamicRegistration", JSBool(y))), symbol-kind.maybe/map(fn(y) ("symbolKind", unsafe/json(y))), tag-support.maybe/map(fn(y) ("tagSupport", unsafe/json(y))), resolve-support.maybe/map(fn(y) ("resolveSupport", unsafe/json(y)))]))
+
+// Symbol request supports dynamic registration.
+pub fun workspace-symbol-client-capabilities/dynamic-registration(v: workspace-symbol-client-capabilities): maybe<bool>
+  j-opt(unsafe/json(v), "dynamicRegistration", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
+// Specific capabilities for the `SymbolKind` in the `workspace/symbol` request.
+pub fun workspace-symbol-client-capabilities/symbol-kind(v: workspace-symbol-client-capabilities): maybe<workspace-symbol-client-capabilities-symbol-kind>
+  j-opt(unsafe/json(v), "symbolKind", fn(x0) conforms(x0, shape-workspace-symbol-client-capabilities-symbol-kind), fn(y) unsafe/t-json(y))
+// The client supports tags on `SymbolInformation`. Clients supporting tags have to handle unknown tags gracefully.
+pub fun workspace-symbol-client-capabilities/tag-support(v: workspace-symbol-client-capabilities): maybe<workspace-symbol-client-capabilities-tag-support>
+  j-opt(unsafe/json(v), "tagSupport", fn(x0) conforms(x0, shape-workspace-symbol-client-capabilities-tag-support), fn(y) unsafe/t-json(y))
+// The client support partial workspace symbols. The client will send the request `workspaceSymbol/resolve` to the server to resolve additional properties.
+pub fun workspace-symbol-client-capabilities/resolve-support(v: workspace-symbol-client-capabilities): maybe<workspace-symbol-client-capabilities-resolve-support>
+  j-opt(unsafe/json(v), "resolveSupport", fn(x0) conforms(x0, shape-workspace-symbol-client-capabilities-resolve-support), fn(y) unsafe/t-json(y))
+
+// The client capabilities of a ExecuteCommandRequest.
+pub fun execute-command-client-capabilities(dynamic-registration: maybe<bool> = Nothing): execute-command-client-capabilities
+  unsafe/t-json(j-obj([dynamic-registration.maybe/map(fn(y) ("dynamicRegistration", JSBool(y)))]))
+
+// Execute command supports dynamic registration.
+pub fun execute-command-client-capabilities/dynamic-registration(v: execute-command-client-capabilities): maybe<bool>
+  j-opt(unsafe/json(v), "dynamicRegistration", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
+
+// @since 3.16.0
+pub fun semantic-tokens-workspace-client-capabilities(refresh-support: maybe<bool> = Nothing): semantic-tokens-workspace-client-capabilities
+  unsafe/t-json(j-obj([refresh-support.maybe/map(fn(y) ("refreshSupport", JSBool(y)))]))
+
+// Whether the client implementation supports a refresh request sent from the server to the client.
+pub fun semantic-tokens-workspace-client-capabilities/refresh-support(v: semantic-tokens-workspace-client-capabilities): maybe<bool>
+  j-opt(unsafe/json(v), "refreshSupport", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
+
+// @since 3.16.0
+pub fun code-lens-workspace-client-capabilities(refresh-support: maybe<bool> = Nothing): code-lens-workspace-client-capabilities
+  unsafe/t-json(j-obj([refresh-support.maybe/map(fn(y) ("refreshSupport", JSBool(y)))]))
+
+// Whether the client implementation supports a refresh request sent from the server to the client.
+pub fun code-lens-workspace-client-capabilities/refresh-support(v: code-lens-workspace-client-capabilities): maybe<bool>
+  j-opt(unsafe/json(v), "refreshSupport", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
+
 // Capabilities relating to events from file operations by the user in the client.
 pub fun file-operation-client-capabilities(dynamic-registration: maybe<bool> = Nothing, did-create: maybe<bool> = Nothing, will-create: maybe<bool> = Nothing, did-rename: maybe<bool> = Nothing, will-rename: maybe<bool> = Nothing, did-delete: maybe<bool> = Nothing, will-delete: maybe<bool> = Nothing): file-operation-client-capabilities
   unsafe/t-json(j-obj([dynamic-registration.maybe/map(fn(y) ("dynamicRegistration", JSBool(y))), did-create.maybe/map(fn(y) ("didCreate", JSBool(y))), will-create.maybe/map(fn(y) ("willCreate", JSBool(y))), did-rename.maybe/map(fn(y) ("didRename", JSBool(y))), will-rename.maybe/map(fn(y) ("willRename", JSBool(y))), did-delete.maybe/map(fn(y) ("didDelete", JSBool(y))), will-delete.maybe/map(fn(y) ("willDelete", JSBool(y)))]))
@@ -2379,6 +3591,22 @@ pub fun file-operation-client-capabilities/did-delete(v: file-operation-client-c
 pub fun file-operation-client-capabilities/will-delete(v: file-operation-client-capabilities): maybe<bool>
   j-opt(unsafe/json(v), "willDelete", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
 
+// Client workspace capabilities specific to inline values.
+pub fun inline-value-workspace-client-capabilities(refresh-support: maybe<bool> = Nothing): inline-value-workspace-client-capabilities
+  unsafe/t-json(j-obj([refresh-support.maybe/map(fn(y) ("refreshSupport", JSBool(y)))]))
+
+// Whether the client implementation supports a refresh request sent from the server to the client.
+pub fun inline-value-workspace-client-capabilities/refresh-support(v: inline-value-workspace-client-capabilities): maybe<bool>
+  j-opt(unsafe/json(v), "refreshSupport", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
+
+// Client workspace capabilities specific to inlay hints.
+pub fun inlay-hint-workspace-client-capabilities(refresh-support: maybe<bool> = Nothing): inlay-hint-workspace-client-capabilities
+  unsafe/t-json(j-obj([refresh-support.maybe/map(fn(y) ("refreshSupport", JSBool(y)))]))
+
+// Whether the client implementation supports a refresh request sent from the server to the client.
+pub fun inlay-hint-workspace-client-capabilities/refresh-support(v: inlay-hint-workspace-client-capabilities): maybe<bool>
+  j-opt(unsafe/json(v), "refreshSupport", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
+
 // Workspace client capabilities specific to diagnostic pull requests.
 pub fun diagnostic-workspace-client-capabilities(refresh-support: maybe<bool> = Nothing): diagnostic-workspace-client-capabilities
   unsafe/t-json(j-obj([refresh-support.maybe/map(fn(y) ("refreshSupport", JSBool(y)))]))
@@ -2402,6 +3630,140 @@ pub fun text-document-sync-client-capabilities/will-save-wait-until(v: text-docu
 // The client supports did save notifications.
 pub fun text-document-sync-client-capabilities/did-save(v: text-document-sync-client-capabilities): maybe<bool>
   j-opt(unsafe/json(v), "didSave", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
+
+pub fun completion-client-capabilities-completion-item-tag-support(value-set: list<completion-item-tag>): completion-client-capabilities-completion-item-tag-support
+  unsafe/t-json(j-obj([Just(("valueSet", JSList(value-set.list/map(fn(x0) unsafe/json(x0)))))]))
+
+// The tags supported by the client.
+pub fun completion-client-capabilities-completion-item-tag-support/value-set(v: completion-client-capabilities-completion-item-tag-support): list<completion-item-tag>
+  j-list(j-req(unsafe/json(v), "valueSet")).list/map(fn(x0) unsafe/t-json(x0))
+
+pub fun completion-client-capabilities-completion-item-resolve-support(properties: list<string>): completion-client-capabilities-completion-item-resolve-support
+  unsafe/t-json(j-obj([Just(("properties", JSList(properties.list/map(fn(x0) JSString(x0)))))]))
+
+// The properties that a client can resolve lazily.
+pub fun completion-client-capabilities-completion-item-resolve-support/properties(v: completion-client-capabilities-completion-item-resolve-support): list<string>
+  j-list(j-req(unsafe/json(v), "properties")).list/map(fn(x0) j-string(x0))
+
+pub fun completion-client-capabilities-completion-item-insert-text-mode-support(value-set: list<insert-text-mode>): completion-client-capabilities-completion-item-insert-text-mode-support
+  unsafe/t-json(j-obj([Just(("valueSet", JSList(value-set.list/map(fn(x0) unsafe/json(x0)))))]))
+
+pub fun completion-client-capabilities-completion-item-insert-text-mode-support/value-set(v: completion-client-capabilities-completion-item-insert-text-mode-support): list<insert-text-mode>
+  j-list(j-req(unsafe/json(v), "valueSet")).list/map(fn(x0) unsafe/t-json(x0))
+
+pub fun completion-client-capabilities-completion-item(snippet-support: maybe<bool> = Nothing, commit-characters-support: maybe<bool> = Nothing, documentation-format: maybe<list<markup-kind>> = Nothing, deprecated-support: maybe<bool> = Nothing, preselect-support: maybe<bool> = Nothing, tag-support: maybe<completion-client-capabilities-completion-item-tag-support> = Nothing, insert-replace-support: maybe<bool> = Nothing, resolve-support: maybe<completion-client-capabilities-completion-item-resolve-support> = Nothing, insert-text-mode-support: maybe<completion-client-capabilities-completion-item-insert-text-mode-support> = Nothing, label-details-support: maybe<bool> = Nothing): completion-client-capabilities-completion-item
+  unsafe/t-json(j-obj([snippet-support.maybe/map(fn(y) ("snippetSupport", JSBool(y))), commit-characters-support.maybe/map(fn(y) ("commitCharactersSupport", JSBool(y))), documentation-format.maybe/map(fn(y) ("documentationFormat", JSList(y.list/map(fn(x0) unsafe/json(x0))))), deprecated-support.maybe/map(fn(y) ("deprecatedSupport", JSBool(y))), preselect-support.maybe/map(fn(y) ("preselectSupport", JSBool(y))), tag-support.maybe/map(fn(y) ("tagSupport", unsafe/json(y))), insert-replace-support.maybe/map(fn(y) ("insertReplaceSupport", JSBool(y))), resolve-support.maybe/map(fn(y) ("resolveSupport", unsafe/json(y))), insert-text-mode-support.maybe/map(fn(y) ("insertTextModeSupport", unsafe/json(y))), label-details-support.maybe/map(fn(y) ("labelDetailsSupport", JSBool(y)))]))
+
+// Client supports snippets as insert text.
+pub fun completion-client-capabilities-completion-item/snippet-support(v: completion-client-capabilities-completion-item): maybe<bool>
+  j-opt(unsafe/json(v), "snippetSupport", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
+// Client supports commit characters on a completion item.
+pub fun completion-client-capabilities-completion-item/commit-characters-support(v: completion-client-capabilities-completion-item): maybe<bool>
+  j-opt(unsafe/json(v), "commitCharactersSupport", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
+// Client supports the following content formats for the documentation property. The order describes the preferred format of the client.
+pub fun completion-client-capabilities-completion-item/documentation-format(v: completion-client-capabilities-completion-item): maybe<list<markup-kind>>
+  j-opt(unsafe/json(v), "documentationFormat", fn(x0) conforms(x0, SList(shape-markup-kind)), fn(y) j-list(y).list/map(fn(x0) unsafe/t-json(x0)))
+// Client supports the deprecated property on a completion item.
+pub fun completion-client-capabilities-completion-item/deprecated-support(v: completion-client-capabilities-completion-item): maybe<bool>
+  j-opt(unsafe/json(v), "deprecatedSupport", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
+// Client supports the preselect property on a completion item.
+pub fun completion-client-capabilities-completion-item/preselect-support(v: completion-client-capabilities-completion-item): maybe<bool>
+  j-opt(unsafe/json(v), "preselectSupport", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
+// Client supports the tag property on a completion item. Clients supporting tags have to handle unknown tags gracefully. Clients especially need to preserve unknown tags when sending a completion item back to the server in a resolve call.
+pub fun completion-client-capabilities-completion-item/tag-support(v: completion-client-capabilities-completion-item): maybe<completion-client-capabilities-completion-item-tag-support>
+  j-opt(unsafe/json(v), "tagSupport", fn(x0) conforms(x0, shape-completion-client-capabilities-completion-item-tag-support), fn(y) unsafe/t-json(y))
+// Client support insert replace edit to control different behavior if a completion item is inserted in the text or should replace text.
+pub fun completion-client-capabilities-completion-item/insert-replace-support(v: completion-client-capabilities-completion-item): maybe<bool>
+  j-opt(unsafe/json(v), "insertReplaceSupport", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
+// Indicates which properties a client can resolve lazily on a completion item. Before version 3.16.0 only the predefined properties `documentation` and `details` could be resolved lazily.
+pub fun completion-client-capabilities-completion-item/resolve-support(v: completion-client-capabilities-completion-item): maybe<completion-client-capabilities-completion-item-resolve-support>
+  j-opt(unsafe/json(v), "resolveSupport", fn(x0) conforms(x0, shape-completion-client-capabilities-completion-item-resolve-support), fn(y) unsafe/t-json(y))
+// The client supports the `insertTextMode` property on a completion item to override the whitespace handling mode as defined by the client (see `insertTextMode`).
+pub fun completion-client-capabilities-completion-item/insert-text-mode-support(v: completion-client-capabilities-completion-item): maybe<completion-client-capabilities-completion-item-insert-text-mode-support>
+  j-opt(unsafe/json(v), "insertTextModeSupport", fn(x0) conforms(x0, shape-completion-client-capabilities-completion-item-insert-text-mode-support), fn(y) unsafe/t-json(y))
+// The client has support for completion item label details (see also `CompletionItemLabelDetails`).
+pub fun completion-client-capabilities-completion-item/label-details-support(v: completion-client-capabilities-completion-item): maybe<bool>
+  j-opt(unsafe/json(v), "labelDetailsSupport", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
+
+pub fun completion-client-capabilities-completion-item-kind(value-set: maybe<list<completion-item-kind>> = Nothing): completion-client-capabilities-completion-item-kind
+  unsafe/t-json(j-obj([value-set.maybe/map(fn(y) ("valueSet", JSList(y.list/map(fn(x0) unsafe/json(x0)))))]))
+
+// The completion item kind values the client supports. When this property exists the client also guarantees that it will handle values outside its set gracefully and falls back to a default value when unknown.
+pub fun completion-client-capabilities-completion-item-kind/value-set(v: completion-client-capabilities-completion-item-kind): maybe<list<completion-item-kind>>
+  j-opt(unsafe/json(v), "valueSet", fn(x0) conforms(x0, SList(shape-completion-item-kind)), fn(y) j-list(y).list/map(fn(x0) unsafe/t-json(x0)))
+
+pub fun completion-client-capabilities-completion-list(item-defaults: maybe<list<string>> = Nothing): completion-client-capabilities-completion-list
+  unsafe/t-json(j-obj([item-defaults.maybe/map(fn(y) ("itemDefaults", JSList(y.list/map(fn(x0) JSString(x0)))))]))
+
+// The client supports the following itemDefaults on a completion list.
+pub fun completion-client-capabilities-completion-list/item-defaults(v: completion-client-capabilities-completion-list): maybe<list<string>>
+  j-opt(unsafe/json(v), "itemDefaults", fn(x0) conforms(x0, SList(SString)), fn(y) j-list(y).list/map(fn(x0) j-string(x0)))
+
+// Completion client capabilities
+pub fun completion-client-capabilities(dynamic-registration: maybe<bool> = Nothing, completion-item: maybe<completion-client-capabilities-completion-item> = Nothing, completion-item-kind: maybe<completion-client-capabilities-completion-item-kind> = Nothing, insert-text-mode: maybe<insert-text-mode> = Nothing, context-support: maybe<bool> = Nothing, completion-list: maybe<completion-client-capabilities-completion-list> = Nothing): completion-client-capabilities
+  unsafe/t-json(j-obj([dynamic-registration.maybe/map(fn(y) ("dynamicRegistration", JSBool(y))), completion-item.maybe/map(fn(y) ("completionItem", unsafe/json(y))), completion-item-kind.maybe/map(fn(y) ("completionItemKind", unsafe/json(y))), insert-text-mode.maybe/map(fn(y) ("insertTextMode", unsafe/json(y))), context-support.maybe/map(fn(y) ("contextSupport", JSBool(y))), completion-list.maybe/map(fn(y) ("completionList", unsafe/json(y)))]))
+
+// Whether completion supports dynamic registration.
+pub fun completion-client-capabilities/dynamic-registration(v: completion-client-capabilities): maybe<bool>
+  j-opt(unsafe/json(v), "dynamicRegistration", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
+// The client supports the following `CompletionItem` specific capabilities.
+pub fun completion-client-capabilities/completion-item(v: completion-client-capabilities): maybe<completion-client-capabilities-completion-item>
+  j-opt(unsafe/json(v), "completionItem", fn(x0) conforms(x0, shape-completion-client-capabilities-completion-item), fn(y) unsafe/t-json(y))
+pub fun completion-client-capabilities/completion-item-kind(v: completion-client-capabilities): maybe<completion-client-capabilities-completion-item-kind>
+  j-opt(unsafe/json(v), "completionItemKind", fn(x0) conforms(x0, shape-completion-client-capabilities-completion-item-kind), fn(y) unsafe/t-json(y))
+// Defines how the client handles whitespace and indentation when accepting a completion item that uses multi line text in either `insertText` or `textEdit`.
+pub fun completion-client-capabilities/insert-text-mode(v: completion-client-capabilities): maybe<insert-text-mode>
+  j-opt(unsafe/json(v), "insertTextMode", fn(x0) conforms(x0, shape-insert-text-mode), fn(y) unsafe/t-json(y))
+// The client supports to send additional context information for a `textDocument/completion` request.
+pub fun completion-client-capabilities/context-support(v: completion-client-capabilities): maybe<bool>
+  j-opt(unsafe/json(v), "contextSupport", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
+// The client supports the following `CompletionList` specific capabilities.
+pub fun completion-client-capabilities/completion-list(v: completion-client-capabilities): maybe<completion-client-capabilities-completion-list>
+  j-opt(unsafe/json(v), "completionList", fn(x0) conforms(x0, shape-completion-client-capabilities-completion-list), fn(y) unsafe/t-json(y))
+
+pub fun hover-client-capabilities(dynamic-registration: maybe<bool> = Nothing, content-format: maybe<list<markup-kind>> = Nothing): hover-client-capabilities
+  unsafe/t-json(j-obj([dynamic-registration.maybe/map(fn(y) ("dynamicRegistration", JSBool(y))), content-format.maybe/map(fn(y) ("contentFormat", JSList(y.list/map(fn(x0) unsafe/json(x0)))))]))
+
+// Whether hover supports dynamic registration.
+pub fun hover-client-capabilities/dynamic-registration(v: hover-client-capabilities): maybe<bool>
+  j-opt(unsafe/json(v), "dynamicRegistration", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
+// Client supports the following content formats for the content property. The order describes the preferred format of the client.
+pub fun hover-client-capabilities/content-format(v: hover-client-capabilities): maybe<list<markup-kind>>
+  j-opt(unsafe/json(v), "contentFormat", fn(x0) conforms(x0, SList(shape-markup-kind)), fn(y) j-list(y).list/map(fn(x0) unsafe/t-json(x0)))
+
+pub fun signature-help-client-capabilities-signature-information-parameter-information(label-offset-support: maybe<bool> = Nothing): signature-help-client-capabilities-signature-information-parameter-information
+  unsafe/t-json(j-obj([label-offset-support.maybe/map(fn(y) ("labelOffsetSupport", JSBool(y)))]))
+
+// The client supports processing label offsets instead of a simple label string.
+pub fun signature-help-client-capabilities-signature-information-parameter-information/label-offset-support(v: signature-help-client-capabilities-signature-information-parameter-information): maybe<bool>
+  j-opt(unsafe/json(v), "labelOffsetSupport", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
+
+pub fun signature-help-client-capabilities-signature-information(documentation-format: maybe<list<markup-kind>> = Nothing, parameter-information: maybe<signature-help-client-capabilities-signature-information-parameter-information> = Nothing, active-parameter-support: maybe<bool> = Nothing): signature-help-client-capabilities-signature-information
+  unsafe/t-json(j-obj([documentation-format.maybe/map(fn(y) ("documentationFormat", JSList(y.list/map(fn(x0) unsafe/json(x0))))), parameter-information.maybe/map(fn(y) ("parameterInformation", unsafe/json(y))), active-parameter-support.maybe/map(fn(y) ("activeParameterSupport", JSBool(y)))]))
+
+// Client supports the following content formats for the documentation property. The order describes the preferred format of the client.
+pub fun signature-help-client-capabilities-signature-information/documentation-format(v: signature-help-client-capabilities-signature-information): maybe<list<markup-kind>>
+  j-opt(unsafe/json(v), "documentationFormat", fn(x0) conforms(x0, SList(shape-markup-kind)), fn(y) j-list(y).list/map(fn(x0) unsafe/t-json(x0)))
+// Client capabilities specific to parameter information.
+pub fun signature-help-client-capabilities-signature-information/parameter-information(v: signature-help-client-capabilities-signature-information): maybe<signature-help-client-capabilities-signature-information-parameter-information>
+  j-opt(unsafe/json(v), "parameterInformation", fn(x0) conforms(x0, shape-signature-help-client-capabilities-signature-information-parameter-information), fn(y) unsafe/t-json(y))
+// The client supports the `activeParameter` property on `SignatureInformation` literal.
+pub fun signature-help-client-capabilities-signature-information/active-parameter-support(v: signature-help-client-capabilities-signature-information): maybe<bool>
+  j-opt(unsafe/json(v), "activeParameterSupport", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
+
+// Client Capabilities for a SignatureHelpRequest.
+pub fun signature-help-client-capabilities(dynamic-registration: maybe<bool> = Nothing, signature-information: maybe<signature-help-client-capabilities-signature-information> = Nothing, context-support: maybe<bool> = Nothing): signature-help-client-capabilities
+  unsafe/t-json(j-obj([dynamic-registration.maybe/map(fn(y) ("dynamicRegistration", JSBool(y))), signature-information.maybe/map(fn(y) ("signatureInformation", unsafe/json(y))), context-support.maybe/map(fn(y) ("contextSupport", JSBool(y)))]))
+
+// Whether signature help supports dynamic registration.
+pub fun signature-help-client-capabilities/dynamic-registration(v: signature-help-client-capabilities): maybe<bool>
+  j-opt(unsafe/json(v), "dynamicRegistration", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
+// The client supports the following `SignatureInformation` specific properties.
+pub fun signature-help-client-capabilities/signature-information(v: signature-help-client-capabilities): maybe<signature-help-client-capabilities-signature-information>
+  j-opt(unsafe/json(v), "signatureInformation", fn(x0) conforms(x0, shape-signature-help-client-capabilities-signature-information), fn(y) unsafe/t-json(y))
+// The client supports to send additional context information for a `textDocument/signatureHelp` request. A client that opts into contextSupport will also support the `retriggerCharacters` on `SignatureHelpOptions`.
+pub fun signature-help-client-capabilities/context-support(v: signature-help-client-capabilities): maybe<bool>
+  j-opt(unsafe/json(v), "contextSupport", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
 
 // @since 3.14.0
 pub fun declaration-client-capabilities(dynamic-registration: maybe<bool> = Nothing, link-support: maybe<bool> = Nothing): declaration-client-capabilities
@@ -2455,6 +3817,114 @@ pub fun reference-client-capabilities(dynamic-registration: maybe<bool> = Nothin
 pub fun reference-client-capabilities/dynamic-registration(v: reference-client-capabilities): maybe<bool>
   j-opt(unsafe/json(v), "dynamicRegistration", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
 
+// Client Capabilities for a DocumentHighlightRequest.
+pub fun document-highlight-client-capabilities(dynamic-registration: maybe<bool> = Nothing): document-highlight-client-capabilities
+  unsafe/t-json(j-obj([dynamic-registration.maybe/map(fn(y) ("dynamicRegistration", JSBool(y)))]))
+
+// Whether document highlight supports dynamic registration.
+pub fun document-highlight-client-capabilities/dynamic-registration(v: document-highlight-client-capabilities): maybe<bool>
+  j-opt(unsafe/json(v), "dynamicRegistration", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
+
+pub fun document-symbol-client-capabilities-symbol-kind(value-set: maybe<list<symbol-kind>> = Nothing): document-symbol-client-capabilities-symbol-kind
+  unsafe/t-json(j-obj([value-set.maybe/map(fn(y) ("valueSet", JSList(y.list/map(fn(x0) unsafe/json(x0)))))]))
+
+// The symbol kind values the client supports. When this property exists the client also guarantees that it will handle values outside its set gracefully and falls back to a default value when unknown.
+pub fun document-symbol-client-capabilities-symbol-kind/value-set(v: document-symbol-client-capabilities-symbol-kind): maybe<list<symbol-kind>>
+  j-opt(unsafe/json(v), "valueSet", fn(x0) conforms(x0, SList(shape-symbol-kind)), fn(y) j-list(y).list/map(fn(x0) unsafe/t-json(x0)))
+
+pub fun document-symbol-client-capabilities-tag-support(value-set: list<symbol-tag>): document-symbol-client-capabilities-tag-support
+  unsafe/t-json(j-obj([Just(("valueSet", JSList(value-set.list/map(fn(x0) unsafe/json(x0)))))]))
+
+// The tags supported by the client.
+pub fun document-symbol-client-capabilities-tag-support/value-set(v: document-symbol-client-capabilities-tag-support): list<symbol-tag>
+  j-list(j-req(unsafe/json(v), "valueSet")).list/map(fn(x0) unsafe/t-json(x0))
+
+// Client Capabilities for a DocumentSymbolRequest.
+pub fun document-symbol-client-capabilities(dynamic-registration: maybe<bool> = Nothing, symbol-kind: maybe<document-symbol-client-capabilities-symbol-kind> = Nothing, hierarchical-document-symbol-support: maybe<bool> = Nothing, tag-support: maybe<document-symbol-client-capabilities-tag-support> = Nothing, label-support: maybe<bool> = Nothing): document-symbol-client-capabilities
+  unsafe/t-json(j-obj([dynamic-registration.maybe/map(fn(y) ("dynamicRegistration", JSBool(y))), symbol-kind.maybe/map(fn(y) ("symbolKind", unsafe/json(y))), hierarchical-document-symbol-support.maybe/map(fn(y) ("hierarchicalDocumentSymbolSupport", JSBool(y))), tag-support.maybe/map(fn(y) ("tagSupport", unsafe/json(y))), label-support.maybe/map(fn(y) ("labelSupport", JSBool(y)))]))
+
+// Whether document symbol supports dynamic registration.
+pub fun document-symbol-client-capabilities/dynamic-registration(v: document-symbol-client-capabilities): maybe<bool>
+  j-opt(unsafe/json(v), "dynamicRegistration", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
+// Specific capabilities for the `SymbolKind` in the `textDocument/documentSymbol` request.
+pub fun document-symbol-client-capabilities/symbol-kind(v: document-symbol-client-capabilities): maybe<document-symbol-client-capabilities-symbol-kind>
+  j-opt(unsafe/json(v), "symbolKind", fn(x0) conforms(x0, shape-document-symbol-client-capabilities-symbol-kind), fn(y) unsafe/t-json(y))
+// The client supports hierarchical document symbols.
+pub fun document-symbol-client-capabilities/hierarchical-document-symbol-support(v: document-symbol-client-capabilities): maybe<bool>
+  j-opt(unsafe/json(v), "hierarchicalDocumentSymbolSupport", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
+// The client supports tags on `SymbolInformation`. Tags are supported on `DocumentSymbol` if `hierarchicalDocumentSymbolSupport` is set to true. Clients supporting tags have to handle unknown tags gracefully.
+pub fun document-symbol-client-capabilities/tag-support(v: document-symbol-client-capabilities): maybe<document-symbol-client-capabilities-tag-support>
+  j-opt(unsafe/json(v), "tagSupport", fn(x0) conforms(x0, shape-document-symbol-client-capabilities-tag-support), fn(y) unsafe/t-json(y))
+// The client supports an additional label presented in the UI when registering a document symbol provider.
+pub fun document-symbol-client-capabilities/label-support(v: document-symbol-client-capabilities): maybe<bool>
+  j-opt(unsafe/json(v), "labelSupport", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
+
+pub fun code-action-client-capabilities-code-action-literal-support-code-action-kind(value-set: list<code-action-kind>): code-action-client-capabilities-code-action-literal-support-code-action-kind
+  unsafe/t-json(j-obj([Just(("valueSet", JSList(value-set.list/map(fn(x0) unsafe/json(x0)))))]))
+
+// The code action kind values the client supports. When this property exists the client also guarantees that it will handle values outside its set gracefully and falls back to a default value when unknown.
+pub fun code-action-client-capabilities-code-action-literal-support-code-action-kind/value-set(v: code-action-client-capabilities-code-action-literal-support-code-action-kind): list<code-action-kind>
+  j-list(j-req(unsafe/json(v), "valueSet")).list/map(fn(x0) unsafe/t-json(x0))
+
+pub fun code-action-client-capabilities-code-action-literal-support(code-action-kind: code-action-client-capabilities-code-action-literal-support-code-action-kind): code-action-client-capabilities-code-action-literal-support
+  unsafe/t-json(j-obj([Just(("codeActionKind", unsafe/json(code-action-kind)))]))
+
+// The code action kind is support with the following value set.
+pub fun code-action-client-capabilities-code-action-literal-support/code-action-kind(v: code-action-client-capabilities-code-action-literal-support): code-action-client-capabilities-code-action-literal-support-code-action-kind
+  unsafe/t-json(j-req(unsafe/json(v), "codeActionKind"))
+
+pub fun code-action-client-capabilities-resolve-support(properties: list<string>): code-action-client-capabilities-resolve-support
+  unsafe/t-json(j-obj([Just(("properties", JSList(properties.list/map(fn(x0) JSString(x0)))))]))
+
+// The properties that a client can resolve lazily.
+pub fun code-action-client-capabilities-resolve-support/properties(v: code-action-client-capabilities-resolve-support): list<string>
+  j-list(j-req(unsafe/json(v), "properties")).list/map(fn(x0) j-string(x0))
+
+// The Client Capabilities of a CodeActionRequest.
+pub fun code-action-client-capabilities(dynamic-registration: maybe<bool> = Nothing, code-action-literal-support: maybe<code-action-client-capabilities-code-action-literal-support> = Nothing, is-preferred-support: maybe<bool> = Nothing, disabled-support: maybe<bool> = Nothing, data-support: maybe<bool> = Nothing, resolve-support: maybe<code-action-client-capabilities-resolve-support> = Nothing, honors-change-annotations: maybe<bool> = Nothing): code-action-client-capabilities
+  unsafe/t-json(j-obj([dynamic-registration.maybe/map(fn(y) ("dynamicRegistration", JSBool(y))), code-action-literal-support.maybe/map(fn(y) ("codeActionLiteralSupport", unsafe/json(y))), is-preferred-support.maybe/map(fn(y) ("isPreferredSupport", JSBool(y))), disabled-support.maybe/map(fn(y) ("disabledSupport", JSBool(y))), data-support.maybe/map(fn(y) ("dataSupport", JSBool(y))), resolve-support.maybe/map(fn(y) ("resolveSupport", unsafe/json(y))), honors-change-annotations.maybe/map(fn(y) ("honorsChangeAnnotations", JSBool(y)))]))
+
+// Whether code action supports dynamic registration.
+pub fun code-action-client-capabilities/dynamic-registration(v: code-action-client-capabilities): maybe<bool>
+  j-opt(unsafe/json(v), "dynamicRegistration", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
+// The client support code action literals of type `CodeAction` as a valid response of the `textDocument/codeAction` request. If the property is not set the request can only return `Command` literals.
+pub fun code-action-client-capabilities/code-action-literal-support(v: code-action-client-capabilities): maybe<code-action-client-capabilities-code-action-literal-support>
+  j-opt(unsafe/json(v), "codeActionLiteralSupport", fn(x0) conforms(x0, shape-code-action-client-capabilities-code-action-literal-support), fn(y) unsafe/t-json(y))
+// Whether code action supports the `isPreferred` property.
+pub fun code-action-client-capabilities/is-preferred-support(v: code-action-client-capabilities): maybe<bool>
+  j-opt(unsafe/json(v), "isPreferredSupport", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
+// Whether code action supports the `disabled` property.
+pub fun code-action-client-capabilities/disabled-support(v: code-action-client-capabilities): maybe<bool>
+  j-opt(unsafe/json(v), "disabledSupport", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
+// Whether code action supports the `data` property which is preserved between a `textDocument/codeAction` and a `codeAction/resolve` request.
+pub fun code-action-client-capabilities/data-support(v: code-action-client-capabilities): maybe<bool>
+  j-opt(unsafe/json(v), "dataSupport", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
+// Whether the client supports resolving additional code action properties via a separate `codeAction/resolve` request.
+pub fun code-action-client-capabilities/resolve-support(v: code-action-client-capabilities): maybe<code-action-client-capabilities-resolve-support>
+  j-opt(unsafe/json(v), "resolveSupport", fn(x0) conforms(x0, shape-code-action-client-capabilities-resolve-support), fn(y) unsafe/t-json(y))
+// Whether the client honors the change annotations in text edits and resource operations returned via the `CodeAction#edit` property by for example presenting the workspace edit in the user interface and asking for confirmation.
+pub fun code-action-client-capabilities/honors-change-annotations(v: code-action-client-capabilities): maybe<bool>
+  j-opt(unsafe/json(v), "honorsChangeAnnotations", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
+
+// The client capabilities  of a CodeLensRequest.
+pub fun code-lens-client-capabilities(dynamic-registration: maybe<bool> = Nothing): code-lens-client-capabilities
+  unsafe/t-json(j-obj([dynamic-registration.maybe/map(fn(y) ("dynamicRegistration", JSBool(y)))]))
+
+// Whether code lens supports dynamic registration.
+pub fun code-lens-client-capabilities/dynamic-registration(v: code-lens-client-capabilities): maybe<bool>
+  j-opt(unsafe/json(v), "dynamicRegistration", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
+
+// The client capabilities of a DocumentLinkRequest.
+pub fun document-link-client-capabilities(dynamic-registration: maybe<bool> = Nothing, tooltip-support: maybe<bool> = Nothing): document-link-client-capabilities
+  unsafe/t-json(j-obj([dynamic-registration.maybe/map(fn(y) ("dynamicRegistration", JSBool(y))), tooltip-support.maybe/map(fn(y) ("tooltipSupport", JSBool(y)))]))
+
+// Whether document link supports dynamic registration.
+pub fun document-link-client-capabilities/dynamic-registration(v: document-link-client-capabilities): maybe<bool>
+  j-opt(unsafe/json(v), "dynamicRegistration", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
+// Whether the client supports the `tooltip` property on `DocumentLink`.
+pub fun document-link-client-capabilities/tooltip-support(v: document-link-client-capabilities): maybe<bool>
+  j-opt(unsafe/json(v), "tooltipSupport", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
+
 pub fun document-color-client-capabilities(dynamic-registration: maybe<bool> = Nothing): document-color-client-capabilities
   unsafe/t-json(j-obj([dynamic-registration.maybe/map(fn(y) ("dynamicRegistration", JSBool(y)))]))
 
@@ -2486,6 +3956,62 @@ pub fun document-on-type-formatting-client-capabilities(dynamic-registration: ma
 pub fun document-on-type-formatting-client-capabilities/dynamic-registration(v: document-on-type-formatting-client-capabilities): maybe<bool>
   j-opt(unsafe/json(v), "dynamicRegistration", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
 
+pub fun rename-client-capabilities(dynamic-registration: maybe<bool> = Nothing, prepare-support: maybe<bool> = Nothing, prepare-support-default-behavior: maybe<prepare-support-default-behavior> = Nothing, honors-change-annotations: maybe<bool> = Nothing): rename-client-capabilities
+  unsafe/t-json(j-obj([dynamic-registration.maybe/map(fn(y) ("dynamicRegistration", JSBool(y))), prepare-support.maybe/map(fn(y) ("prepareSupport", JSBool(y))), prepare-support-default-behavior.maybe/map(fn(y) ("prepareSupportDefaultBehavior", unsafe/json(y))), honors-change-annotations.maybe/map(fn(y) ("honorsChangeAnnotations", JSBool(y)))]))
+
+// Whether rename supports dynamic registration.
+pub fun rename-client-capabilities/dynamic-registration(v: rename-client-capabilities): maybe<bool>
+  j-opt(unsafe/json(v), "dynamicRegistration", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
+// Client supports testing for validity of rename operations before execution.
+pub fun rename-client-capabilities/prepare-support(v: rename-client-capabilities): maybe<bool>
+  j-opt(unsafe/json(v), "prepareSupport", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
+// Client supports the default behavior result.
+pub fun rename-client-capabilities/prepare-support-default-behavior(v: rename-client-capabilities): maybe<prepare-support-default-behavior>
+  j-opt(unsafe/json(v), "prepareSupportDefaultBehavior", fn(x0) conforms(x0, shape-prepare-support-default-behavior), fn(y) unsafe/t-json(y))
+// Whether the client honors the change annotations in text edits and resource operations returned via the rename request's workspace edit by for example presenting the workspace edit in the user interface and asking for confirmation.
+pub fun rename-client-capabilities/honors-change-annotations(v: rename-client-capabilities): maybe<bool>
+  j-opt(unsafe/json(v), "honorsChangeAnnotations", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
+
+pub fun folding-range-client-capabilities-folding-range-kind(value-set: maybe<list<folding-range-kind>> = Nothing): folding-range-client-capabilities-folding-range-kind
+  unsafe/t-json(j-obj([value-set.maybe/map(fn(y) ("valueSet", JSList(y.list/map(fn(x0) unsafe/json(x0)))))]))
+
+// The folding range kind values the client supports. When this property exists the client also guarantees that it will handle values outside its set gracefully and falls back to a default value when unknown.
+pub fun folding-range-client-capabilities-folding-range-kind/value-set(v: folding-range-client-capabilities-folding-range-kind): maybe<list<folding-range-kind>>
+  j-opt(unsafe/json(v), "valueSet", fn(x0) conforms(x0, SList(shape-folding-range-kind)), fn(y) j-list(y).list/map(fn(x0) unsafe/t-json(x0)))
+
+pub fun folding-range-client-capabilities-folding-range(collapsed-text: maybe<bool> = Nothing): folding-range-client-capabilities-folding-range
+  unsafe/t-json(j-obj([collapsed-text.maybe/map(fn(y) ("collapsedText", JSBool(y)))]))
+
+// If set, the client signals that it supports setting collapsedText on folding ranges to display custom labels instead of the default text.
+pub fun folding-range-client-capabilities-folding-range/collapsed-text(v: folding-range-client-capabilities-folding-range): maybe<bool>
+  j-opt(unsafe/json(v), "collapsedText", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
+
+pub fun folding-range-client-capabilities(dynamic-registration: maybe<bool> = Nothing, range-limit: maybe<int> = Nothing, line-folding-only: maybe<bool> = Nothing, folding-range-kind: maybe<folding-range-client-capabilities-folding-range-kind> = Nothing, folding-range: maybe<folding-range-client-capabilities-folding-range> = Nothing): folding-range-client-capabilities
+  unsafe/t-json(j-obj([dynamic-registration.maybe/map(fn(y) ("dynamicRegistration", JSBool(y))), range-limit.maybe/map(fn(y) ("rangeLimit", JSInt(y))), line-folding-only.maybe/map(fn(y) ("lineFoldingOnly", JSBool(y))), folding-range-kind.maybe/map(fn(y) ("foldingRangeKind", unsafe/json(y))), folding-range.maybe/map(fn(y) ("foldingRange", unsafe/json(y)))]))
+
+// Whether implementation supports dynamic registration for folding range providers. If this is set to `true` the client supports the new `FoldingRangeRegistrationOptions` return value for the corresponding server capability as well.
+pub fun folding-range-client-capabilities/dynamic-registration(v: folding-range-client-capabilities): maybe<bool>
+  j-opt(unsafe/json(v), "dynamicRegistration", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
+// The maximum number of folding ranges that the client prefers to receive per document. The value serves as a hint, servers are free to follow the limit.
+pub fun folding-range-client-capabilities/range-limit(v: folding-range-client-capabilities): maybe<int>
+  j-opt(unsafe/json(v), "rangeLimit", fn(x0) conforms(x0, SInt), fn(y) j-int(y))
+// If set, the client signals that it only supports folding complete lines. If set, client will ignore specified `startCharacter` and `endCharacter` properties in a FoldingRange.
+pub fun folding-range-client-capabilities/line-folding-only(v: folding-range-client-capabilities): maybe<bool>
+  j-opt(unsafe/json(v), "lineFoldingOnly", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
+// Specific options for the folding range kind.
+pub fun folding-range-client-capabilities/folding-range-kind(v: folding-range-client-capabilities): maybe<folding-range-client-capabilities-folding-range-kind>
+  j-opt(unsafe/json(v), "foldingRangeKind", fn(x0) conforms(x0, shape-folding-range-client-capabilities-folding-range-kind), fn(y) unsafe/t-json(y))
+// Specific options for the folding range.
+pub fun folding-range-client-capabilities/folding-range(v: folding-range-client-capabilities): maybe<folding-range-client-capabilities-folding-range>
+  j-opt(unsafe/json(v), "foldingRange", fn(x0) conforms(x0, shape-folding-range-client-capabilities-folding-range), fn(y) unsafe/t-json(y))
+
+pub fun selection-range-client-capabilities(dynamic-registration: maybe<bool> = Nothing): selection-range-client-capabilities
+  unsafe/t-json(j-obj([dynamic-registration.maybe/map(fn(y) ("dynamicRegistration", JSBool(y)))]))
+
+// Whether implementation supports dynamic registration for selection range providers. If this is set to `true` the client supports the new `SelectionRangeRegistrationOptions` return value for the corresponding server capability as well.
+pub fun selection-range-client-capabilities/dynamic-registration(v: selection-range-client-capabilities): maybe<bool>
+  j-opt(unsafe/json(v), "dynamicRegistration", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
+
 pub fun publish-diagnostics-client-capabilities-tag-support(value-set: list<diagnostic-tag>): publish-diagnostics-client-capabilities-tag-support
   unsafe/t-json(j-obj([Just(("valueSet", JSList(value-set.list/map(fn(x0) unsafe/json(x0)))))]))
 
@@ -2512,6 +4038,167 @@ pub fun publish-diagnostics-client-capabilities/code-description-support(v: publ
 // Whether code action supports the `data` property which is preserved between a `textDocument/publishDiagnostics` and `textDocument/codeAction` request.
 pub fun publish-diagnostics-client-capabilities/data-support(v: publish-diagnostics-client-capabilities): maybe<bool>
   j-opt(unsafe/json(v), "dataSupport", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
+
+// @since 3.16.0
+pub fun call-hierarchy-client-capabilities(dynamic-registration: maybe<bool> = Nothing): call-hierarchy-client-capabilities
+  unsafe/t-json(j-obj([dynamic-registration.maybe/map(fn(y) ("dynamicRegistration", JSBool(y)))]))
+
+// Whether implementation supports dynamic registration. If this is set to `true` the client supports the new `(TextDocumentRegistrationOptions & StaticRegistrationOptions)` return value for the corresponding server capability as well.
+pub fun call-hierarchy-client-capabilities/dynamic-registration(v: call-hierarchy-client-capabilities): maybe<bool>
+  j-opt(unsafe/json(v), "dynamicRegistration", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
+
+pub fun semantic-tokens-client-capabilities-requests-range-object(): semantic-tokens-client-capabilities-requests-range-object
+  unsafe/t-json(j-obj([]))
+
+
+pub fun bool/semantic-tokens-client-capabilities-requests-range(x: bool): semantic-tokens-client-capabilities-requests-range
+  unsafe/t-json(JSBool(x))
+pub fun object/semantic-tokens-client-capabilities-requests-range(x: semantic-tokens-client-capabilities-requests-range-object): semantic-tokens-client-capabilities-requests-range
+  unsafe/t-json(unsafe/json(x))
+
+// The alternative a `semantic-tokens-client-capabilities-requests-range` holds.
+pub type semantic-tokens-client-capabilities-requests-range-view
+  semantic-tokens-client-capabilities-requests-range/Bool(bool: bool)
+  semantic-tokens-client-capabilities-requests-range/Object(object: semantic-tokens-client-capabilities-requests-range-object)
+
+pub fun semantic-tokens-client-capabilities-requests-range/view(v: semantic-tokens-client-capabilities-requests-range): semantic-tokens-client-capabilities-requests-range-view
+  val j = unsafe/json(v)
+  if conforms(j, SBool) then semantic-tokens-client-capabilities-requests-range/Bool(j-bool(j))
+  else semantic-tokens-client-capabilities-requests-range/Object(unsafe/t-json(j))
+
+pub fun semantic-tokens-client-capabilities-requests-range/cases(v: semantic-tokens-client-capabilities-requests-range, bool: bool -> e a, object: semantic-tokens-client-capabilities-requests-range-object -> e a): e a
+  match v.view
+    semantic-tokens-client-capabilities-requests-range/Bool(x) -> bool(x)
+    semantic-tokens-client-capabilities-requests-range/Object(x) -> object(x)
+
+pub fun semantic-tokens-client-capabilities-requests-range/as-bool(v: semantic-tokens-client-capabilities-requests-range): maybe<bool>
+  match v.view { semantic-tokens-client-capabilities-requests-range/Bool(x) -> Just(x); _ -> Nothing }
+pub fun semantic-tokens-client-capabilities-requests-range/as-object(v: semantic-tokens-client-capabilities-requests-range): maybe<semantic-tokens-client-capabilities-requests-range-object>
+  match v.view { semantic-tokens-client-capabilities-requests-range/Object(x) -> Just(x); _ -> Nothing }
+
+pub fun semantic-tokens-client-capabilities-requests-full-delta(delta: maybe<bool> = Nothing): semantic-tokens-client-capabilities-requests-full-delta
+  unsafe/t-json(j-obj([delta.maybe/map(fn(y) ("delta", JSBool(y)))]))
+
+// The client will send the `textDocument/semanticTokens/full/delta` request if the server provides a corresponding handler.
+pub fun semantic-tokens-client-capabilities-requests-full-delta/delta(v: semantic-tokens-client-capabilities-requests-full-delta): maybe<bool>
+  j-opt(unsafe/json(v), "delta", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
+
+pub fun bool/semantic-tokens-client-capabilities-requests-full(x: bool): semantic-tokens-client-capabilities-requests-full
+  unsafe/t-json(JSBool(x))
+pub fun delta/semantic-tokens-client-capabilities-requests-full(x: semantic-tokens-client-capabilities-requests-full-delta): semantic-tokens-client-capabilities-requests-full
+  unsafe/t-json(unsafe/json(x))
+
+// The alternative a `semantic-tokens-client-capabilities-requests-full` holds.
+pub type semantic-tokens-client-capabilities-requests-full-view
+  semantic-tokens-client-capabilities-requests-full/Bool(bool: bool)
+  semantic-tokens-client-capabilities-requests-full/Delta(delta: semantic-tokens-client-capabilities-requests-full-delta)
+
+pub fun semantic-tokens-client-capabilities-requests-full/view(v: semantic-tokens-client-capabilities-requests-full): semantic-tokens-client-capabilities-requests-full-view
+  val j = unsafe/json(v)
+  if conforms(j, SBool) then semantic-tokens-client-capabilities-requests-full/Bool(j-bool(j))
+  else semantic-tokens-client-capabilities-requests-full/Delta(unsafe/t-json(j))
+
+pub fun semantic-tokens-client-capabilities-requests-full/cases(v: semantic-tokens-client-capabilities-requests-full, bool: bool -> e a, delta: semantic-tokens-client-capabilities-requests-full-delta -> e a): e a
+  match v.view
+    semantic-tokens-client-capabilities-requests-full/Bool(x) -> bool(x)
+    semantic-tokens-client-capabilities-requests-full/Delta(x) -> delta(x)
+
+pub fun semantic-tokens-client-capabilities-requests-full/as-bool(v: semantic-tokens-client-capabilities-requests-full): maybe<bool>
+  match v.view { semantic-tokens-client-capabilities-requests-full/Bool(x) -> Just(x); _ -> Nothing }
+pub fun semantic-tokens-client-capabilities-requests-full/as-delta(v: semantic-tokens-client-capabilities-requests-full): maybe<semantic-tokens-client-capabilities-requests-full-delta>
+  match v.view { semantic-tokens-client-capabilities-requests-full/Delta(x) -> Just(x); _ -> Nothing }
+
+pub fun semantic-tokens-client-capabilities-requests(range: maybe<semantic-tokens-client-capabilities-requests-range> = Nothing, full: maybe<semantic-tokens-client-capabilities-requests-full> = Nothing): semantic-tokens-client-capabilities-requests
+  unsafe/t-json(j-obj([range.maybe/map(fn(y) ("range", unsafe/json(y))), full.maybe/map(fn(y) ("full", unsafe/json(y)))]))
+
+// The client will send the `textDocument/semanticTokens/range` request if the server provides a corresponding handler.
+pub fun semantic-tokens-client-capabilities-requests/range(v: semantic-tokens-client-capabilities-requests): maybe<semantic-tokens-client-capabilities-requests-range>
+  j-opt(unsafe/json(v), "range", fn(x0) conforms(x0, shape-semantic-tokens-client-capabilities-requests-range), fn(y) unsafe/t-json(y))
+// The client will send the `textDocument/semanticTokens/full` request if the server provides a corresponding handler.
+pub fun semantic-tokens-client-capabilities-requests/full(v: semantic-tokens-client-capabilities-requests): maybe<semantic-tokens-client-capabilities-requests-full>
+  j-opt(unsafe/json(v), "full", fn(x0) conforms(x0, shape-semantic-tokens-client-capabilities-requests-full), fn(y) unsafe/t-json(y))
+
+// @since 3.16.0
+pub fun semantic-tokens-client-capabilities(requests: semantic-tokens-client-capabilities-requests, token-types: list<string>, token-modifiers: list<string>, formats: list<token-format>, dynamic-registration: maybe<bool> = Nothing, overlapping-token-support: maybe<bool> = Nothing, multiline-token-support: maybe<bool> = Nothing, server-cancel-support: maybe<bool> = Nothing, augments-syntax-tokens: maybe<bool> = Nothing): semantic-tokens-client-capabilities
+  unsafe/t-json(j-obj([dynamic-registration.maybe/map(fn(y) ("dynamicRegistration", JSBool(y))), Just(("requests", unsafe/json(requests))), Just(("tokenTypes", JSList(token-types.list/map(fn(x0) JSString(x0))))), Just(("tokenModifiers", JSList(token-modifiers.list/map(fn(x0) JSString(x0))))), Just(("formats", JSList(formats.list/map(fn(x0) unsafe/json(x0))))), overlapping-token-support.maybe/map(fn(y) ("overlappingTokenSupport", JSBool(y))), multiline-token-support.maybe/map(fn(y) ("multilineTokenSupport", JSBool(y))), server-cancel-support.maybe/map(fn(y) ("serverCancelSupport", JSBool(y))), augments-syntax-tokens.maybe/map(fn(y) ("augmentsSyntaxTokens", JSBool(y)))]))
+
+// Whether implementation supports dynamic registration. If this is set to `true` the client supports the new `(TextDocumentRegistrationOptions & StaticRegistrationOptions)` return value for the corresponding server capability as well.
+pub fun semantic-tokens-client-capabilities/dynamic-registration(v: semantic-tokens-client-capabilities): maybe<bool>
+  j-opt(unsafe/json(v), "dynamicRegistration", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
+// Which requests the client supports and might send to the server depending on the server's capability. Please note that clients might not show semantic tokens or degrade some of the user experience if a range or full request is advertised by the client but not provided by the server. If for example the client capability `requests.full` and `request.range` are both set to true but the server only provides a range provider the client might not render a minimap correctly or might even decide to not show any semantic tokens at all.
+pub fun semantic-tokens-client-capabilities/requests(v: semantic-tokens-client-capabilities): semantic-tokens-client-capabilities-requests
+  unsafe/t-json(j-req(unsafe/json(v), "requests"))
+// The token types that the client supports.
+pub fun semantic-tokens-client-capabilities/token-types(v: semantic-tokens-client-capabilities): list<string>
+  j-list(j-req(unsafe/json(v), "tokenTypes")).list/map(fn(x0) j-string(x0))
+// The token modifiers that the client supports.
+pub fun semantic-tokens-client-capabilities/token-modifiers(v: semantic-tokens-client-capabilities): list<string>
+  j-list(j-req(unsafe/json(v), "tokenModifiers")).list/map(fn(x0) j-string(x0))
+// The token formats the clients supports.
+pub fun semantic-tokens-client-capabilities/formats(v: semantic-tokens-client-capabilities): list<token-format>
+  j-list(j-req(unsafe/json(v), "formats")).list/map(fn(x0) unsafe/t-json(x0))
+// Whether the client supports tokens that can overlap each other.
+pub fun semantic-tokens-client-capabilities/overlapping-token-support(v: semantic-tokens-client-capabilities): maybe<bool>
+  j-opt(unsafe/json(v), "overlappingTokenSupport", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
+// Whether the client supports tokens that can span multiple lines.
+pub fun semantic-tokens-client-capabilities/multiline-token-support(v: semantic-tokens-client-capabilities): maybe<bool>
+  j-opt(unsafe/json(v), "multilineTokenSupport", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
+// Whether the client allows the server to actively cancel a semantic token request, e.g. supports returning LSPErrorCodes.ServerCancelled. If a server does the client needs to retrigger the request.
+pub fun semantic-tokens-client-capabilities/server-cancel-support(v: semantic-tokens-client-capabilities): maybe<bool>
+  j-opt(unsafe/json(v), "serverCancelSupport", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
+// Whether the client uses semantic tokens to augment existing syntax tokens. If set to `true` client side created syntax tokens and semantic tokens are both used for colorization. If set to `false` the client only uses the returned semantic tokens for colorization.
+pub fun semantic-tokens-client-capabilities/augments-syntax-tokens(v: semantic-tokens-client-capabilities): maybe<bool>
+  j-opt(unsafe/json(v), "augmentsSyntaxTokens", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
+
+// Client capabilities for the linked editing range request.
+pub fun linked-editing-range-client-capabilities(dynamic-registration: maybe<bool> = Nothing): linked-editing-range-client-capabilities
+  unsafe/t-json(j-obj([dynamic-registration.maybe/map(fn(y) ("dynamicRegistration", JSBool(y)))]))
+
+// Whether implementation supports dynamic registration. If this is set to `true` the client supports the new `(TextDocumentRegistrationOptions & StaticRegistrationOptions)` return value for the corresponding server capability as well.
+pub fun linked-editing-range-client-capabilities/dynamic-registration(v: linked-editing-range-client-capabilities): maybe<bool>
+  j-opt(unsafe/json(v), "dynamicRegistration", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
+
+// Client capabilities specific to the moniker request.
+pub fun moniker-client-capabilities(dynamic-registration: maybe<bool> = Nothing): moniker-client-capabilities
+  unsafe/t-json(j-obj([dynamic-registration.maybe/map(fn(y) ("dynamicRegistration", JSBool(y)))]))
+
+// Whether moniker supports dynamic registration. If this is set to `true` the client supports the new `MonikerRegistrationOptions` return value for the corresponding server capability as well.
+pub fun moniker-client-capabilities/dynamic-registration(v: moniker-client-capabilities): maybe<bool>
+  j-opt(unsafe/json(v), "dynamicRegistration", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
+
+// @since 3.17.0
+pub fun type-hierarchy-client-capabilities(dynamic-registration: maybe<bool> = Nothing): type-hierarchy-client-capabilities
+  unsafe/t-json(j-obj([dynamic-registration.maybe/map(fn(y) ("dynamicRegistration", JSBool(y)))]))
+
+// Whether implementation supports dynamic registration. If this is set to `true` the client supports the new `(TextDocumentRegistrationOptions & StaticRegistrationOptions)` return value for the corresponding server capability as well.
+pub fun type-hierarchy-client-capabilities/dynamic-registration(v: type-hierarchy-client-capabilities): maybe<bool>
+  j-opt(unsafe/json(v), "dynamicRegistration", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
+
+// Client capabilities specific to inline values.
+pub fun inline-value-client-capabilities(dynamic-registration: maybe<bool> = Nothing): inline-value-client-capabilities
+  unsafe/t-json(j-obj([dynamic-registration.maybe/map(fn(y) ("dynamicRegistration", JSBool(y)))]))
+
+// Whether implementation supports dynamic registration for inline value providers.
+pub fun inline-value-client-capabilities/dynamic-registration(v: inline-value-client-capabilities): maybe<bool>
+  j-opt(unsafe/json(v), "dynamicRegistration", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
+
+pub fun inlay-hint-client-capabilities-resolve-support(properties: list<string>): inlay-hint-client-capabilities-resolve-support
+  unsafe/t-json(j-obj([Just(("properties", JSList(properties.list/map(fn(x0) JSString(x0)))))]))
+
+// The properties that a client can resolve lazily.
+pub fun inlay-hint-client-capabilities-resolve-support/properties(v: inlay-hint-client-capabilities-resolve-support): list<string>
+  j-list(j-req(unsafe/json(v), "properties")).list/map(fn(x0) j-string(x0))
+
+// Inlay hint client capabilities.
+pub fun inlay-hint-client-capabilities(dynamic-registration: maybe<bool> = Nothing, resolve-support: maybe<inlay-hint-client-capabilities-resolve-support> = Nothing): inlay-hint-client-capabilities
+  unsafe/t-json(j-obj([dynamic-registration.maybe/map(fn(y) ("dynamicRegistration", JSBool(y))), resolve-support.maybe/map(fn(y) ("resolveSupport", unsafe/json(y)))]))
+
+// Whether inlay hints support dynamic registration.
+pub fun inlay-hint-client-capabilities/dynamic-registration(v: inlay-hint-client-capabilities): maybe<bool>
+  j-opt(unsafe/json(v), "dynamicRegistration", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
+// Indicates which properties a client can resolve lazily on an inlay hint.
+pub fun inlay-hint-client-capabilities/resolve-support(v: inlay-hint-client-capabilities): maybe<inlay-hint-client-capabilities-resolve-support>
+  j-opt(unsafe/json(v), "resolveSupport", fn(x0) conforms(x0, shape-inlay-hint-client-capabilities-resolve-support), fn(y) unsafe/t-json(y))
 
 // Client capabilities specific to diagnostic pull requests.
 pub fun diagnostic-client-capabilities(dynamic-registration: maybe<bool> = Nothing, related-document-support: maybe<bool> = Nothing): diagnostic-client-capabilities
@@ -2611,57 +4298,57 @@ pub val semantic-token-types/operator : semantic-token-types = unsafe/t-json(JSS
 pub val semantic-token-types/decorator : semantic-token-types = unsafe/t-json(JSString("decorator"))
 
 pub type semantic-token-types-view
-  Semantic-token-types-namespace
-  Semantic-token-types-type
-  Semantic-token-types-class
-  Semantic-token-types-enum
-  Semantic-token-types-interface
-  Semantic-token-types-struct
-  Semantic-token-types-type-parameter
-  Semantic-token-types-parameter
-  Semantic-token-types-variable
-  Semantic-token-types-property
-  Semantic-token-types-enum-member
-  Semantic-token-types-event
-  Semantic-token-types-function
-  Semantic-token-types-method
-  Semantic-token-types-macro
-  Semantic-token-types-keyword
-  Semantic-token-types-modifier
-  Semantic-token-types-comment
-  Semantic-token-types-string
-  Semantic-token-types-number
-  Semantic-token-types-regexp
-  Semantic-token-types-operator
-  Semantic-token-types-decorator
-  Semantic-token-types-other(value: string)
+  semantic-token-types/Namespace
+  semantic-token-types/Type
+  semantic-token-types/Class
+  semantic-token-types/Enum
+  semantic-token-types/Interface
+  semantic-token-types/Struct
+  semantic-token-types/TypeParameter
+  semantic-token-types/Parameter
+  semantic-token-types/Variable
+  semantic-token-types/Property
+  semantic-token-types/EnumMember
+  semantic-token-types/Event
+  semantic-token-types/Function
+  semantic-token-types/Method
+  semantic-token-types/Macro
+  semantic-token-types/Keyword
+  semantic-token-types/Modifier
+  semantic-token-types/Comment
+  semantic-token-types/String
+  semantic-token-types/Number
+  semantic-token-types/Regexp
+  semantic-token-types/Operator
+  semantic-token-types/Decorator
+  semantic-token-types/Other(value: string)
 
 pub fun semantic-token-types/view(v: semantic-token-types): semantic-token-types-view
   match unsafe/json(v)
-    JSString("namespace") -> Semantic-token-types-namespace
-    JSString("type") -> Semantic-token-types-type
-    JSString("class") -> Semantic-token-types-class
-    JSString("enum") -> Semantic-token-types-enum
-    JSString("interface") -> Semantic-token-types-interface
-    JSString("struct") -> Semantic-token-types-struct
-    JSString("typeParameter") -> Semantic-token-types-type-parameter
-    JSString("parameter") -> Semantic-token-types-parameter
-    JSString("variable") -> Semantic-token-types-variable
-    JSString("property") -> Semantic-token-types-property
-    JSString("enumMember") -> Semantic-token-types-enum-member
-    JSString("event") -> Semantic-token-types-event
-    JSString("function") -> Semantic-token-types-function
-    JSString("method") -> Semantic-token-types-method
-    JSString("macro") -> Semantic-token-types-macro
-    JSString("keyword") -> Semantic-token-types-keyword
-    JSString("modifier") -> Semantic-token-types-modifier
-    JSString("comment") -> Semantic-token-types-comment
-    JSString("string") -> Semantic-token-types-string
-    JSString("number") -> Semantic-token-types-number
-    JSString("regexp") -> Semantic-token-types-regexp
-    JSString("operator") -> Semantic-token-types-operator
-    JSString("decorator") -> Semantic-token-types-decorator
-    j -> Semantic-token-types-other(j-string(j))
+    JSString("namespace") -> semantic-token-types/Namespace
+    JSString("type") -> semantic-token-types/Type
+    JSString("class") -> semantic-token-types/Class
+    JSString("enum") -> semantic-token-types/Enum
+    JSString("interface") -> semantic-token-types/Interface
+    JSString("struct") -> semantic-token-types/Struct
+    JSString("typeParameter") -> semantic-token-types/TypeParameter
+    JSString("parameter") -> semantic-token-types/Parameter
+    JSString("variable") -> semantic-token-types/Variable
+    JSString("property") -> semantic-token-types/Property
+    JSString("enumMember") -> semantic-token-types/EnumMember
+    JSString("event") -> semantic-token-types/Event
+    JSString("function") -> semantic-token-types/Function
+    JSString("method") -> semantic-token-types/Method
+    JSString("macro") -> semantic-token-types/Macro
+    JSString("keyword") -> semantic-token-types/Keyword
+    JSString("modifier") -> semantic-token-types/Modifier
+    JSString("comment") -> semantic-token-types/Comment
+    JSString("string") -> semantic-token-types/String
+    JSString("number") -> semantic-token-types/Number
+    JSString("regexp") -> semantic-token-types/Regexp
+    JSString("operator") -> semantic-token-types/Operator
+    JSString("decorator") -> semantic-token-types/Decorator
+    j -> semantic-token-types/Other(j-string(j))
 
 pub fun semantic-token-types/custom(x: string): semantic-token-types
   unsafe/t-json(JSString(x))
@@ -2679,31 +4366,31 @@ pub val semantic-token-modifiers/documentation : semantic-token-modifiers = unsa
 pub val semantic-token-modifiers/default-library : semantic-token-modifiers = unsafe/t-json(JSString("defaultLibrary"))
 
 pub type semantic-token-modifiers-view
-  Semantic-token-modifiers-declaration
-  Semantic-token-modifiers-definition
-  Semantic-token-modifiers-readonly
-  Semantic-token-modifiers-static
-  Semantic-token-modifiers-deprecated
-  Semantic-token-modifiers-abstract
-  Semantic-token-modifiers-async
-  Semantic-token-modifiers-modification
-  Semantic-token-modifiers-documentation
-  Semantic-token-modifiers-default-library
-  Semantic-token-modifiers-other(value: string)
+  semantic-token-modifiers/Declaration
+  semantic-token-modifiers/Definition
+  semantic-token-modifiers/Readonly
+  semantic-token-modifiers/Static
+  semantic-token-modifiers/Deprecated
+  semantic-token-modifiers/Abstract
+  semantic-token-modifiers/Async
+  semantic-token-modifiers/Modification
+  semantic-token-modifiers/Documentation
+  semantic-token-modifiers/DefaultLibrary
+  semantic-token-modifiers/Other(value: string)
 
 pub fun semantic-token-modifiers/view(v: semantic-token-modifiers): semantic-token-modifiers-view
   match unsafe/json(v)
-    JSString("declaration") -> Semantic-token-modifiers-declaration
-    JSString("definition") -> Semantic-token-modifiers-definition
-    JSString("readonly") -> Semantic-token-modifiers-readonly
-    JSString("static") -> Semantic-token-modifiers-static
-    JSString("deprecated") -> Semantic-token-modifiers-deprecated
-    JSString("abstract") -> Semantic-token-modifiers-abstract
-    JSString("async") -> Semantic-token-modifiers-async
-    JSString("modification") -> Semantic-token-modifiers-modification
-    JSString("documentation") -> Semantic-token-modifiers-documentation
-    JSString("defaultLibrary") -> Semantic-token-modifiers-default-library
-    j -> Semantic-token-modifiers-other(j-string(j))
+    JSString("declaration") -> semantic-token-modifiers/Declaration
+    JSString("definition") -> semantic-token-modifiers/Definition
+    JSString("readonly") -> semantic-token-modifiers/Readonly
+    JSString("static") -> semantic-token-modifiers/Static
+    JSString("deprecated") -> semantic-token-modifiers/Deprecated
+    JSString("abstract") -> semantic-token-modifiers/Abstract
+    JSString("async") -> semantic-token-modifiers/Async
+    JSString("modification") -> semantic-token-modifiers/Modification
+    JSString("documentation") -> semantic-token-modifiers/Documentation
+    JSString("defaultLibrary") -> semantic-token-modifiers/DefaultLibrary
+    j -> semantic-token-modifiers/Other(j-string(j))
 
 pub fun semantic-token-modifiers/custom(x: string): semantic-token-modifiers
   unsafe/t-json(JSString(x))
@@ -2715,14 +4402,14 @@ pub val document-diagnostic-report-kind/full : document-diagnostic-report-kind =
 pub val document-diagnostic-report-kind/unchanged : document-diagnostic-report-kind = unsafe/t-json(JSString("unchanged"))
 
 pub type document-diagnostic-report-kind-view
-  Document-diagnostic-report-kind-full
-  Document-diagnostic-report-kind-unchanged
+  document-diagnostic-report-kind/Full
+  document-diagnostic-report-kind/Unchanged
 
 pub fun document-diagnostic-report-kind/view(v: document-diagnostic-report-kind): document-diagnostic-report-kind-view
   match unsafe/json(v)
-    JSString("full") -> Document-diagnostic-report-kind-full
-    JSString("unchanged") -> Document-diagnostic-report-kind-unchanged
-    _ -> Document-diagnostic-report-kind-full
+    JSString("full") -> document-diagnostic-report-kind/Full
+    JSString("unchanged") -> document-diagnostic-report-kind/Unchanged
+    _ -> document-diagnostic-report-kind/Full
 
 
 // Predefined error codes.
@@ -2736,25 +4423,25 @@ pub val error-codes/server-not-initialized : error-codes = unsafe/t-json(JSInt(-
 pub val error-codes/unknown-error-code : error-codes = unsafe/t-json(JSInt(-32001))
 
 pub type error-codes-view
-  Error-codes-parse-error
-  Error-codes-invalid-request
-  Error-codes-method-not-found
-  Error-codes-invalid-params
-  Error-codes-internal-error
-  Error-codes-server-not-initialized
-  Error-codes-unknown-error-code
-  Error-codes-other(value: int)
+  error-codes/ParseError
+  error-codes/InvalidRequest
+  error-codes/MethodNotFound
+  error-codes/InvalidParams
+  error-codes/InternalError
+  error-codes/ServerNotInitialized
+  error-codes/UnknownErrorCode
+  error-codes/Other(value: int)
 
 pub fun error-codes/view(v: error-codes): error-codes-view
   match unsafe/json(v)
-    JSInt(-32700) -> Error-codes-parse-error
-    JSInt(-32600) -> Error-codes-invalid-request
-    JSInt(-32601) -> Error-codes-method-not-found
-    JSInt(-32602) -> Error-codes-invalid-params
-    JSInt(-32603) -> Error-codes-internal-error
-    JSInt(-32002) -> Error-codes-server-not-initialized
-    JSInt(-32001) -> Error-codes-unknown-error-code
-    j -> Error-codes-other(j-int(j))
+    JSInt(-32700) -> error-codes/ParseError
+    JSInt(-32600) -> error-codes/InvalidRequest
+    JSInt(-32601) -> error-codes/MethodNotFound
+    JSInt(-32602) -> error-codes/InvalidParams
+    JSInt(-32603) -> error-codes/InternalError
+    JSInt(-32002) -> error-codes/ServerNotInitialized
+    JSInt(-32001) -> error-codes/UnknownErrorCode
+    j -> error-codes/Other(j-int(j))
 
 pub fun error-codes/custom(x: int): error-codes
   unsafe/t-json(JSInt(x))
@@ -2769,19 +4456,19 @@ pub val lsp-error-codes/content-modified : lsp-error-codes = unsafe/t-json(JSInt
 pub val lsp-error-codes/request-cancelled : lsp-error-codes = unsafe/t-json(JSInt(-32800))
 
 pub type lsp-error-codes-view
-  Lsp-error-codes-request-failed
-  Lsp-error-codes-server-cancelled
-  Lsp-error-codes-content-modified
-  Lsp-error-codes-request-cancelled
-  Lsp-error-codes-other(value: int)
+  lsp-error-codes/RequestFailed
+  lsp-error-codes/ServerCancelled
+  lsp-error-codes/ContentModified
+  lsp-error-codes/RequestCancelled
+  lsp-error-codes/Other(value: int)
 
 pub fun lsp-error-codes/view(v: lsp-error-codes): lsp-error-codes-view
   match unsafe/json(v)
-    JSInt(-32803) -> Lsp-error-codes-request-failed
-    JSInt(-32802) -> Lsp-error-codes-server-cancelled
-    JSInt(-32801) -> Lsp-error-codes-content-modified
-    JSInt(-32800) -> Lsp-error-codes-request-cancelled
-    j -> Lsp-error-codes-other(j-int(j))
+    JSInt(-32803) -> lsp-error-codes/RequestFailed
+    JSInt(-32802) -> lsp-error-codes/ServerCancelled
+    JSInt(-32801) -> lsp-error-codes/ContentModified
+    JSInt(-32800) -> lsp-error-codes/RequestCancelled
+    j -> lsp-error-codes/Other(j-int(j))
 
 pub fun lsp-error-codes/custom(x: int): lsp-error-codes
   unsafe/t-json(JSInt(x))
@@ -2795,16 +4482,16 @@ pub val text-document-sync-kind/full : text-document-sync-kind = unsafe/t-json(J
 pub val text-document-sync-kind/incremental : text-document-sync-kind = unsafe/t-json(JSInt(2))
 
 pub type text-document-sync-kind-view
-  Text-document-sync-kind-none
-  Text-document-sync-kind-full
-  Text-document-sync-kind-incremental
+  text-document-sync-kind/None
+  text-document-sync-kind/Full
+  text-document-sync-kind/Incremental
 
 pub fun text-document-sync-kind/view(v: text-document-sync-kind): text-document-sync-kind-view
   match unsafe/json(v)
-    JSInt(0) -> Text-document-sync-kind-none
-    JSInt(1) -> Text-document-sync-kind-full
-    JSInt(2) -> Text-document-sync-kind-incremental
-    _ -> Text-document-sync-kind-none
+    JSInt(0) -> text-document-sync-kind/None
+    JSInt(1) -> text-document-sync-kind/Full
+    JSInt(2) -> text-document-sync-kind/Incremental
+    _ -> text-document-sync-kind/None
 
 
 // Turn tracing off.
@@ -2815,16 +4502,16 @@ pub val trace-values/messages : trace-values = unsafe/t-json(JSString("messages"
 pub val trace-values/verbose : trace-values = unsafe/t-json(JSString("verbose"))
 
 pub type trace-values-view
-  Trace-values-off
-  Trace-values-messages
-  Trace-values-verbose
+  trace-values/Off
+  trace-values/Messages
+  trace-values/Verbose
 
 pub fun trace-values/view(v: trace-values): trace-values-view
   match unsafe/json(v)
-    JSString("off") -> Trace-values-off
-    JSString("messages") -> Trace-values-messages
-    JSString("verbose") -> Trace-values-verbose
-    _ -> Trace-values-off
+    JSString("off") -> trace-values/Off
+    JSString("messages") -> trace-values/Messages
+    JSString("verbose") -> trace-values/Verbose
+    _ -> trace-values/Off
 
 
 // A set of predefined position encoding kinds.
@@ -2836,17 +4523,17 @@ pub val position-encoding-kind/utf16 : position-encoding-kind = unsafe/t-json(JS
 pub val position-encoding-kind/utf32 : position-encoding-kind = unsafe/t-json(JSString("utf-32"))
 
 pub type position-encoding-kind-view
-  Position-encoding-kind-utf8
-  Position-encoding-kind-utf16
-  Position-encoding-kind-utf32
-  Position-encoding-kind-other(value: string)
+  position-encoding-kind/Utf8
+  position-encoding-kind/Utf16
+  position-encoding-kind/Utf32
+  position-encoding-kind/Other(value: string)
 
 pub fun position-encoding-kind/view(v: position-encoding-kind): position-encoding-kind-view
   match unsafe/json(v)
-    JSString("utf-8") -> Position-encoding-kind-utf8
-    JSString("utf-16") -> Position-encoding-kind-utf16
-    JSString("utf-32") -> Position-encoding-kind-utf32
-    j -> Position-encoding-kind-other(j-string(j))
+    JSString("utf-8") -> position-encoding-kind/Utf8
+    JSString("utf-16") -> position-encoding-kind/Utf16
+    JSString("utf-32") -> position-encoding-kind/Utf32
+    j -> position-encoding-kind/Other(j-string(j))
 
 pub fun position-encoding-kind/custom(x: string): position-encoding-kind
   unsafe/t-json(JSString(x))
@@ -2859,17 +4546,17 @@ pub val watch-kind/change : watch-kind = unsafe/t-json(JSInt(2))
 pub val watch-kind/delete : watch-kind = unsafe/t-json(JSInt(4))
 
 pub type watch-kind-view
-  Watch-kind-create
-  Watch-kind-change
-  Watch-kind-delete
-  Watch-kind-other(value: int)
+  watch-kind/Create
+  watch-kind/Change
+  watch-kind/Delete
+  watch-kind/Other(value: int)
 
 pub fun watch-kind/view(v: watch-kind): watch-kind-view
   match unsafe/json(v)
-    JSInt(1) -> Watch-kind-create
-    JSInt(2) -> Watch-kind-change
-    JSInt(4) -> Watch-kind-delete
-    j -> Watch-kind-other(j-int(j))
+    JSInt(1) -> watch-kind/Create
+    JSInt(2) -> watch-kind/Change
+    JSInt(4) -> watch-kind/Delete
+    j -> watch-kind/Other(j-int(j))
 
 pub fun watch-kind/custom(x: int): watch-kind
   unsafe/t-json(JSInt(x))
@@ -2881,14 +4568,14 @@ pub val file-operation-pattern-kind/file : file-operation-pattern-kind = unsafe/
 pub val file-operation-pattern-kind/folder : file-operation-pattern-kind = unsafe/t-json(JSString("folder"))
 
 pub type file-operation-pattern-kind-view
-  File-operation-pattern-kind-file
-  File-operation-pattern-kind-folder
+  file-operation-pattern-kind/File
+  file-operation-pattern-kind/Folder
 
 pub fun file-operation-pattern-kind/view(v: file-operation-pattern-kind): file-operation-pattern-kind-view
   match unsafe/json(v)
-    JSString("file") -> File-operation-pattern-kind-file
-    JSString("folder") -> File-operation-pattern-kind-folder
-    _ -> File-operation-pattern-kind-file
+    JSString("file") -> file-operation-pattern-kind/File
+    JSString("folder") -> file-operation-pattern-kind/Folder
+    _ -> file-operation-pattern-kind/File
 
 
 // Supports creating new files and folders.
@@ -2899,16 +4586,16 @@ pub val resource-operation-kind/rename : resource-operation-kind = unsafe/t-json
 pub val resource-operation-kind/delete : resource-operation-kind = unsafe/t-json(JSString("delete"))
 
 pub type resource-operation-kind-view
-  Resource-operation-kind-create
-  Resource-operation-kind-rename
-  Resource-operation-kind-delete
+  resource-operation-kind/Create
+  resource-operation-kind/Rename
+  resource-operation-kind/Delete
 
 pub fun resource-operation-kind/view(v: resource-operation-kind): resource-operation-kind-view
   match unsafe/json(v)
-    JSString("create") -> Resource-operation-kind-create
-    JSString("rename") -> Resource-operation-kind-rename
-    JSString("delete") -> Resource-operation-kind-delete
-    _ -> Resource-operation-kind-create
+    JSString("create") -> resource-operation-kind/Create
+    JSString("rename") -> resource-operation-kind/Rename
+    JSString("delete") -> resource-operation-kind/Delete
+    _ -> resource-operation-kind/Create
 
 
 // Applying the workspace change is simply aborted if one of the changes provided fails. All operations executed before the failing operation stay executed.
@@ -2921,41 +4608,41 @@ pub val failure-handling-kind/text-only-transactional : failure-handling-kind = 
 pub val failure-handling-kind/undo : failure-handling-kind = unsafe/t-json(JSString("undo"))
 
 pub type failure-handling-kind-view
-  Failure-handling-kind-abort
-  Failure-handling-kind-transactional
-  Failure-handling-kind-text-only-transactional
-  Failure-handling-kind-undo
+  failure-handling-kind/Abort
+  failure-handling-kind/Transactional
+  failure-handling-kind/TextOnlyTransactional
+  failure-handling-kind/Undo
 
 pub fun failure-handling-kind/view(v: failure-handling-kind): failure-handling-kind-view
   match unsafe/json(v)
-    JSString("abort") -> Failure-handling-kind-abort
-    JSString("transactional") -> Failure-handling-kind-transactional
-    JSString("textOnlyTransactional") -> Failure-handling-kind-text-only-transactional
-    JSString("undo") -> Failure-handling-kind-undo
-    _ -> Failure-handling-kind-abort
+    JSString("abort") -> failure-handling-kind/Abort
+    JSString("transactional") -> failure-handling-kind/Transactional
+    JSString("textOnlyTransactional") -> failure-handling-kind/TextOnlyTransactional
+    JSString("undo") -> failure-handling-kind/Undo
+    _ -> failure-handling-kind/Abort
 
 
 // The client's default behavior is to select the identifier according the to language's syntax rule.
 pub val prepare-support-default-behavior/identifier : prepare-support-default-behavior = unsafe/t-json(JSInt(1))
 
 pub type prepare-support-default-behavior-view
-  Prepare-support-default-behavior-identifier
+  prepare-support-default-behavior/Identifier
 
 pub fun prepare-support-default-behavior/view(v: prepare-support-default-behavior): prepare-support-default-behavior-view
   match unsafe/json(v)
-    JSInt(1) -> Prepare-support-default-behavior-identifier
-    _ -> Prepare-support-default-behavior-identifier
+    JSInt(1) -> prepare-support-default-behavior/Identifier
+    _ -> prepare-support-default-behavior/Identifier
 
 
 pub val token-format/relative : token-format = unsafe/t-json(JSString("relative"))
 
 pub type token-format-view
-  Token-format-relative
+  token-format/Relative
 
 pub fun token-format/view(v: token-format): token-format-view
   match unsafe/json(v)
-    JSString("relative") -> Token-format-relative
-    _ -> Token-format-relative
+    JSString("relative") -> token-format/Relative
+    _ -> token-format/Relative
 
 
 // The `window/workDoneProgress/create` request is sent from the server to the client to initiate progress reporting from the server.

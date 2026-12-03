@@ -11,10 +11,67 @@
 module lsp/protocol/notebook-sync
 
 pub import lsp/t-json
+pub import std/num/float64
 pub import lsp/message
-pub import lsp/protocol/types
+pub import lsp/protocol/basic
 import lsp/internal/codec
 import lsp/protocol/internal/validate
+
+// The params sent in an open notebook document notification.
+pub type json-did-open-notebook-document-params
+pub alias did-open-notebook-document-params = t-json<json-did-open-notebook-document-params>
+
+// The params sent in a change notebook document notification.
+pub type json-did-change-notebook-document-params
+pub alias did-change-notebook-document-params = t-json<json-did-change-notebook-document-params>
+
+// The params sent in a save notebook document notification.
+pub type json-did-save-notebook-document-params
+pub alias did-save-notebook-document-params = t-json<json-did-save-notebook-document-params>
+
+// The params sent in a close notebook document notification.
+pub type json-did-close-notebook-document-params
+pub alias did-close-notebook-document-params = t-json<json-did-close-notebook-document-params>
+
+// A notebook document.
+pub type json-notebook-document
+pub alias notebook-document = t-json<json-notebook-document>
+
+// A versioned notebook document identifier.
+pub type json-versioned-notebook-document-identifier
+pub alias versioned-notebook-document-identifier = t-json<json-versioned-notebook-document-identifier>
+
+pub type json-notebook-document-change-event-cells-structure
+pub alias notebook-document-change-event-cells-structure = t-json<json-notebook-document-change-event-cells-structure>
+
+pub type json-notebook-document-change-event-cells-text-content
+pub alias notebook-document-change-event-cells-text-content = t-json<json-notebook-document-change-event-cells-text-content>
+
+pub type json-notebook-document-change-event-cells
+pub alias notebook-document-change-event-cells = t-json<json-notebook-document-change-event-cells>
+
+// A change event for a notebook document.
+pub type json-notebook-document-change-event
+pub alias notebook-document-change-event = t-json<json-notebook-document-change-event>
+
+// A literal to identify a notebook document in the client.
+pub type json-notebook-document-identifier
+pub alias notebook-document-identifier = t-json<json-notebook-document-identifier>
+
+// A notebook cell.
+pub type json-notebook-cell
+pub alias notebook-cell = t-json<json-notebook-cell>
+
+// A change describing how to move a `NotebookCell` array from state S to S'.
+pub type json-notebook-cell-array-change
+pub alias notebook-cell-array-change = t-json<json-notebook-cell-array-change>
+
+pub type json-execution-summary
+pub alias execution-summary = t-json<json-execution-summary>
+
+// A notebook cell kind.
+pub type json-notebook-cell-kind
+pub alias notebook-cell-kind = t-json<json-notebook-cell-kind>
 
 // The params sent in an open notebook document notification.
 pub fun did-open-notebook-document-params(notebook-document: notebook-document, cell-text-documents: list<text-document-item>): did-open-notebook-document-params
@@ -189,14 +246,14 @@ pub val notebook-cell-kind/markup : notebook-cell-kind = unsafe/t-json(JSInt(1))
 pub val notebook-cell-kind/code : notebook-cell-kind = unsafe/t-json(JSInt(2))
 
 pub type notebook-cell-kind-view
-  Notebook-cell-kind-markup
-  Notebook-cell-kind-code
+  notebook-cell-kind/Markup
+  notebook-cell-kind/Code
 
 pub fun notebook-cell-kind/view(v: notebook-cell-kind): notebook-cell-kind-view
   match unsafe/json(v)
-    JSInt(1) -> Notebook-cell-kind-markup
-    JSInt(2) -> Notebook-cell-kind-code
-    _ -> Notebook-cell-kind-markup
+    JSInt(1) -> notebook-cell-kind/Markup
+    JSInt(2) -> notebook-cell-kind/Code
+    _ -> notebook-cell-kind/Markup
 
 
 // A notification sent when a notebook opens.

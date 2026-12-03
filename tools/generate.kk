@@ -10,7 +10,7 @@
 //
 //   koka -e tools/generate.kk
 //
-// Every protocol type becomes a tag type plus an alias of `t-json` (`lsp/protocol/types`).
+// Every protocol type becomes a tag type plus an alias of `t-json`, in the module of the one area that uses it, or `basic`.
 // Structures get a smart constructor (optional fields are `maybe` parameters defaulting to `Nothing`) and one accessor per field.
 // Unions get one injection per alternative, a `view` sum type for `match`, and `cases` with one named callback per alternative.
 // Enumerations get one constant per value and a `view`.
@@ -329,6 +329,46 @@ fun ident(s: string): string
 fun strip-prefix(s: string, pre: string): string
   if s.starts-with(pre).bool && s.count > pre.count then s.list.drop(pre.count).string else s
 
+// The module under `lsp/protocol/basic` that a shared type belongs to.
+fun basic-group(n: string): string
+  val has = fn(x) n.contains(x)
+  val pre = fn(x) n.starts-with(x).bool
+  if has("diagnostic") || n == "code-description" then "diagnostic"
+  elif pre("notebook-") then "notebook"
+  elif n.ends-with("-kind").bool || n.ends-with("-tag").bool || n == "insert-text-mode" then "kind"
+  elif has("edit") || pre("create-file") || pre("rename-file") || pre("delete-file") || n == "change-annotation" then "edit"
+  elif has("text-document") || pre("document-filter") || ["position", "range", "location"].any(fn(x) x == n) then "text-document"
+  else "general"
+
+// Writes the shared types as one module per group, and `basic` as the module that re-exports them all.
+// A group imports the groups its types refer to; the groups must not import each other in a cycle.
+fun write-basic(mine: list<entity>, ents: list<entity>): <io,reg> ()
+  val groups = mine.map(fn(e) e.name.basic-group).nub-str
+  val group-of = fn(n: string) mine.find(fn(e) e.name == n).map(fn(e) e.name.basic-group)
+  val imports = groups.map fn(g)
+    (g, mine.filter(fn(e) e.name.basic-group == g).flatmap(deps).flatmap(fn(d) group-of(d).list).filter(fn(h) h != g).nub-str)
+  fun cyclic(g: string, path: list<string>): div bool
+    if path.any(fn(p) p == g) then True
+    else imports.lookup(fn(x) x == g).default([]).any(fn(h) cyclic(h, Cons(g, path)))
+  match groups.filter(fn(g) cyclic(g, []))
+    Cons(g, _) -> throw("generate: the basic groups import each other in a cycle through " ++ g)
+    Nil -> ()
+  groups.foreach fn(g)
+    val es = mine.filter(fn(e) e.name.basic-group == g)
+    write-module("lsp/protocol/basic/" ++ g ++ ".kk",
+      header ++ ["", "module lsp/protocol/basic/" ++ g, "",
+                 "pub import lsp/t-json", "pub import std/num/float64", "pub import lsp/message"] ++
+      imports.lookup(fn(x) x == g).default([]).map(fn(h) "pub import lsp/protocol/basic/" ++ h) ++
+      ["import lsp/internal/codec", "import lsp/protocol/internal/validate", ""] ++
+      es.flatmap(fn(e) e.emit-type ++ [""]) ++ es.flatmap(fn(e) e.emit-entity(ents) ++ [""]))
+  write-module("lsp/protocol/basic.kk",
+    header ++ ["", "// The types that several areas share, grouped by topic.", "module lsp/protocol/basic", ""] ++
+    groups.map(fn(g) "pub import lsp/protocol/basic/" ++ g))
+
+// A constructor name: `hover-contents-markup-content` becomes `HoverContentsMarkupContent`.
+fun pascal(s: string): string
+  s.split("-").map(upper-first).join
+
 fun upper-first(s: string): string
   match s.list
     Cons(c, rest) -> Cons(c.ascii-upper, rest).string
@@ -560,7 +600,7 @@ fun emit-union(n: string, alts0: list<kty>, doc: string, ents: list<entity>)
   val names = labels.map-indexed fn(i, a)
     if labels.take(i).any(fn(o) o == a) then a ++ "-n" ++ i.show else a
   val view = n ++ "-view"
-  val cname = fn(a) n.upper-first ++ "-" ++ a
+  val cname = fn(a) n ++ "/" ++ a.pascal
   val inj = zipwith(alts, names, fn(k, a) ["pub fun " ++ a.ident ++ "/" ++ n ++ "(x: " ++ k.kt ++ "): " ++ n, "  unsafe/t-json(" ++ enc(k, "x", 0) ++ ")"]).concat
   val vtype = ["// The alternative a `" ++ n ++ "` holds.", "pub type " ++ view] ++
               zipwith(alts, names, fn(k, a) "  " ++ cname(a) ++ "(" ++ a.ident ++ ": " ++ k.kt ++ ")")
@@ -577,16 +617,16 @@ fun emit-union(n: string, alts0: list<kty>, doc: string, ents: list<entity>)
 
 fun emit-enum(n: string, is-string: bool, vals: list<(string, json, string)>, custom: bool, doc: string)
   val view = n ++ "-view"
-  val cname = fn(a) n.upper-first ++ "-" ++ a.kebab
+  val cname = fn(a) n ++ "/" ++ a.kebab.pascal
   val lit = fn(x: json) match x { JSString(s) -> "JSString(" ++ s.show ++ ")"; JSInt(i) -> "JSInt(" ++ i.show ++ ")"; _ -> "JSNull" }
   val pat = fn(x: json) match x { JSString(s) -> "JSString(" ++ s.show ++ ")"; JSInt(i) -> "JSInt(" ++ i.show ++ ")"; _ -> "_" }
   val consts = vals.flatmap fn((a, x, d))
     doc-lines(d) ++ ["pub val " ++ n ++ "/" ++ a.ident ++ " : " ++ n ++ " = unsafe/t-json(" ++ lit(x) ++ ")"]
   val other = if is-string then "string" else "int"
   val vtype = ["pub type " ++ view] ++ vals.map(fn((a, _, _)) "  " ++ cname(a)) ++
-              (if custom then ["  " ++ n.upper-first ++ "-other(value: " ++ other ++ ")"] else [])
+              (if custom then ["  " ++ n ++ "/Other" ++ "(value: " ++ other ++ ")"] else [])
   val first = vals.head.map(fn((a, _, _)) cname(a)).default("")
-  val fallback = if custom then (if is-string then "    j -> " ++ n.upper-first ++ "-other(j-string(j))" else "    j -> " ++ n.upper-first ++ "-other(j-int(j))")
+  val fallback = if custom then (if is-string then "    j -> " ++ n ++ "/Other" ++ "(j-string(j))" else "    j -> " ++ n ++ "/Other" ++ "(j-int(j))")
                  else "    _ -> " ++ first
   val viewf = ["pub fun " ++ n ++ "/view(v: " ++ n ++ "): " ++ view, "  match unsafe/json(v)"] ++
               vals.map(fn((a, x, _)) "    " ++ pat(x) ++ " -> " ++ cname(a)) ++ [fallback]
@@ -664,27 +704,28 @@ pub fun main()
     val _aliases = m.aliases.filter(fn(a) !["LSPAny", "LSPObject", "LSPArray"].any(fn(x) x == a.name)).map(fn(a) lower-alias(m, a))
     (msgk, ())
   val areas = msgk.map(fn((msg, _)) msg.method.msg-area).nub-str
-  val reached = msgk.filter(fn((msg, _)) msg.method.msg-area != "lifecycle").map fn((msg, ks))
-    (msg.method.msg-area, reach(ks.flatmap(kdeps), ents))
+  // A type belongs to the one area whose messages reach it, or to `basic` when several areas reach it.
+  // A type that no message reaches is placed by the longest area name it starts with, and is a root of that area like a message's types.
+  // Its dependencies are then reached by every area it is, so an area module refers only to its own types and to `basic`.
+  fun reached-by(roots: list<(string, list<string>)>): div list<(string, list<string>)>
+    areas.map(fn(a) (a, reach(roots.filter(fn((r, _)) r == a).flatmap(snd), ents)))
+  val by-msg = reached-by(msgk.map(fn((msg, ks)) (msg.method.msg-area, ks.flatmap(kdeps))))
+  fun prefix-area(n: string): string
+    match areas.filter(fn(a) n == a || n.starts-with(a ++ "-").bool).isort(fn(x, y) cmp(y.count, x.count))
+      Cons(a, _) -> a
+      Nil -> "lifecycle"
+  val unreached = ents.map(name).filter(fn(n) !by-msg.any(fn((_, rs)) rs.any(fn(r) r == n)))
+  val reached = reached-by(msgk.map(fn((msg, ks)) (msg.method.msg-area, ks.flatmap(kdeps))) ++ unreached.map(fn(n) (n.prefix-area, [n])))
   fun area-of(n: string): div string
-    val hits = reached.filter(fn((_, rs)) rs.any(fn(r) r == n)).map(fst).nub-str
-    match hits
+    match reached.filter(fn((_, rs)) rs.any(fn(r) r == n)).map(fst).nub-str
       [a] -> a
-      Cons -> "basic"
-      Nil ->
-        val prefixed = areas.filter(fn(a) n == a || n.starts-with(a ++ "-").bool)
-        match prefixed.isort(fn(a, b) cmp(b.count, a.count))
-          Cons(a, _) -> a
-          Nil -> "lifecycle"
+      _ -> "basic"
   val placed = ents.map(fn(e) (e, area-of(e.name)))
   val all-areas = Cons("basic", areas).nub-str
   val taken = ents.map(name) ++ ents.flatmap(fn(e) match e { EStruct(_, ps) -> ps.map(fn(p) p.name.ident); _ -> [] })
 
   ensure-dir("lsp/protocol/internal".path)
-  write-module("lsp/protocol/types.kk",
-    header ++ ["", "// Every protocol type: a tag type and its alias of `t-json`.", "module lsp/protocol/types", "",
-               "pub import lsp/t-json", "pub import std/num/float64", ""] ++
-    ents.flatmap(fn(e) e.emit-type ++ [""]))
+  ensure-dir("lsp/protocol/basic".path)
   val shaped = ents.filter(fn(e) match e { EAlias -> False; _ -> True })
   val index = shaped.map-indexed(fn(i, e) (e.name, i))
   val ref = fn(n: string) "SRef(" ++ index.lookup(fn(x) x == n).default(-1).show ++ ")"
@@ -698,12 +739,14 @@ pub fun main()
     shaped.map(fn(e) "pub val shape-" ++ e.name ++ " : shape = " ++ ref(e.name)))
   val (_, _) = collect
     all-areas.foreach fn(area)
-      val body = placed.filter(fn((_, a)) a == area).flatmap(fn((e, _)) e.emit-entity(ents) ++ [""])
+      val mine = placed.filter(fn((_, a)) a == area).map(fst)
+      val body = mine.flatmap(fn(e) e.emit-type ++ [""]) ++ mine.flatmap(fn(e) e.emit-entity(ents) ++ [""])
       val msgs = msgk.filter(fn((msg, _)) msg.method.msg-area == area).flatmap(fn((msg, _)) emit-msg(m, msg, taken))
-      write-module("lsp/protocol/" ++ area ++ ".kk",
+      if area == "basic" then write-basic(mine, ents) else write-module("lsp/protocol/" ++ area ++ ".kk",
         header ++ ["", "module lsp/protocol/" ++ area, "",
-                   "pub import lsp/t-json", "pub import lsp/message", "pub import lsp/protocol/types",
-                   "import lsp/internal/codec", "import lsp/protocol/internal/validate", ""] ++ body ++ msgs)
+                   "pub import lsp/t-json", "pub import std/num/float64", "pub import lsp/message"] ++
+                   (if area == "basic" then [] else ["pub import lsp/protocol/basic"]) ++
+                  ["import lsp/internal/codec", "import lsp/protocol/internal/validate", ""] ++ body ++ msgs)
     ()
   write-module("lsp/protocol.kk",
     header ++ ["", "// The whole protocol. Importing a single area module compiles less.", "module lsp/protocol", ""] ++

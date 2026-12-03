@@ -11,10 +11,27 @@
 module lsp/protocol/type-hierarchy
 
 pub import lsp/t-json
+pub import std/num/float64
 pub import lsp/message
-pub import lsp/protocol/types
+pub import lsp/protocol/basic
 import lsp/internal/codec
 import lsp/protocol/internal/validate
+
+// The parameter of a `textDocument/prepareTypeHierarchy` request.
+pub type json-type-hierarchy-prepare-params
+pub alias type-hierarchy-prepare-params = t-json<json-type-hierarchy-prepare-params>
+
+// @since 3.17.0
+pub type json-type-hierarchy-item
+pub alias type-hierarchy-item = t-json<json-type-hierarchy-item>
+
+// The parameter of a `typeHierarchy/supertypes` request.
+pub type json-type-hierarchy-supertypes-params
+pub alias type-hierarchy-supertypes-params = t-json<json-type-hierarchy-supertypes-params>
+
+// The parameter of a `typeHierarchy/subtypes` request.
+pub type json-type-hierarchy-subtypes-params
+pub alias type-hierarchy-subtypes-params = t-json<json-type-hierarchy-subtypes-params>
 
 // The parameter of a `textDocument/prepareTypeHierarchy` request.
 pub fun type-hierarchy-prepare-params(text-document: text-document-identifier, position: position, work-done-token: maybe<progress-token> = Nothing): type-hierarchy-prepare-params
@@ -59,19 +76,6 @@ pub fun type-hierarchy-item/selection-range(v: type-hierarchy-item): range
 pub fun type-hierarchy-item/data(v: type-hierarchy-item): maybe<lsp-any>
   j-opt(unsafe/json(v), "data", fn(x0) conforms(x0, SAny), fn(y) unsafe/t-json(y))
 
-// Type hierarchy options used during static or dynamic registration.
-pub fun type-hierarchy-registration-options(document-selector: maybe<document-selector>, work-done-progress: maybe<bool> = Nothing, id: maybe<string> = Nothing): type-hierarchy-registration-options
-  unsafe/t-json(j-obj([Just(("documentSelector", (match document-selector { Just(x0) -> JSList(x0.list/map(fn(x1) unsafe/json(x1))); Nothing -> JSNull }))), work-done-progress.maybe/map(fn(y) ("workDoneProgress", JSBool(y))), id.maybe/map(fn(y) ("id", JSString(y)))]))
-
-// A document selector to identify the scope of the registration. If set to null the document selector provided on the client side will be used.
-pub fun type-hierarchy-registration-options/document-selector(v: type-hierarchy-registration-options): maybe<document-selector>
-  (if j-is-null(j-req(unsafe/json(v), "documentSelector")) then Nothing else Just(j-list(j-req(unsafe/json(v), "documentSelector")).list/map(fn(x0) unsafe/t-json(x0))))
-pub fun type-hierarchy-registration-options/work-done-progress(v: type-hierarchy-registration-options): maybe<bool>
-  j-opt(unsafe/json(v), "workDoneProgress", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
-// The id used to register the request. The id can be used to deregister the request again. See also Registration#id.
-pub fun type-hierarchy-registration-options/id(v: type-hierarchy-registration-options): maybe<string>
-  j-opt(unsafe/json(v), "id", fn(x0) conforms(x0, SString), fn(y) j-string(y))
-
 // The parameter of a `typeHierarchy/supertypes` request.
 pub fun type-hierarchy-supertypes-params(item: type-hierarchy-item, work-done-token: maybe<progress-token> = Nothing, partial-result-token: maybe<progress-token> = Nothing): type-hierarchy-supertypes-params
   unsafe/t-json(j-obj([work-done-token.maybe/map(fn(y) ("workDoneToken", unsafe/json(y))), partial-result-token.maybe/map(fn(y) ("partialResultToken", unsafe/json(y))), Just(("item", unsafe/json(item)))]))
@@ -97,21 +101,6 @@ pub fun type-hierarchy-subtypes-params/partial-result-token(v: type-hierarchy-su
   j-opt(unsafe/json(v), "partialResultToken", fn(x0) conforms(x0, shape-progress-token), fn(y) unsafe/t-json(y))
 pub fun type-hierarchy-subtypes-params/item(v: type-hierarchy-subtypes-params): type-hierarchy-item
   unsafe/t-json(j-req(unsafe/json(v), "item"))
-
-// Type hierarchy options used during static registration.
-pub fun type-hierarchy-options(work-done-progress: maybe<bool> = Nothing): type-hierarchy-options
-  unsafe/t-json(j-obj([work-done-progress.maybe/map(fn(y) ("workDoneProgress", JSBool(y)))]))
-
-pub fun type-hierarchy-options/work-done-progress(v: type-hierarchy-options): maybe<bool>
-  j-opt(unsafe/json(v), "workDoneProgress", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
-
-// @since 3.17.0
-pub fun type-hierarchy-client-capabilities(dynamic-registration: maybe<bool> = Nothing): type-hierarchy-client-capabilities
-  unsafe/t-json(j-obj([dynamic-registration.maybe/map(fn(y) ("dynamicRegistration", JSBool(y)))]))
-
-// Whether implementation supports dynamic registration. If this is set to `true` the client supports the new `(TextDocumentRegistrationOptions & StaticRegistrationOptions)` return value for the corresponding server capability as well.
-pub fun type-hierarchy-client-capabilities/dynamic-registration(v: type-hierarchy-client-capabilities): maybe<bool>
-  j-opt(unsafe/json(v), "dynamicRegistration", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
 
 // A request to result a `TypeHierarchyItem` in a document at a given position. Can be used as an input to a subtypes or supertypes type hierarchy.
 pub val text-document-prepare-type-hierarchy : request<type-hierarchy-prepare-params, maybe<list<type-hierarchy-item>>> =

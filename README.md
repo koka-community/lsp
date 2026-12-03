@@ -29,18 +29,19 @@ JSON is an implementation detail; no public type outside `unsafe/` functions men
   ```koka
   change.cases(range-text = fn(c) c.text, text = fn(c) c.text)
   match contents.view
-    Hover-contents-markup-content(m) -> m.value'
+    MarkupContent(m) -> m.value'
     _ -> ""
   ```
 - **Enumerations** have one constant per value (`symbol-kind/namespace`) and a `view`.
+- View constructors are qualified by their type (`hover-contents/MarkupContent`, `diagnostic-severity/Warning`), so a `match` on a view writes just `MarkupContent(m)`.
 - **Messages** are typed descriptors: `text-document-hover : request<hover-params, maybe<hover>>`. `lsp/server` checks a request's params against their shape before the handler runs, and answers ill-shaped params with an InvalidParams error.
 
 Field names that are Koka keywords get a prime: `value'`, `type'`.
 
 ## Modules
 
-- `lsp/protocol/types`: every protocol type.
-- `lsp/protocol/<area>`: the constructors, accessors and messages of one feature area (`hover`, `completion`, `text-sync`, `diagnostics`, ...). Types used by several areas are in `basic`; initialization and capabilities in `lifecycle`. Import only the areas a server implements.
+- `lsp/protocol/<area>`: the types, constructors, accessors and messages of one feature area (`hover`, `completion`, `text-sync`, `diagnostics`, ...); initialization and capabilities are in `lifecycle`. Import only the areas a server implements.
+- `lsp/protocol/basic`: the types that several areas share, re-exported from `lsp/protocol/basic/<group>` (`text-document`, `edit`, `diagnostic`, `notebook`, `kind`, `general`). Every area module re-exports it.
 - `lsp/protocol`: every area.
 - `lsp/server`: the message loop; `lsp/stdio`: the stdio transport.
 - `lsp/t-json`: the typed JSON wrapper and `lsp-any`.

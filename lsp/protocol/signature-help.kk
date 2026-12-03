@@ -11,10 +11,48 @@
 module lsp/protocol/signature-help
 
 pub import lsp/t-json
+pub import std/num/float64
 pub import lsp/message
-pub import lsp/protocol/types
+pub import lsp/protocol/basic
 import lsp/internal/codec
 import lsp/protocol/internal/validate
+
+// Parameters for a SignatureHelpRequest.
+pub type json-signature-help-params
+pub alias signature-help-params = t-json<json-signature-help-params>
+
+// Signature help represents the signature of something callable. There can be multiple signature but only one active and only one active parameter.
+pub type json-signature-help
+pub alias signature-help = t-json<json-signature-help>
+
+// Registration options for a SignatureHelpRequest.
+pub type json-signature-help-registration-options
+pub alias signature-help-registration-options = t-json<json-signature-help-registration-options>
+
+// Additional information about the context in which a signature help request was triggered.
+pub type json-signature-help-context
+pub alias signature-help-context = t-json<json-signature-help-context>
+
+pub type json-signature-information-documentation
+pub alias signature-information-documentation = t-json<json-signature-information-documentation>
+
+// Represents the signature of something callable. A signature can have a label, like a function-name, a doc-comment, and a set of parameters.
+pub type json-signature-information
+pub alias signature-information = t-json<json-signature-information>
+
+pub type json-parameter-information-label
+pub alias parameter-information-label = t-json<json-parameter-information-label>
+
+pub type json-parameter-information-documentation
+pub alias parameter-information-documentation = t-json<json-parameter-information-documentation>
+
+// Represents a parameter of a callable-signature. A parameter can have a label and a doc-comment.
+pub type json-parameter-information
+pub alias parameter-information = t-json<json-parameter-information>
+
+// How a signature help was triggered.
+pub type json-signature-help-trigger-kind
+pub alias signature-help-trigger-kind = t-json<json-signature-help-trigger-kind>
 
 // Parameters for a SignatureHelpRequest.
 pub fun signature-help-params(text-document: text-document-identifier, position: position, work-done-token: maybe<progress-token> = Nothing, context': maybe<signature-help-context> = Nothing): signature-help-params
@@ -87,23 +125,23 @@ pub fun string/signature-information-documentation(x: string): signature-informa
 
 // The alternative a `signature-information-documentation` holds.
 pub type signature-information-documentation-view
-  Signature-information-documentation-markup-content(markup-content: markup-content)
-  Signature-information-documentation-string(string: string)
+  signature-information-documentation/MarkupContent(markup-content: markup-content)
+  signature-information-documentation/String(string: string)
 
 pub fun signature-information-documentation/view(v: signature-information-documentation): signature-information-documentation-view
   val j = unsafe/json(v)
-  if conforms(j, shape-markup-content) then Signature-information-documentation-markup-content(unsafe/t-json(j))
-  else Signature-information-documentation-string(j-string(j))
+  if conforms(j, shape-markup-content) then signature-information-documentation/MarkupContent(unsafe/t-json(j))
+  else signature-information-documentation/String(j-string(j))
 
 pub fun signature-information-documentation/cases(v: signature-information-documentation, markup-content: markup-content -> e a, string: string -> e a): e a
   match v.view
-    Signature-information-documentation-markup-content(x) -> markup-content(x)
-    Signature-information-documentation-string(x) -> string(x)
+    signature-information-documentation/MarkupContent(x) -> markup-content(x)
+    signature-information-documentation/String(x) -> string(x)
 
 pub fun signature-information-documentation/as-markup-content(v: signature-information-documentation): maybe<markup-content>
-  match v.view { Signature-information-documentation-markup-content(x) -> Just(x); _ -> Nothing }
+  match v.view { signature-information-documentation/MarkupContent(x) -> Just(x); _ -> Nothing }
 pub fun signature-information-documentation/as-string(v: signature-information-documentation): maybe<string>
-  match v.view { Signature-information-documentation-string(x) -> Just(x); _ -> Nothing }
+  match v.view { signature-information-documentation/String(x) -> Just(x); _ -> Nothing }
 
 // Represents the signature of something callable. A signature can have a label, like a function-name, a doc-comment, and a set of parameters.
 pub fun signature-information(label: string, documentation: maybe<signature-information-documentation> = Nothing, parameters: maybe<list<parameter-information>> = Nothing, active-parameter: maybe<int> = Nothing): signature-information
@@ -122,19 +160,6 @@ pub fun signature-information/parameters(v: signature-information): maybe<list<p
 pub fun signature-information/active-parameter(v: signature-information): maybe<int>
   j-opt(unsafe/json(v), "activeParameter", fn(x0) conforms(x0, SInt), fn(y) j-int(y))
 
-// Server Capabilities for a SignatureHelpRequest.
-pub fun signature-help-options(work-done-progress: maybe<bool> = Nothing, trigger-characters: maybe<list<string>> = Nothing, retrigger-characters: maybe<list<string>> = Nothing): signature-help-options
-  unsafe/t-json(j-obj([work-done-progress.maybe/map(fn(y) ("workDoneProgress", JSBool(y))), trigger-characters.maybe/map(fn(y) ("triggerCharacters", JSList(y.list/map(fn(x0) JSString(x0))))), retrigger-characters.maybe/map(fn(y) ("retriggerCharacters", JSList(y.list/map(fn(x0) JSString(x0)))))]))
-
-pub fun signature-help-options/work-done-progress(v: signature-help-options): maybe<bool>
-  j-opt(unsafe/json(v), "workDoneProgress", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
-// List of characters that trigger signature help automatically.
-pub fun signature-help-options/trigger-characters(v: signature-help-options): maybe<list<string>>
-  j-opt(unsafe/json(v), "triggerCharacters", fn(x0) conforms(x0, SList(SString)), fn(y) j-list(y).list/map(fn(x0) j-string(x0)))
-// List of characters that re-trigger signature help.
-pub fun signature-help-options/retrigger-characters(v: signature-help-options): maybe<list<string>>
-  j-opt(unsafe/json(v), "retriggerCharacters", fn(x0) conforms(x0, SList(SString)), fn(y) j-list(y).list/map(fn(x0) j-string(x0)))
-
 pub fun string/parameter-information-label(x: string): parameter-information-label
   unsafe/t-json(JSString(x))
 pub fun tuple/parameter-information-label(x: (int, int)): parameter-information-label
@@ -142,23 +167,23 @@ pub fun tuple/parameter-information-label(x: (int, int)): parameter-information-
 
 // The alternative a `parameter-information-label` holds.
 pub type parameter-information-label-view
-  Parameter-information-label-string(string: string)
-  Parameter-information-label-tuple(tuple: (int, int))
+  parameter-information-label/String(string: string)
+  parameter-information-label/Tuple(tuple: (int, int))
 
 pub fun parameter-information-label/view(v: parameter-information-label): parameter-information-label-view
   val j = unsafe/json(v)
-  if conforms(j, SString) then Parameter-information-label-string(j-string(j))
-  else Parameter-information-label-tuple((j-int(j-at(j, 0)), j-int(j-at(j, 1))))
+  if conforms(j, SString) then parameter-information-label/String(j-string(j))
+  else parameter-information-label/Tuple((j-int(j-at(j, 0)), j-int(j-at(j, 1))))
 
 pub fun parameter-information-label/cases(v: parameter-information-label, string: string -> e a, tuple: ((int, int)) -> e a): e a
   match v.view
-    Parameter-information-label-string(x) -> string(x)
-    Parameter-information-label-tuple(x) -> tuple(x)
+    parameter-information-label/String(x) -> string(x)
+    parameter-information-label/Tuple(x) -> tuple(x)
 
 pub fun parameter-information-label/as-string(v: parameter-information-label): maybe<string>
-  match v.view { Parameter-information-label-string(x) -> Just(x); _ -> Nothing }
+  match v.view { parameter-information-label/String(x) -> Just(x); _ -> Nothing }
 pub fun parameter-information-label/as-tuple(v: parameter-information-label): maybe<(int, int)>
-  match v.view { Parameter-information-label-tuple(x) -> Just(x); _ -> Nothing }
+  match v.view { parameter-information-label/Tuple(x) -> Just(x); _ -> Nothing }
 
 pub fun markup-content/parameter-information-documentation(x: markup-content): parameter-information-documentation
   unsafe/t-json(unsafe/json(x))
@@ -167,23 +192,23 @@ pub fun string/parameter-information-documentation(x: string): parameter-informa
 
 // The alternative a `parameter-information-documentation` holds.
 pub type parameter-information-documentation-view
-  Parameter-information-documentation-markup-content(markup-content: markup-content)
-  Parameter-information-documentation-string(string: string)
+  parameter-information-documentation/MarkupContent(markup-content: markup-content)
+  parameter-information-documentation/String(string: string)
 
 pub fun parameter-information-documentation/view(v: parameter-information-documentation): parameter-information-documentation-view
   val j = unsafe/json(v)
-  if conforms(j, shape-markup-content) then Parameter-information-documentation-markup-content(unsafe/t-json(j))
-  else Parameter-information-documentation-string(j-string(j))
+  if conforms(j, shape-markup-content) then parameter-information-documentation/MarkupContent(unsafe/t-json(j))
+  else parameter-information-documentation/String(j-string(j))
 
 pub fun parameter-information-documentation/cases(v: parameter-information-documentation, markup-content: markup-content -> e a, string: string -> e a): e a
   match v.view
-    Parameter-information-documentation-markup-content(x) -> markup-content(x)
-    Parameter-information-documentation-string(x) -> string(x)
+    parameter-information-documentation/MarkupContent(x) -> markup-content(x)
+    parameter-information-documentation/String(x) -> string(x)
 
 pub fun parameter-information-documentation/as-markup-content(v: parameter-information-documentation): maybe<markup-content>
-  match v.view { Parameter-information-documentation-markup-content(x) -> Just(x); _ -> Nothing }
+  match v.view { parameter-information-documentation/MarkupContent(x) -> Just(x); _ -> Nothing }
 pub fun parameter-information-documentation/as-string(v: parameter-information-documentation): maybe<string>
-  match v.view { Parameter-information-documentation-string(x) -> Just(x); _ -> Nothing }
+  match v.view { parameter-information-documentation/String(x) -> Just(x); _ -> Nothing }
 
 // Represents a parameter of a callable-signature. A parameter can have a label and a doc-comment.
 pub fun parameter-information(label: parameter-information-label, documentation: maybe<parameter-information-documentation> = Nothing): parameter-information
@@ -196,40 +221,6 @@ pub fun parameter-information/label(v: parameter-information): parameter-informa
 pub fun parameter-information/documentation(v: parameter-information): maybe<parameter-information-documentation>
   j-opt(unsafe/json(v), "documentation", fn(x0) conforms(x0, shape-parameter-information-documentation), fn(y) unsafe/t-json(y))
 
-pub fun signature-help-client-capabilities-signature-information-parameter-information(label-offset-support: maybe<bool> = Nothing): signature-help-client-capabilities-signature-information-parameter-information
-  unsafe/t-json(j-obj([label-offset-support.maybe/map(fn(y) ("labelOffsetSupport", JSBool(y)))]))
-
-// The client supports processing label offsets instead of a simple label string.
-pub fun signature-help-client-capabilities-signature-information-parameter-information/label-offset-support(v: signature-help-client-capabilities-signature-information-parameter-information): maybe<bool>
-  j-opt(unsafe/json(v), "labelOffsetSupport", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
-
-pub fun signature-help-client-capabilities-signature-information(documentation-format: maybe<list<markup-kind>> = Nothing, parameter-information: maybe<signature-help-client-capabilities-signature-information-parameter-information> = Nothing, active-parameter-support: maybe<bool> = Nothing): signature-help-client-capabilities-signature-information
-  unsafe/t-json(j-obj([documentation-format.maybe/map(fn(y) ("documentationFormat", JSList(y.list/map(fn(x0) unsafe/json(x0))))), parameter-information.maybe/map(fn(y) ("parameterInformation", unsafe/json(y))), active-parameter-support.maybe/map(fn(y) ("activeParameterSupport", JSBool(y)))]))
-
-// Client supports the following content formats for the documentation property. The order describes the preferred format of the client.
-pub fun signature-help-client-capabilities-signature-information/documentation-format(v: signature-help-client-capabilities-signature-information): maybe<list<markup-kind>>
-  j-opt(unsafe/json(v), "documentationFormat", fn(x0) conforms(x0, SList(shape-markup-kind)), fn(y) j-list(y).list/map(fn(x0) unsafe/t-json(x0)))
-// Client capabilities specific to parameter information.
-pub fun signature-help-client-capabilities-signature-information/parameter-information(v: signature-help-client-capabilities-signature-information): maybe<signature-help-client-capabilities-signature-information-parameter-information>
-  j-opt(unsafe/json(v), "parameterInformation", fn(x0) conforms(x0, shape-signature-help-client-capabilities-signature-information-parameter-information), fn(y) unsafe/t-json(y))
-// The client supports the `activeParameter` property on `SignatureInformation` literal.
-pub fun signature-help-client-capabilities-signature-information/active-parameter-support(v: signature-help-client-capabilities-signature-information): maybe<bool>
-  j-opt(unsafe/json(v), "activeParameterSupport", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
-
-// Client Capabilities for a SignatureHelpRequest.
-pub fun signature-help-client-capabilities(dynamic-registration: maybe<bool> = Nothing, signature-information: maybe<signature-help-client-capabilities-signature-information> = Nothing, context-support: maybe<bool> = Nothing): signature-help-client-capabilities
-  unsafe/t-json(j-obj([dynamic-registration.maybe/map(fn(y) ("dynamicRegistration", JSBool(y))), signature-information.maybe/map(fn(y) ("signatureInformation", unsafe/json(y))), context-support.maybe/map(fn(y) ("contextSupport", JSBool(y)))]))
-
-// Whether signature help supports dynamic registration.
-pub fun signature-help-client-capabilities/dynamic-registration(v: signature-help-client-capabilities): maybe<bool>
-  j-opt(unsafe/json(v), "dynamicRegistration", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
-// The client supports the following `SignatureInformation` specific properties.
-pub fun signature-help-client-capabilities/signature-information(v: signature-help-client-capabilities): maybe<signature-help-client-capabilities-signature-information>
-  j-opt(unsafe/json(v), "signatureInformation", fn(x0) conforms(x0, shape-signature-help-client-capabilities-signature-information), fn(y) unsafe/t-json(y))
-// The client supports to send additional context information for a `textDocument/signatureHelp` request. A client that opts into contextSupport will also support the `retriggerCharacters` on `SignatureHelpOptions`.
-pub fun signature-help-client-capabilities/context-support(v: signature-help-client-capabilities): maybe<bool>
-  j-opt(unsafe/json(v), "contextSupport", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
-
 // How a signature help was triggered.
 // Signature help was invoked manually by the user or by a command.
 pub val signature-help-trigger-kind/invoked : signature-help-trigger-kind = unsafe/t-json(JSInt(1))
@@ -239,16 +230,16 @@ pub val signature-help-trigger-kind/trigger-character : signature-help-trigger-k
 pub val signature-help-trigger-kind/content-change : signature-help-trigger-kind = unsafe/t-json(JSInt(3))
 
 pub type signature-help-trigger-kind-view
-  Signature-help-trigger-kind-invoked
-  Signature-help-trigger-kind-trigger-character
-  Signature-help-trigger-kind-content-change
+  signature-help-trigger-kind/Invoked
+  signature-help-trigger-kind/TriggerCharacter
+  signature-help-trigger-kind/ContentChange
 
 pub fun signature-help-trigger-kind/view(v: signature-help-trigger-kind): signature-help-trigger-kind-view
   match unsafe/json(v)
-    JSInt(1) -> Signature-help-trigger-kind-invoked
-    JSInt(2) -> Signature-help-trigger-kind-trigger-character
-    JSInt(3) -> Signature-help-trigger-kind-content-change
-    _ -> Signature-help-trigger-kind-invoked
+    JSInt(1) -> signature-help-trigger-kind/Invoked
+    JSInt(2) -> signature-help-trigger-kind/TriggerCharacter
+    JSInt(3) -> signature-help-trigger-kind/ContentChange
+    _ -> signature-help-trigger-kind/Invoked
 
 
 pub val text-document-signature-help : request<signature-help-params, maybe<signature-help>> =

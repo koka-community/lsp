@@ -11,10 +11,35 @@
 module lsp/protocol/inline-value
 
 pub import lsp/t-json
+pub import std/num/float64
 pub import lsp/message
-pub import lsp/protocol/types
+pub import lsp/protocol/basic
 import lsp/internal/codec
 import lsp/protocol/internal/validate
+
+// Inline value information can be provided by different means: - directly as a text value (class InlineValueText). - as a name to use for a variable lookup (class InlineValueVariableLookup) - as an evaluatable expression (class InlineValueEvaluatableExpression) The InlineValue types combines all inline value types into one type.
+pub type json-inline-value
+pub alias inline-value = t-json<json-inline-value>
+
+// A parameter literal used in inline value requests.
+pub type json-inline-value-params
+pub alias inline-value-params = t-json<json-inline-value-params>
+
+// @since 3.17.0
+pub type json-inline-value-context
+pub alias inline-value-context = t-json<json-inline-value-context>
+
+// Provide inline value as text.
+pub type json-inline-value-text
+pub alias inline-value-text = t-json<json-inline-value-text>
+
+// Provide inline value through a variable lookup. If only a range is specified, the variable name will be extracted from the underlying document. An optional variable name can be used to override the extracted name.
+pub type json-inline-value-variable-lookup
+pub alias inline-value-variable-lookup = t-json<json-inline-value-variable-lookup>
+
+// Provide an inline value through an expression evaluation. If only a range is specified, the expression will be extracted from the underlying document. An optional expression can be used to override the extracted expression.
+pub type json-inline-value-evaluatable-expression
+pub alias inline-value-evaluatable-expression = t-json<json-inline-value-evaluatable-expression>
 
 // Inline value information can be provided by different means: - directly as a text value (class InlineValueText). - as a name to use for a variable lookup (class InlineValueVariableLookup) - as an evaluatable expression (class InlineValueEvaluatableExpression) The InlineValue types combines all inline value types into one type.
 pub fun text/inline-value(x: inline-value-text): inline-value
@@ -26,28 +51,28 @@ pub fun evaluatable-expression/inline-value(x: inline-value-evaluatable-expressi
 
 // The alternative a `inline-value` holds.
 pub type inline-value-view
-  Inline-value-text(text: inline-value-text)
-  Inline-value-variable-lookup(variable-lookup: inline-value-variable-lookup)
-  Inline-value-evaluatable-expression(evaluatable-expression: inline-value-evaluatable-expression)
+  inline-value/Text(text: inline-value-text)
+  inline-value/VariableLookup(variable-lookup: inline-value-variable-lookup)
+  inline-value/EvaluatableExpression(evaluatable-expression: inline-value-evaluatable-expression)
 
 pub fun inline-value/view(v: inline-value): inline-value-view
   val j = unsafe/json(v)
-  if conforms(j, shape-inline-value-text) then Inline-value-text(unsafe/t-json(j))
-  elif conforms(j, shape-inline-value-variable-lookup) then Inline-value-variable-lookup(unsafe/t-json(j))
-  else Inline-value-evaluatable-expression(unsafe/t-json(j))
+  if conforms(j, shape-inline-value-text) then inline-value/Text(unsafe/t-json(j))
+  elif conforms(j, shape-inline-value-variable-lookup) then inline-value/VariableLookup(unsafe/t-json(j))
+  else inline-value/EvaluatableExpression(unsafe/t-json(j))
 
 pub fun inline-value/cases(v: inline-value, text: inline-value-text -> e a, variable-lookup: inline-value-variable-lookup -> e a, evaluatable-expression: inline-value-evaluatable-expression -> e a): e a
   match v.view
-    Inline-value-text(x) -> text(x)
-    Inline-value-variable-lookup(x) -> variable-lookup(x)
-    Inline-value-evaluatable-expression(x) -> evaluatable-expression(x)
+    inline-value/Text(x) -> text(x)
+    inline-value/VariableLookup(x) -> variable-lookup(x)
+    inline-value/EvaluatableExpression(x) -> evaluatable-expression(x)
 
 pub fun inline-value/as-text(v: inline-value): maybe<inline-value-text>
-  match v.view { Inline-value-text(x) -> Just(x); _ -> Nothing }
+  match v.view { inline-value/Text(x) -> Just(x); _ -> Nothing }
 pub fun inline-value/as-variable-lookup(v: inline-value): maybe<inline-value-variable-lookup>
-  match v.view { Inline-value-variable-lookup(x) -> Just(x); _ -> Nothing }
+  match v.view { inline-value/VariableLookup(x) -> Just(x); _ -> Nothing }
 pub fun inline-value/as-evaluatable-expression(v: inline-value): maybe<inline-value-evaluatable-expression>
-  match v.view { Inline-value-evaluatable-expression(x) -> Just(x); _ -> Nothing }
+  match v.view { inline-value/EvaluatableExpression(x) -> Just(x); _ -> Nothing }
 
 // A parameter literal used in inline value requests.
 pub fun inline-value-params(text-document: text-document-identifier, range: range, context': inline-value-context, work-done-token: maybe<progress-token> = Nothing): inline-value-params
@@ -65,19 +90,6 @@ pub fun inline-value-params/range(v: inline-value-params): range
 // Additional information about the context in which inline values were requested.
 pub fun inline-value-params/context'(v: inline-value-params): inline-value-context
   unsafe/t-json(j-req(unsafe/json(v), "context"))
-
-// Inline value options used during static or dynamic registration.
-pub fun inline-value-registration-options(document-selector: maybe<document-selector>, work-done-progress: maybe<bool> = Nothing, id: maybe<string> = Nothing): inline-value-registration-options
-  unsafe/t-json(j-obj([work-done-progress.maybe/map(fn(y) ("workDoneProgress", JSBool(y))), Just(("documentSelector", (match document-selector { Just(x0) -> JSList(x0.list/map(fn(x1) unsafe/json(x1))); Nothing -> JSNull }))), id.maybe/map(fn(y) ("id", JSString(y)))]))
-
-pub fun inline-value-registration-options/work-done-progress(v: inline-value-registration-options): maybe<bool>
-  j-opt(unsafe/json(v), "workDoneProgress", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
-// A document selector to identify the scope of the registration. If set to null the document selector provided on the client side will be used.
-pub fun inline-value-registration-options/document-selector(v: inline-value-registration-options): maybe<document-selector>
-  (if j-is-null(j-req(unsafe/json(v), "documentSelector")) then Nothing else Just(j-list(j-req(unsafe/json(v), "documentSelector")).list/map(fn(x0) unsafe/t-json(x0))))
-// The id used to register the request. The id can be used to deregister the request again. See also Registration#id.
-pub fun inline-value-registration-options/id(v: inline-value-registration-options): maybe<string>
-  j-opt(unsafe/json(v), "id", fn(x0) conforms(x0, SString), fn(y) j-string(y))
 
 // @since 3.17.0
 pub fun inline-value-context(frame-id: int, stopped-location: range): inline-value-context
@@ -125,29 +137,6 @@ pub fun inline-value-evaluatable-expression/range(v: inline-value-evaluatable-ex
 // If specified the expression overrides the extracted expression.
 pub fun inline-value-evaluatable-expression/expression(v: inline-value-evaluatable-expression): maybe<string>
   j-opt(unsafe/json(v), "expression", fn(x0) conforms(x0, SString), fn(y) j-string(y))
-
-// Inline value options used during static registration.
-pub fun inline-value-options(work-done-progress: maybe<bool> = Nothing): inline-value-options
-  unsafe/t-json(j-obj([work-done-progress.maybe/map(fn(y) ("workDoneProgress", JSBool(y)))]))
-
-pub fun inline-value-options/work-done-progress(v: inline-value-options): maybe<bool>
-  j-opt(unsafe/json(v), "workDoneProgress", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
-
-// Client workspace capabilities specific to inline values.
-pub fun inline-value-workspace-client-capabilities(refresh-support: maybe<bool> = Nothing): inline-value-workspace-client-capabilities
-  unsafe/t-json(j-obj([refresh-support.maybe/map(fn(y) ("refreshSupport", JSBool(y)))]))
-
-// Whether the client implementation supports a refresh request sent from the server to the client.
-pub fun inline-value-workspace-client-capabilities/refresh-support(v: inline-value-workspace-client-capabilities): maybe<bool>
-  j-opt(unsafe/json(v), "refreshSupport", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
-
-// Client capabilities specific to inline values.
-pub fun inline-value-client-capabilities(dynamic-registration: maybe<bool> = Nothing): inline-value-client-capabilities
-  unsafe/t-json(j-obj([dynamic-registration.maybe/map(fn(y) ("dynamicRegistration", JSBool(y)))]))
-
-// Whether implementation supports dynamic registration for inline value providers.
-pub fun inline-value-client-capabilities/dynamic-registration(v: inline-value-client-capabilities): maybe<bool>
-  j-opt(unsafe/json(v), "dynamicRegistration", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
 
 // A request to provide inline values in a document. The request's parameter is of type InlineValueParams, the response is of type InlineValue InlineValue[] or a Thenable that resolves to such.
 pub val text-document-inline-value : request<inline-value-params, maybe<list<inline-value>>> =

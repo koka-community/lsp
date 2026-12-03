@@ -11,10 +11,46 @@
 module lsp/protocol/semantic-tokens
 
 pub import lsp/t-json
+pub import std/num/float64
 pub import lsp/message
-pub import lsp/protocol/types
+pub import lsp/protocol/basic
 import lsp/internal/codec
 import lsp/protocol/internal/validate
+
+pub type json-text-document-semantic-tokens-full-delta-result
+pub alias text-document-semantic-tokens-full-delta-result = t-json<json-text-document-semantic-tokens-full-delta-result>
+
+// @since 3.16.0
+pub type json-semantic-tokens-params
+pub alias semantic-tokens-params = t-json<json-semantic-tokens-params>
+
+// @since 3.16.0
+pub type json-semantic-tokens
+pub alias semantic-tokens = t-json<json-semantic-tokens>
+
+// @since 3.16.0
+pub type json-semantic-tokens-partial-result
+pub alias semantic-tokens-partial-result = t-json<json-semantic-tokens-partial-result>
+
+// @since 3.16.0
+pub type json-semantic-tokens-delta-params
+pub alias semantic-tokens-delta-params = t-json<json-semantic-tokens-delta-params>
+
+// @since 3.16.0
+pub type json-semantic-tokens-delta
+pub alias semantic-tokens-delta = t-json<json-semantic-tokens-delta>
+
+// @since 3.16.0
+pub type json-semantic-tokens-delta-partial-result
+pub alias semantic-tokens-delta-partial-result = t-json<json-semantic-tokens-delta-partial-result>
+
+// @since 3.16.0
+pub type json-semantic-tokens-range-params
+pub alias semantic-tokens-range-params = t-json<json-semantic-tokens-range-params>
+
+// @since 3.16.0
+pub type json-semantic-tokens-edit
+pub alias semantic-tokens-edit = t-json<json-semantic-tokens-edit>
 
 pub fun semantic-tokens/text-document-semantic-tokens-full-delta-result(x: semantic-tokens): text-document-semantic-tokens-full-delta-result
   unsafe/t-json(unsafe/json(x))
@@ -23,23 +59,23 @@ pub fun semantic-tokens-delta/text-document-semantic-tokens-full-delta-result(x:
 
 // The alternative a `text-document-semantic-tokens-full-delta-result` holds.
 pub type text-document-semantic-tokens-full-delta-result-view
-  Text-document-semantic-tokens-full-delta-result-semantic-tokens(semantic-tokens: semantic-tokens)
-  Text-document-semantic-tokens-full-delta-result-semantic-tokens-delta(semantic-tokens-delta: semantic-tokens-delta)
+  text-document-semantic-tokens-full-delta-result/SemanticTokens(semantic-tokens: semantic-tokens)
+  text-document-semantic-tokens-full-delta-result/SemanticTokensDelta(semantic-tokens-delta: semantic-tokens-delta)
 
 pub fun text-document-semantic-tokens-full-delta-result/view(v: text-document-semantic-tokens-full-delta-result): text-document-semantic-tokens-full-delta-result-view
   val j = unsafe/json(v)
-  if conforms(j, shape-semantic-tokens) then Text-document-semantic-tokens-full-delta-result-semantic-tokens(unsafe/t-json(j))
-  else Text-document-semantic-tokens-full-delta-result-semantic-tokens-delta(unsafe/t-json(j))
+  if conforms(j, shape-semantic-tokens) then text-document-semantic-tokens-full-delta-result/SemanticTokens(unsafe/t-json(j))
+  else text-document-semantic-tokens-full-delta-result/SemanticTokensDelta(unsafe/t-json(j))
 
 pub fun text-document-semantic-tokens-full-delta-result/cases(v: text-document-semantic-tokens-full-delta-result, semantic-tokens: semantic-tokens -> e a, semantic-tokens-delta: semantic-tokens-delta -> e a): e a
   match v.view
-    Text-document-semantic-tokens-full-delta-result-semantic-tokens(x) -> semantic-tokens(x)
-    Text-document-semantic-tokens-full-delta-result-semantic-tokens-delta(x) -> semantic-tokens-delta(x)
+    text-document-semantic-tokens-full-delta-result/SemanticTokens(x) -> semantic-tokens(x)
+    text-document-semantic-tokens-full-delta-result/SemanticTokensDelta(x) -> semantic-tokens-delta(x)
 
 pub fun text-document-semantic-tokens-full-delta-result/as-semantic-tokens(v: text-document-semantic-tokens-full-delta-result): maybe<semantic-tokens>
-  match v.view { Text-document-semantic-tokens-full-delta-result-semantic-tokens(x) -> Just(x); _ -> Nothing }
+  match v.view { text-document-semantic-tokens-full-delta-result/SemanticTokens(x) -> Just(x); _ -> Nothing }
 pub fun text-document-semantic-tokens-full-delta-result/as-semantic-tokens-delta(v: text-document-semantic-tokens-full-delta-result): maybe<semantic-tokens-delta>
-  match v.view { Text-document-semantic-tokens-full-delta-result-semantic-tokens-delta(x) -> Just(x); _ -> Nothing }
+  match v.view { text-document-semantic-tokens-full-delta-result/SemanticTokensDelta(x) -> Just(x); _ -> Nothing }
 
 // @since 3.16.0
 pub fun semantic-tokens-params(text-document: text-document-identifier, work-done-token: maybe<progress-token> = Nothing, partial-result-token: maybe<progress-token> = Nothing): semantic-tokens-params
@@ -72,89 +108,6 @@ pub fun semantic-tokens-partial-result(data: list<int>): semantic-tokens-partial
 
 pub fun semantic-tokens-partial-result/data(v: semantic-tokens-partial-result): list<int>
   j-list(j-req(unsafe/json(v), "data")).list/map(fn(x0) j-int(x0))
-
-pub fun semantic-tokens-registration-options-range-object(): semantic-tokens-registration-options-range-object
-  unsafe/t-json(j-obj([]))
-
-
-pub fun bool/semantic-tokens-registration-options-range(x: bool): semantic-tokens-registration-options-range
-  unsafe/t-json(JSBool(x))
-pub fun object/semantic-tokens-registration-options-range(x: semantic-tokens-registration-options-range-object): semantic-tokens-registration-options-range
-  unsafe/t-json(unsafe/json(x))
-
-// The alternative a `semantic-tokens-registration-options-range` holds.
-pub type semantic-tokens-registration-options-range-view
-  Semantic-tokens-registration-options-range-bool(bool: bool)
-  Semantic-tokens-registration-options-range-object(object: semantic-tokens-registration-options-range-object)
-
-pub fun semantic-tokens-registration-options-range/view(v: semantic-tokens-registration-options-range): semantic-tokens-registration-options-range-view
-  val j = unsafe/json(v)
-  if conforms(j, SBool) then Semantic-tokens-registration-options-range-bool(j-bool(j))
-  else Semantic-tokens-registration-options-range-object(unsafe/t-json(j))
-
-pub fun semantic-tokens-registration-options-range/cases(v: semantic-tokens-registration-options-range, bool: bool -> e a, object: semantic-tokens-registration-options-range-object -> e a): e a
-  match v.view
-    Semantic-tokens-registration-options-range-bool(x) -> bool(x)
-    Semantic-tokens-registration-options-range-object(x) -> object(x)
-
-pub fun semantic-tokens-registration-options-range/as-bool(v: semantic-tokens-registration-options-range): maybe<bool>
-  match v.view { Semantic-tokens-registration-options-range-bool(x) -> Just(x); _ -> Nothing }
-pub fun semantic-tokens-registration-options-range/as-object(v: semantic-tokens-registration-options-range): maybe<semantic-tokens-registration-options-range-object>
-  match v.view { Semantic-tokens-registration-options-range-object(x) -> Just(x); _ -> Nothing }
-
-pub fun semantic-tokens-registration-options-full-delta(delta: maybe<bool> = Nothing): semantic-tokens-registration-options-full-delta
-  unsafe/t-json(j-obj([delta.maybe/map(fn(y) ("delta", JSBool(y)))]))
-
-// The server supports deltas for full documents.
-pub fun semantic-tokens-registration-options-full-delta/delta(v: semantic-tokens-registration-options-full-delta): maybe<bool>
-  j-opt(unsafe/json(v), "delta", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
-
-pub fun bool/semantic-tokens-registration-options-full(x: bool): semantic-tokens-registration-options-full
-  unsafe/t-json(JSBool(x))
-pub fun delta/semantic-tokens-registration-options-full(x: semantic-tokens-registration-options-full-delta): semantic-tokens-registration-options-full
-  unsafe/t-json(unsafe/json(x))
-
-// The alternative a `semantic-tokens-registration-options-full` holds.
-pub type semantic-tokens-registration-options-full-view
-  Semantic-tokens-registration-options-full-bool(bool: bool)
-  Semantic-tokens-registration-options-full-delta(delta: semantic-tokens-registration-options-full-delta)
-
-pub fun semantic-tokens-registration-options-full/view(v: semantic-tokens-registration-options-full): semantic-tokens-registration-options-full-view
-  val j = unsafe/json(v)
-  if conforms(j, SBool) then Semantic-tokens-registration-options-full-bool(j-bool(j))
-  else Semantic-tokens-registration-options-full-delta(unsafe/t-json(j))
-
-pub fun semantic-tokens-registration-options-full/cases(v: semantic-tokens-registration-options-full, bool: bool -> e a, delta: semantic-tokens-registration-options-full-delta -> e a): e a
-  match v.view
-    Semantic-tokens-registration-options-full-bool(x) -> bool(x)
-    Semantic-tokens-registration-options-full-delta(x) -> delta(x)
-
-pub fun semantic-tokens-registration-options-full/as-bool(v: semantic-tokens-registration-options-full): maybe<bool>
-  match v.view { Semantic-tokens-registration-options-full-bool(x) -> Just(x); _ -> Nothing }
-pub fun semantic-tokens-registration-options-full/as-delta(v: semantic-tokens-registration-options-full): maybe<semantic-tokens-registration-options-full-delta>
-  match v.view { Semantic-tokens-registration-options-full-delta(x) -> Just(x); _ -> Nothing }
-
-// @since 3.16.0
-pub fun semantic-tokens-registration-options(document-selector: maybe<document-selector>, legend: semantic-tokens-legend, work-done-progress: maybe<bool> = Nothing, range: maybe<semantic-tokens-registration-options-range> = Nothing, full: maybe<semantic-tokens-registration-options-full> = Nothing, id: maybe<string> = Nothing): semantic-tokens-registration-options
-  unsafe/t-json(j-obj([Just(("documentSelector", (match document-selector { Just(x0) -> JSList(x0.list/map(fn(x1) unsafe/json(x1))); Nothing -> JSNull }))), work-done-progress.maybe/map(fn(y) ("workDoneProgress", JSBool(y))), Just(("legend", unsafe/json(legend))), range.maybe/map(fn(y) ("range", unsafe/json(y))), full.maybe/map(fn(y) ("full", unsafe/json(y))), id.maybe/map(fn(y) ("id", JSString(y)))]))
-
-// A document selector to identify the scope of the registration. If set to null the document selector provided on the client side will be used.
-pub fun semantic-tokens-registration-options/document-selector(v: semantic-tokens-registration-options): maybe<document-selector>
-  (if j-is-null(j-req(unsafe/json(v), "documentSelector")) then Nothing else Just(j-list(j-req(unsafe/json(v), "documentSelector")).list/map(fn(x0) unsafe/t-json(x0))))
-pub fun semantic-tokens-registration-options/work-done-progress(v: semantic-tokens-registration-options): maybe<bool>
-  j-opt(unsafe/json(v), "workDoneProgress", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
-// The legend used by the server
-pub fun semantic-tokens-registration-options/legend(v: semantic-tokens-registration-options): semantic-tokens-legend
-  unsafe/t-json(j-req(unsafe/json(v), "legend"))
-// Server supports providing semantic tokens for a specific range of a document.
-pub fun semantic-tokens-registration-options/range(v: semantic-tokens-registration-options): maybe<semantic-tokens-registration-options-range>
-  j-opt(unsafe/json(v), "range", fn(x0) conforms(x0, shape-semantic-tokens-registration-options-range), fn(y) unsafe/t-json(y))
-// Server supports providing semantic tokens for a full document.
-pub fun semantic-tokens-registration-options/full(v: semantic-tokens-registration-options): maybe<semantic-tokens-registration-options-full>
-  j-opt(unsafe/json(v), "full", fn(x0) conforms(x0, shape-semantic-tokens-registration-options-full), fn(y) unsafe/t-json(y))
-// The id used to register the request. The id can be used to deregister the request again. See also Registration#id.
-pub fun semantic-tokens-registration-options/id(v: semantic-tokens-registration-options): maybe<string>
-  j-opt(unsafe/json(v), "id", fn(x0) conforms(x0, SString), fn(y) j-string(y))
 
 // @since 3.16.0
 pub fun semantic-tokens-delta-params(text-document: text-document-identifier, previous-result-id: string, work-done-token: maybe<progress-token> = Nothing, partial-result-token: maybe<progress-token> = Nothing): semantic-tokens-delta-params
@@ -207,83 +160,6 @@ pub fun semantic-tokens-range-params/text-document(v: semantic-tokens-range-para
 pub fun semantic-tokens-range-params/range(v: semantic-tokens-range-params): range
   unsafe/t-json(j-req(unsafe/json(v), "range"))
 
-pub fun semantic-tokens-options-range-object(): semantic-tokens-options-range-object
-  unsafe/t-json(j-obj([]))
-
-
-pub fun bool/semantic-tokens-options-range(x: bool): semantic-tokens-options-range
-  unsafe/t-json(JSBool(x))
-pub fun object/semantic-tokens-options-range(x: semantic-tokens-options-range-object): semantic-tokens-options-range
-  unsafe/t-json(unsafe/json(x))
-
-// The alternative a `semantic-tokens-options-range` holds.
-pub type semantic-tokens-options-range-view
-  Semantic-tokens-options-range-bool(bool: bool)
-  Semantic-tokens-options-range-object(object: semantic-tokens-options-range-object)
-
-pub fun semantic-tokens-options-range/view(v: semantic-tokens-options-range): semantic-tokens-options-range-view
-  val j = unsafe/json(v)
-  if conforms(j, SBool) then Semantic-tokens-options-range-bool(j-bool(j))
-  else Semantic-tokens-options-range-object(unsafe/t-json(j))
-
-pub fun semantic-tokens-options-range/cases(v: semantic-tokens-options-range, bool: bool -> e a, object: semantic-tokens-options-range-object -> e a): e a
-  match v.view
-    Semantic-tokens-options-range-bool(x) -> bool(x)
-    Semantic-tokens-options-range-object(x) -> object(x)
-
-pub fun semantic-tokens-options-range/as-bool(v: semantic-tokens-options-range): maybe<bool>
-  match v.view { Semantic-tokens-options-range-bool(x) -> Just(x); _ -> Nothing }
-pub fun semantic-tokens-options-range/as-object(v: semantic-tokens-options-range): maybe<semantic-tokens-options-range-object>
-  match v.view { Semantic-tokens-options-range-object(x) -> Just(x); _ -> Nothing }
-
-pub fun semantic-tokens-options-full-delta(delta: maybe<bool> = Nothing): semantic-tokens-options-full-delta
-  unsafe/t-json(j-obj([delta.maybe/map(fn(y) ("delta", JSBool(y)))]))
-
-// The server supports deltas for full documents.
-pub fun semantic-tokens-options-full-delta/delta(v: semantic-tokens-options-full-delta): maybe<bool>
-  j-opt(unsafe/json(v), "delta", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
-
-pub fun bool/semantic-tokens-options-full(x: bool): semantic-tokens-options-full
-  unsafe/t-json(JSBool(x))
-pub fun delta/semantic-tokens-options-full(x: semantic-tokens-options-full-delta): semantic-tokens-options-full
-  unsafe/t-json(unsafe/json(x))
-
-// The alternative a `semantic-tokens-options-full` holds.
-pub type semantic-tokens-options-full-view
-  Semantic-tokens-options-full-bool(bool: bool)
-  Semantic-tokens-options-full-delta(delta: semantic-tokens-options-full-delta)
-
-pub fun semantic-tokens-options-full/view(v: semantic-tokens-options-full): semantic-tokens-options-full-view
-  val j = unsafe/json(v)
-  if conforms(j, SBool) then Semantic-tokens-options-full-bool(j-bool(j))
-  else Semantic-tokens-options-full-delta(unsafe/t-json(j))
-
-pub fun semantic-tokens-options-full/cases(v: semantic-tokens-options-full, bool: bool -> e a, delta: semantic-tokens-options-full-delta -> e a): e a
-  match v.view
-    Semantic-tokens-options-full-bool(x) -> bool(x)
-    Semantic-tokens-options-full-delta(x) -> delta(x)
-
-pub fun semantic-tokens-options-full/as-bool(v: semantic-tokens-options-full): maybe<bool>
-  match v.view { Semantic-tokens-options-full-bool(x) -> Just(x); _ -> Nothing }
-pub fun semantic-tokens-options-full/as-delta(v: semantic-tokens-options-full): maybe<semantic-tokens-options-full-delta>
-  match v.view { Semantic-tokens-options-full-delta(x) -> Just(x); _ -> Nothing }
-
-// @since 3.16.0
-pub fun semantic-tokens-options(legend: semantic-tokens-legend, work-done-progress: maybe<bool> = Nothing, range: maybe<semantic-tokens-options-range> = Nothing, full: maybe<semantic-tokens-options-full> = Nothing): semantic-tokens-options
-  unsafe/t-json(j-obj([work-done-progress.maybe/map(fn(y) ("workDoneProgress", JSBool(y))), Just(("legend", unsafe/json(legend))), range.maybe/map(fn(y) ("range", unsafe/json(y))), full.maybe/map(fn(y) ("full", unsafe/json(y)))]))
-
-pub fun semantic-tokens-options/work-done-progress(v: semantic-tokens-options): maybe<bool>
-  j-opt(unsafe/json(v), "workDoneProgress", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
-// The legend used by the server
-pub fun semantic-tokens-options/legend(v: semantic-tokens-options): semantic-tokens-legend
-  unsafe/t-json(j-req(unsafe/json(v), "legend"))
-// Server supports providing semantic tokens for a specific range of a document.
-pub fun semantic-tokens-options/range(v: semantic-tokens-options): maybe<semantic-tokens-options-range>
-  j-opt(unsafe/json(v), "range", fn(x0) conforms(x0, shape-semantic-tokens-options-range), fn(y) unsafe/t-json(y))
-// Server supports providing semantic tokens for a full document.
-pub fun semantic-tokens-options/full(v: semantic-tokens-options): maybe<semantic-tokens-options-full>
-  j-opt(unsafe/json(v), "full", fn(x0) conforms(x0, shape-semantic-tokens-options-full), fn(y) unsafe/t-json(y))
-
 // @since 3.16.0
 pub fun semantic-tokens-edit(start: int, delete-count: int, data: maybe<list<int>> = Nothing): semantic-tokens-edit
   unsafe/t-json(j-obj([Just(("start", JSInt(start))), Just(("deleteCount", JSInt(delete-count))), data.maybe/map(fn(y) ("data", JSList(y.list/map(fn(x0) JSInt(x0)))))]))
@@ -297,128 +173,6 @@ pub fun semantic-tokens-edit/delete-count(v: semantic-tokens-edit): int
 // The elements to insert.
 pub fun semantic-tokens-edit/data(v: semantic-tokens-edit): maybe<list<int>>
   j-opt(unsafe/json(v), "data", fn(x0) conforms(x0, SList(SInt)), fn(y) j-list(y).list/map(fn(x0) j-int(x0)))
-
-// @since 3.16.0
-pub fun semantic-tokens-legend(token-types: list<string>, token-modifiers: list<string>): semantic-tokens-legend
-  unsafe/t-json(j-obj([Just(("tokenTypes", JSList(token-types.list/map(fn(x0) JSString(x0))))), Just(("tokenModifiers", JSList(token-modifiers.list/map(fn(x0) JSString(x0)))))]))
-
-// The token types a server uses.
-pub fun semantic-tokens-legend/token-types(v: semantic-tokens-legend): list<string>
-  j-list(j-req(unsafe/json(v), "tokenTypes")).list/map(fn(x0) j-string(x0))
-// The token modifiers a server uses.
-pub fun semantic-tokens-legend/token-modifiers(v: semantic-tokens-legend): list<string>
-  j-list(j-req(unsafe/json(v), "tokenModifiers")).list/map(fn(x0) j-string(x0))
-
-// @since 3.16.0
-pub fun semantic-tokens-workspace-client-capabilities(refresh-support: maybe<bool> = Nothing): semantic-tokens-workspace-client-capabilities
-  unsafe/t-json(j-obj([refresh-support.maybe/map(fn(y) ("refreshSupport", JSBool(y)))]))
-
-// Whether the client implementation supports a refresh request sent from the server to the client.
-pub fun semantic-tokens-workspace-client-capabilities/refresh-support(v: semantic-tokens-workspace-client-capabilities): maybe<bool>
-  j-opt(unsafe/json(v), "refreshSupport", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
-
-pub fun semantic-tokens-client-capabilities-requests-range-object(): semantic-tokens-client-capabilities-requests-range-object
-  unsafe/t-json(j-obj([]))
-
-
-pub fun bool/semantic-tokens-client-capabilities-requests-range(x: bool): semantic-tokens-client-capabilities-requests-range
-  unsafe/t-json(JSBool(x))
-pub fun object/semantic-tokens-client-capabilities-requests-range(x: semantic-tokens-client-capabilities-requests-range-object): semantic-tokens-client-capabilities-requests-range
-  unsafe/t-json(unsafe/json(x))
-
-// The alternative a `semantic-tokens-client-capabilities-requests-range` holds.
-pub type semantic-tokens-client-capabilities-requests-range-view
-  Semantic-tokens-client-capabilities-requests-range-bool(bool: bool)
-  Semantic-tokens-client-capabilities-requests-range-object(object: semantic-tokens-client-capabilities-requests-range-object)
-
-pub fun semantic-tokens-client-capabilities-requests-range/view(v: semantic-tokens-client-capabilities-requests-range): semantic-tokens-client-capabilities-requests-range-view
-  val j = unsafe/json(v)
-  if conforms(j, SBool) then Semantic-tokens-client-capabilities-requests-range-bool(j-bool(j))
-  else Semantic-tokens-client-capabilities-requests-range-object(unsafe/t-json(j))
-
-pub fun semantic-tokens-client-capabilities-requests-range/cases(v: semantic-tokens-client-capabilities-requests-range, bool: bool -> e a, object: semantic-tokens-client-capabilities-requests-range-object -> e a): e a
-  match v.view
-    Semantic-tokens-client-capabilities-requests-range-bool(x) -> bool(x)
-    Semantic-tokens-client-capabilities-requests-range-object(x) -> object(x)
-
-pub fun semantic-tokens-client-capabilities-requests-range/as-bool(v: semantic-tokens-client-capabilities-requests-range): maybe<bool>
-  match v.view { Semantic-tokens-client-capabilities-requests-range-bool(x) -> Just(x); _ -> Nothing }
-pub fun semantic-tokens-client-capabilities-requests-range/as-object(v: semantic-tokens-client-capabilities-requests-range): maybe<semantic-tokens-client-capabilities-requests-range-object>
-  match v.view { Semantic-tokens-client-capabilities-requests-range-object(x) -> Just(x); _ -> Nothing }
-
-pub fun semantic-tokens-client-capabilities-requests-full-delta(delta: maybe<bool> = Nothing): semantic-tokens-client-capabilities-requests-full-delta
-  unsafe/t-json(j-obj([delta.maybe/map(fn(y) ("delta", JSBool(y)))]))
-
-// The client will send the `textDocument/semanticTokens/full/delta` request if the server provides a corresponding handler.
-pub fun semantic-tokens-client-capabilities-requests-full-delta/delta(v: semantic-tokens-client-capabilities-requests-full-delta): maybe<bool>
-  j-opt(unsafe/json(v), "delta", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
-
-pub fun bool/semantic-tokens-client-capabilities-requests-full(x: bool): semantic-tokens-client-capabilities-requests-full
-  unsafe/t-json(JSBool(x))
-pub fun delta/semantic-tokens-client-capabilities-requests-full(x: semantic-tokens-client-capabilities-requests-full-delta): semantic-tokens-client-capabilities-requests-full
-  unsafe/t-json(unsafe/json(x))
-
-// The alternative a `semantic-tokens-client-capabilities-requests-full` holds.
-pub type semantic-tokens-client-capabilities-requests-full-view
-  Semantic-tokens-client-capabilities-requests-full-bool(bool: bool)
-  Semantic-tokens-client-capabilities-requests-full-delta(delta: semantic-tokens-client-capabilities-requests-full-delta)
-
-pub fun semantic-tokens-client-capabilities-requests-full/view(v: semantic-tokens-client-capabilities-requests-full): semantic-tokens-client-capabilities-requests-full-view
-  val j = unsafe/json(v)
-  if conforms(j, SBool) then Semantic-tokens-client-capabilities-requests-full-bool(j-bool(j))
-  else Semantic-tokens-client-capabilities-requests-full-delta(unsafe/t-json(j))
-
-pub fun semantic-tokens-client-capabilities-requests-full/cases(v: semantic-tokens-client-capabilities-requests-full, bool: bool -> e a, delta: semantic-tokens-client-capabilities-requests-full-delta -> e a): e a
-  match v.view
-    Semantic-tokens-client-capabilities-requests-full-bool(x) -> bool(x)
-    Semantic-tokens-client-capabilities-requests-full-delta(x) -> delta(x)
-
-pub fun semantic-tokens-client-capabilities-requests-full/as-bool(v: semantic-tokens-client-capabilities-requests-full): maybe<bool>
-  match v.view { Semantic-tokens-client-capabilities-requests-full-bool(x) -> Just(x); _ -> Nothing }
-pub fun semantic-tokens-client-capabilities-requests-full/as-delta(v: semantic-tokens-client-capabilities-requests-full): maybe<semantic-tokens-client-capabilities-requests-full-delta>
-  match v.view { Semantic-tokens-client-capabilities-requests-full-delta(x) -> Just(x); _ -> Nothing }
-
-pub fun semantic-tokens-client-capabilities-requests(range: maybe<semantic-tokens-client-capabilities-requests-range> = Nothing, full: maybe<semantic-tokens-client-capabilities-requests-full> = Nothing): semantic-tokens-client-capabilities-requests
-  unsafe/t-json(j-obj([range.maybe/map(fn(y) ("range", unsafe/json(y))), full.maybe/map(fn(y) ("full", unsafe/json(y)))]))
-
-// The client will send the `textDocument/semanticTokens/range` request if the server provides a corresponding handler.
-pub fun semantic-tokens-client-capabilities-requests/range(v: semantic-tokens-client-capabilities-requests): maybe<semantic-tokens-client-capabilities-requests-range>
-  j-opt(unsafe/json(v), "range", fn(x0) conforms(x0, shape-semantic-tokens-client-capabilities-requests-range), fn(y) unsafe/t-json(y))
-// The client will send the `textDocument/semanticTokens/full` request if the server provides a corresponding handler.
-pub fun semantic-tokens-client-capabilities-requests/full(v: semantic-tokens-client-capabilities-requests): maybe<semantic-tokens-client-capabilities-requests-full>
-  j-opt(unsafe/json(v), "full", fn(x0) conforms(x0, shape-semantic-tokens-client-capabilities-requests-full), fn(y) unsafe/t-json(y))
-
-// @since 3.16.0
-pub fun semantic-tokens-client-capabilities(requests: semantic-tokens-client-capabilities-requests, token-types: list<string>, token-modifiers: list<string>, formats: list<token-format>, dynamic-registration: maybe<bool> = Nothing, overlapping-token-support: maybe<bool> = Nothing, multiline-token-support: maybe<bool> = Nothing, server-cancel-support: maybe<bool> = Nothing, augments-syntax-tokens: maybe<bool> = Nothing): semantic-tokens-client-capabilities
-  unsafe/t-json(j-obj([dynamic-registration.maybe/map(fn(y) ("dynamicRegistration", JSBool(y))), Just(("requests", unsafe/json(requests))), Just(("tokenTypes", JSList(token-types.list/map(fn(x0) JSString(x0))))), Just(("tokenModifiers", JSList(token-modifiers.list/map(fn(x0) JSString(x0))))), Just(("formats", JSList(formats.list/map(fn(x0) unsafe/json(x0))))), overlapping-token-support.maybe/map(fn(y) ("overlappingTokenSupport", JSBool(y))), multiline-token-support.maybe/map(fn(y) ("multilineTokenSupport", JSBool(y))), server-cancel-support.maybe/map(fn(y) ("serverCancelSupport", JSBool(y))), augments-syntax-tokens.maybe/map(fn(y) ("augmentsSyntaxTokens", JSBool(y)))]))
-
-// Whether implementation supports dynamic registration. If this is set to `true` the client supports the new `(TextDocumentRegistrationOptions & StaticRegistrationOptions)` return value for the corresponding server capability as well.
-pub fun semantic-tokens-client-capabilities/dynamic-registration(v: semantic-tokens-client-capabilities): maybe<bool>
-  j-opt(unsafe/json(v), "dynamicRegistration", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
-// Which requests the client supports and might send to the server depending on the server's capability. Please note that clients might not show semantic tokens or degrade some of the user experience if a range or full request is advertised by the client but not provided by the server. If for example the client capability `requests.full` and `request.range` are both set to true but the server only provides a range provider the client might not render a minimap correctly or might even decide to not show any semantic tokens at all.
-pub fun semantic-tokens-client-capabilities/requests(v: semantic-tokens-client-capabilities): semantic-tokens-client-capabilities-requests
-  unsafe/t-json(j-req(unsafe/json(v), "requests"))
-// The token types that the client supports.
-pub fun semantic-tokens-client-capabilities/token-types(v: semantic-tokens-client-capabilities): list<string>
-  j-list(j-req(unsafe/json(v), "tokenTypes")).list/map(fn(x0) j-string(x0))
-// The token modifiers that the client supports.
-pub fun semantic-tokens-client-capabilities/token-modifiers(v: semantic-tokens-client-capabilities): list<string>
-  j-list(j-req(unsafe/json(v), "tokenModifiers")).list/map(fn(x0) j-string(x0))
-// The token formats the clients supports.
-pub fun semantic-tokens-client-capabilities/formats(v: semantic-tokens-client-capabilities): list<token-format>
-  j-list(j-req(unsafe/json(v), "formats")).list/map(fn(x0) unsafe/t-json(x0))
-// Whether the client supports tokens that can overlap each other.
-pub fun semantic-tokens-client-capabilities/overlapping-token-support(v: semantic-tokens-client-capabilities): maybe<bool>
-  j-opt(unsafe/json(v), "overlappingTokenSupport", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
-// Whether the client supports tokens that can span multiple lines.
-pub fun semantic-tokens-client-capabilities/multiline-token-support(v: semantic-tokens-client-capabilities): maybe<bool>
-  j-opt(unsafe/json(v), "multilineTokenSupport", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
-// Whether the client allows the server to actively cancel a semantic token request, e.g. supports returning LSPErrorCodes.ServerCancelled. If a server does the client needs to retrigger the request.
-pub fun semantic-tokens-client-capabilities/server-cancel-support(v: semantic-tokens-client-capabilities): maybe<bool>
-  j-opt(unsafe/json(v), "serverCancelSupport", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
-// Whether the client uses semantic tokens to augment existing syntax tokens. If set to `true` client side created syntax tokens and semantic tokens are both used for colorization. If set to `false` the client only uses the returned semantic tokens for colorization.
-pub fun semantic-tokens-client-capabilities/augments-syntax-tokens(v: semantic-tokens-client-capabilities): maybe<bool>
-  j-opt(unsafe/json(v), "augmentsSyntaxTokens", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
 
 // @since 3.16.0
 pub val text-document-semantic-tokens-full : request<semantic-tokens-params, maybe<semantic-tokens>> =

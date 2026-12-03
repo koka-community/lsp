@@ -11,10 +11,68 @@
 module lsp/protocol/completion
 
 pub import lsp/t-json
+pub import std/num/float64
 pub import lsp/message
-pub import lsp/protocol/types
+pub import lsp/protocol/basic
 import lsp/internal/codec
 import lsp/protocol/internal/validate
+
+pub type json-text-document-completion-result
+pub alias text-document-completion-result = t-json<json-text-document-completion-result>
+
+// Completion parameters
+pub type json-completion-params
+pub alias completion-params = t-json<json-completion-params>
+
+pub type json-completion-item-documentation
+pub alias completion-item-documentation = t-json<json-completion-item-documentation>
+
+pub type json-completion-item-text-edit
+pub alias completion-item-text-edit = t-json<json-completion-item-text-edit>
+
+// A completion item represents a text snippet that is proposed to complete text that is being typed.
+pub type json-completion-item
+pub alias completion-item = t-json<json-completion-item>
+
+pub type json-completion-list-item-defaults-edit-range-insert-replace
+pub alias completion-list-item-defaults-edit-range-insert-replace = t-json<json-completion-list-item-defaults-edit-range-insert-replace>
+
+pub type json-completion-list-item-defaults-edit-range
+pub alias completion-list-item-defaults-edit-range = t-json<json-completion-list-item-defaults-edit-range>
+
+pub type json-completion-list-item-defaults
+pub alias completion-list-item-defaults = t-json<json-completion-list-item-defaults>
+
+// Represents a collection of CompletionItem completion items to be presented in the editor.
+pub type json-completion-list
+pub alias completion-list = t-json<json-completion-list>
+
+pub type json-completion-registration-options-completion-item
+pub alias completion-registration-options-completion-item = t-json<json-completion-registration-options-completion-item>
+
+// Registration options for a CompletionRequest.
+pub type json-completion-registration-options
+pub alias completion-registration-options = t-json<json-completion-registration-options>
+
+// Contains additional information about the context in which a completion request is triggered.
+pub type json-completion-context
+pub alias completion-context = t-json<json-completion-context>
+
+// Additional details for a completion item label.
+pub type json-completion-item-label-details
+pub alias completion-item-label-details = t-json<json-completion-item-label-details>
+
+// A special text edit to provide an insert and a replace operation.
+pub type json-insert-replace-edit
+pub alias insert-replace-edit = t-json<json-insert-replace-edit>
+
+// Defines whether the insert text in a completion item should be interpreted as plain text or a snippet.
+pub type json-insert-text-format
+pub alias insert-text-format = t-json<json-insert-text-format>
+
+// How a completion was triggered
+pub type json-completion-trigger-kind
+pub alias completion-trigger-kind = t-json<json-completion-trigger-kind>
 
 pub fun completion-list/text-document-completion-result(x: completion-list): text-document-completion-result
   unsafe/t-json(unsafe/json(x))
@@ -23,23 +81,23 @@ pub fun completion-item-list/text-document-completion-result(x: list<completion-
 
 // The alternative a `text-document-completion-result` holds.
 pub type text-document-completion-result-view
-  Text-document-completion-result-completion-list(completion-list: completion-list)
-  Text-document-completion-result-completion-item-list(completion-item-list: list<completion-item>)
+  text-document-completion-result/CompletionList(completion-list: completion-list)
+  text-document-completion-result/CompletionItemList(completion-item-list: list<completion-item>)
 
 pub fun text-document-completion-result/view(v: text-document-completion-result): text-document-completion-result-view
   val j = unsafe/json(v)
-  if conforms(j, shape-completion-list) then Text-document-completion-result-completion-list(unsafe/t-json(j))
-  else Text-document-completion-result-completion-item-list(j-list(j).list/map(fn(x0) unsafe/t-json(x0)))
+  if conforms(j, shape-completion-list) then text-document-completion-result/CompletionList(unsafe/t-json(j))
+  else text-document-completion-result/CompletionItemList(j-list(j).list/map(fn(x0) unsafe/t-json(x0)))
 
 pub fun text-document-completion-result/cases(v: text-document-completion-result, completion-list: completion-list -> e a, completion-item-list: list<completion-item> -> e a): e a
   match v.view
-    Text-document-completion-result-completion-list(x) -> completion-list(x)
-    Text-document-completion-result-completion-item-list(x) -> completion-item-list(x)
+    text-document-completion-result/CompletionList(x) -> completion-list(x)
+    text-document-completion-result/CompletionItemList(x) -> completion-item-list(x)
 
 pub fun text-document-completion-result/as-completion-list(v: text-document-completion-result): maybe<completion-list>
-  match v.view { Text-document-completion-result-completion-list(x) -> Just(x); _ -> Nothing }
+  match v.view { text-document-completion-result/CompletionList(x) -> Just(x); _ -> Nothing }
 pub fun text-document-completion-result/as-completion-item-list(v: text-document-completion-result): maybe<list<completion-item>>
-  match v.view { Text-document-completion-result-completion-item-list(x) -> Just(x); _ -> Nothing }
+  match v.view { text-document-completion-result/CompletionItemList(x) -> Just(x); _ -> Nothing }
 
 // Completion parameters
 pub fun completion-params(text-document: text-document-identifier, position: position, work-done-token: maybe<progress-token> = Nothing, partial-result-token: maybe<progress-token> = Nothing, context': maybe<completion-context> = Nothing): completion-params
@@ -68,23 +126,23 @@ pub fun string/completion-item-documentation(x: string): completion-item-documen
 
 // The alternative a `completion-item-documentation` holds.
 pub type completion-item-documentation-view
-  Completion-item-documentation-markup-content(markup-content: markup-content)
-  Completion-item-documentation-string(string: string)
+  completion-item-documentation/MarkupContent(markup-content: markup-content)
+  completion-item-documentation/String(string: string)
 
 pub fun completion-item-documentation/view(v: completion-item-documentation): completion-item-documentation-view
   val j = unsafe/json(v)
-  if conforms(j, shape-markup-content) then Completion-item-documentation-markup-content(unsafe/t-json(j))
-  else Completion-item-documentation-string(j-string(j))
+  if conforms(j, shape-markup-content) then completion-item-documentation/MarkupContent(unsafe/t-json(j))
+  else completion-item-documentation/String(j-string(j))
 
 pub fun completion-item-documentation/cases(v: completion-item-documentation, markup-content: markup-content -> e a, string: string -> e a): e a
   match v.view
-    Completion-item-documentation-markup-content(x) -> markup-content(x)
-    Completion-item-documentation-string(x) -> string(x)
+    completion-item-documentation/MarkupContent(x) -> markup-content(x)
+    completion-item-documentation/String(x) -> string(x)
 
 pub fun completion-item-documentation/as-markup-content(v: completion-item-documentation): maybe<markup-content>
-  match v.view { Completion-item-documentation-markup-content(x) -> Just(x); _ -> Nothing }
+  match v.view { completion-item-documentation/MarkupContent(x) -> Just(x); _ -> Nothing }
 pub fun completion-item-documentation/as-string(v: completion-item-documentation): maybe<string>
-  match v.view { Completion-item-documentation-string(x) -> Just(x); _ -> Nothing }
+  match v.view { completion-item-documentation/String(x) -> Just(x); _ -> Nothing }
 
 pub fun insert-replace-edit/completion-item-text-edit(x: insert-replace-edit): completion-item-text-edit
   unsafe/t-json(unsafe/json(x))
@@ -93,23 +151,23 @@ pub fun text-edit/completion-item-text-edit(x: text-edit): completion-item-text-
 
 // The alternative a `completion-item-text-edit` holds.
 pub type completion-item-text-edit-view
-  Completion-item-text-edit-insert-replace-edit(insert-replace-edit: insert-replace-edit)
-  Completion-item-text-edit-text-edit(text-edit: text-edit)
+  completion-item-text-edit/InsertReplaceEdit(insert-replace-edit: insert-replace-edit)
+  completion-item-text-edit/TextEdit(text-edit: text-edit)
 
 pub fun completion-item-text-edit/view(v: completion-item-text-edit): completion-item-text-edit-view
   val j = unsafe/json(v)
-  if conforms(j, shape-insert-replace-edit) then Completion-item-text-edit-insert-replace-edit(unsafe/t-json(j))
-  else Completion-item-text-edit-text-edit(unsafe/t-json(j))
+  if conforms(j, shape-insert-replace-edit) then completion-item-text-edit/InsertReplaceEdit(unsafe/t-json(j))
+  else completion-item-text-edit/TextEdit(unsafe/t-json(j))
 
 pub fun completion-item-text-edit/cases(v: completion-item-text-edit, insert-replace-edit: insert-replace-edit -> e a, text-edit: text-edit -> e a): e a
   match v.view
-    Completion-item-text-edit-insert-replace-edit(x) -> insert-replace-edit(x)
-    Completion-item-text-edit-text-edit(x) -> text-edit(x)
+    completion-item-text-edit/InsertReplaceEdit(x) -> insert-replace-edit(x)
+    completion-item-text-edit/TextEdit(x) -> text-edit(x)
 
 pub fun completion-item-text-edit/as-insert-replace-edit(v: completion-item-text-edit): maybe<insert-replace-edit>
-  match v.view { Completion-item-text-edit-insert-replace-edit(x) -> Just(x); _ -> Nothing }
+  match v.view { completion-item-text-edit/InsertReplaceEdit(x) -> Just(x); _ -> Nothing }
 pub fun completion-item-text-edit/as-text-edit(v: completion-item-text-edit): maybe<text-edit>
-  match v.view { Completion-item-text-edit-text-edit(x) -> Just(x); _ -> Nothing }
+  match v.view { completion-item-text-edit/TextEdit(x) -> Just(x); _ -> Nothing }
 
 // A completion item represents a text snippet that is proposed to complete text that is being typed.
 pub fun completion-item(label: string, label-details: maybe<completion-item-label-details> = Nothing, kind: maybe<completion-item-kind> = Nothing, tags: maybe<list<completion-item-tag>> = Nothing, detail: maybe<string> = Nothing, documentation: maybe<completion-item-documentation> = Nothing, deprecated: maybe<bool> = Nothing, preselect: maybe<bool> = Nothing, sort-text: maybe<string> = Nothing, filter-text: maybe<string> = Nothing, insert-text: maybe<string> = Nothing, insert-text-format: maybe<insert-text-format> = Nothing, insert-text-mode: maybe<insert-text-mode> = Nothing, text-edit: maybe<completion-item-text-edit> = Nothing, text-edit-text: maybe<string> = Nothing, additional-text-edits: maybe<list<text-edit>> = Nothing, commit-characters: maybe<list<string>> = Nothing, command: maybe<command> = Nothing, data: maybe<lsp-any> = Nothing): completion-item
@@ -188,23 +246,23 @@ pub fun insert-replace/completion-list-item-defaults-edit-range(x: completion-li
 
 // The alternative a `completion-list-item-defaults-edit-range` holds.
 pub type completion-list-item-defaults-edit-range-view
-  Completion-list-item-defaults-edit-range-range(range: range)
-  Completion-list-item-defaults-edit-range-insert-replace(insert-replace: completion-list-item-defaults-edit-range-insert-replace)
+  completion-list-item-defaults-edit-range/Range(range: range)
+  completion-list-item-defaults-edit-range/InsertReplace(insert-replace: completion-list-item-defaults-edit-range-insert-replace)
 
 pub fun completion-list-item-defaults-edit-range/view(v: completion-list-item-defaults-edit-range): completion-list-item-defaults-edit-range-view
   val j = unsafe/json(v)
-  if conforms(j, shape-range) then Completion-list-item-defaults-edit-range-range(unsafe/t-json(j))
-  else Completion-list-item-defaults-edit-range-insert-replace(unsafe/t-json(j))
+  if conforms(j, shape-range) then completion-list-item-defaults-edit-range/Range(unsafe/t-json(j))
+  else completion-list-item-defaults-edit-range/InsertReplace(unsafe/t-json(j))
 
 pub fun completion-list-item-defaults-edit-range/cases(v: completion-list-item-defaults-edit-range, range: range -> e a, insert-replace: completion-list-item-defaults-edit-range-insert-replace -> e a): e a
   match v.view
-    Completion-list-item-defaults-edit-range-range(x) -> range(x)
-    Completion-list-item-defaults-edit-range-insert-replace(x) -> insert-replace(x)
+    completion-list-item-defaults-edit-range/Range(x) -> range(x)
+    completion-list-item-defaults-edit-range/InsertReplace(x) -> insert-replace(x)
 
 pub fun completion-list-item-defaults-edit-range/as-range(v: completion-list-item-defaults-edit-range): maybe<range>
-  match v.view { Completion-list-item-defaults-edit-range-range(x) -> Just(x); _ -> Nothing }
+  match v.view { completion-list-item-defaults-edit-range/Range(x) -> Just(x); _ -> Nothing }
 pub fun completion-list-item-defaults-edit-range/as-insert-replace(v: completion-list-item-defaults-edit-range): maybe<completion-list-item-defaults-edit-range-insert-replace>
-  match v.view { Completion-list-item-defaults-edit-range-insert-replace(x) -> Just(x); _ -> Nothing }
+  match v.view { completion-list-item-defaults-edit-range/InsertReplace(x) -> Just(x); _ -> Nothing }
 
 pub fun completion-list-item-defaults(commit-characters: maybe<list<string>> = Nothing, edit-range: maybe<completion-list-item-defaults-edit-range> = Nothing, insert-text-format: maybe<insert-text-format> = Nothing, insert-text-mode: maybe<insert-text-mode> = Nothing, data: maybe<lsp-any> = Nothing): completion-list-item-defaults
   unsafe/t-json(j-obj([commit-characters.maybe/map(fn(y) ("commitCharacters", JSList(y.list/map(fn(x0) JSString(x0))))), edit-range.maybe/map(fn(y) ("editRange", unsafe/json(y))), insert-text-format.maybe/map(fn(y) ("insertTextFormat", unsafe/json(y))), insert-text-mode.maybe/map(fn(y) ("insertTextMode", unsafe/json(y))), data.maybe/map(fn(y) ("data", unsafe/json(y)))]))
@@ -304,219 +362,6 @@ pub fun insert-replace-edit/insert(v: insert-replace-edit): range
 pub fun insert-replace-edit/replace(v: insert-replace-edit): range
   unsafe/t-json(j-req(unsafe/json(v), "replace"))
 
-pub fun completion-options-completion-item(label-details-support: maybe<bool> = Nothing): completion-options-completion-item
-  unsafe/t-json(j-obj([label-details-support.maybe/map(fn(y) ("labelDetailsSupport", JSBool(y)))]))
-
-// The server has support for completion item label details (see also `CompletionItemLabelDetails`) when receiving a completion item in a resolve call.
-pub fun completion-options-completion-item/label-details-support(v: completion-options-completion-item): maybe<bool>
-  j-opt(unsafe/json(v), "labelDetailsSupport", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
-
-// Completion options.
-pub fun completion-options(work-done-progress: maybe<bool> = Nothing, trigger-characters: maybe<list<string>> = Nothing, all-commit-characters: maybe<list<string>> = Nothing, resolve-provider: maybe<bool> = Nothing, completion-item: maybe<completion-options-completion-item> = Nothing): completion-options
-  unsafe/t-json(j-obj([work-done-progress.maybe/map(fn(y) ("workDoneProgress", JSBool(y))), trigger-characters.maybe/map(fn(y) ("triggerCharacters", JSList(y.list/map(fn(x0) JSString(x0))))), all-commit-characters.maybe/map(fn(y) ("allCommitCharacters", JSList(y.list/map(fn(x0) JSString(x0))))), resolve-provider.maybe/map(fn(y) ("resolveProvider", JSBool(y))), completion-item.maybe/map(fn(y) ("completionItem", unsafe/json(y)))]))
-
-pub fun completion-options/work-done-progress(v: completion-options): maybe<bool>
-  j-opt(unsafe/json(v), "workDoneProgress", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
-// Most tools trigger completion request automatically without explicitly requesting it using a keyboard shortcut (e.g. Ctrl+Space). Typically they do so when the user starts to type an identifier. For example if the user types `c` in a JavaScript file code complete will automatically pop up present `console` besides others as a completion item. Characters that make up identifiers don't need to be listed here.
-pub fun completion-options/trigger-characters(v: completion-options): maybe<list<string>>
-  j-opt(unsafe/json(v), "triggerCharacters", fn(x0) conforms(x0, SList(SString)), fn(y) j-list(y).list/map(fn(x0) j-string(x0)))
-// The list of all possible characters that commit a completion. This field can be used if clients don't support individual commit characters per completion item. See `ClientCapabilities.textDocument.completion.completionItem.commitCharactersSupport`
-pub fun completion-options/all-commit-characters(v: completion-options): maybe<list<string>>
-  j-opt(unsafe/json(v), "allCommitCharacters", fn(x0) conforms(x0, SList(SString)), fn(y) j-list(y).list/map(fn(x0) j-string(x0)))
-// The server provides support to resolve additional information for a completion item.
-pub fun completion-options/resolve-provider(v: completion-options): maybe<bool>
-  j-opt(unsafe/json(v), "resolveProvider", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
-// The server supports the following `CompletionItem` specific capabilities.
-pub fun completion-options/completion-item(v: completion-options): maybe<completion-options-completion-item>
-  j-opt(unsafe/json(v), "completionItem", fn(x0) conforms(x0, shape-completion-options-completion-item), fn(y) unsafe/t-json(y))
-
-pub fun completion-client-capabilities-completion-item-tag-support(value-set: list<completion-item-tag>): completion-client-capabilities-completion-item-tag-support
-  unsafe/t-json(j-obj([Just(("valueSet", JSList(value-set.list/map(fn(x0) unsafe/json(x0)))))]))
-
-// The tags supported by the client.
-pub fun completion-client-capabilities-completion-item-tag-support/value-set(v: completion-client-capabilities-completion-item-tag-support): list<completion-item-tag>
-  j-list(j-req(unsafe/json(v), "valueSet")).list/map(fn(x0) unsafe/t-json(x0))
-
-pub fun completion-client-capabilities-completion-item-resolve-support(properties: list<string>): completion-client-capabilities-completion-item-resolve-support
-  unsafe/t-json(j-obj([Just(("properties", JSList(properties.list/map(fn(x0) JSString(x0)))))]))
-
-// The properties that a client can resolve lazily.
-pub fun completion-client-capabilities-completion-item-resolve-support/properties(v: completion-client-capabilities-completion-item-resolve-support): list<string>
-  j-list(j-req(unsafe/json(v), "properties")).list/map(fn(x0) j-string(x0))
-
-pub fun completion-client-capabilities-completion-item-insert-text-mode-support(value-set: list<insert-text-mode>): completion-client-capabilities-completion-item-insert-text-mode-support
-  unsafe/t-json(j-obj([Just(("valueSet", JSList(value-set.list/map(fn(x0) unsafe/json(x0)))))]))
-
-pub fun completion-client-capabilities-completion-item-insert-text-mode-support/value-set(v: completion-client-capabilities-completion-item-insert-text-mode-support): list<insert-text-mode>
-  j-list(j-req(unsafe/json(v), "valueSet")).list/map(fn(x0) unsafe/t-json(x0))
-
-pub fun completion-client-capabilities-completion-item(snippet-support: maybe<bool> = Nothing, commit-characters-support: maybe<bool> = Nothing, documentation-format: maybe<list<markup-kind>> = Nothing, deprecated-support: maybe<bool> = Nothing, preselect-support: maybe<bool> = Nothing, tag-support: maybe<completion-client-capabilities-completion-item-tag-support> = Nothing, insert-replace-support: maybe<bool> = Nothing, resolve-support: maybe<completion-client-capabilities-completion-item-resolve-support> = Nothing, insert-text-mode-support: maybe<completion-client-capabilities-completion-item-insert-text-mode-support> = Nothing, label-details-support: maybe<bool> = Nothing): completion-client-capabilities-completion-item
-  unsafe/t-json(j-obj([snippet-support.maybe/map(fn(y) ("snippetSupport", JSBool(y))), commit-characters-support.maybe/map(fn(y) ("commitCharactersSupport", JSBool(y))), documentation-format.maybe/map(fn(y) ("documentationFormat", JSList(y.list/map(fn(x0) unsafe/json(x0))))), deprecated-support.maybe/map(fn(y) ("deprecatedSupport", JSBool(y))), preselect-support.maybe/map(fn(y) ("preselectSupport", JSBool(y))), tag-support.maybe/map(fn(y) ("tagSupport", unsafe/json(y))), insert-replace-support.maybe/map(fn(y) ("insertReplaceSupport", JSBool(y))), resolve-support.maybe/map(fn(y) ("resolveSupport", unsafe/json(y))), insert-text-mode-support.maybe/map(fn(y) ("insertTextModeSupport", unsafe/json(y))), label-details-support.maybe/map(fn(y) ("labelDetailsSupport", JSBool(y)))]))
-
-// Client supports snippets as insert text.
-pub fun completion-client-capabilities-completion-item/snippet-support(v: completion-client-capabilities-completion-item): maybe<bool>
-  j-opt(unsafe/json(v), "snippetSupport", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
-// Client supports commit characters on a completion item.
-pub fun completion-client-capabilities-completion-item/commit-characters-support(v: completion-client-capabilities-completion-item): maybe<bool>
-  j-opt(unsafe/json(v), "commitCharactersSupport", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
-// Client supports the following content formats for the documentation property. The order describes the preferred format of the client.
-pub fun completion-client-capabilities-completion-item/documentation-format(v: completion-client-capabilities-completion-item): maybe<list<markup-kind>>
-  j-opt(unsafe/json(v), "documentationFormat", fn(x0) conforms(x0, SList(shape-markup-kind)), fn(y) j-list(y).list/map(fn(x0) unsafe/t-json(x0)))
-// Client supports the deprecated property on a completion item.
-pub fun completion-client-capabilities-completion-item/deprecated-support(v: completion-client-capabilities-completion-item): maybe<bool>
-  j-opt(unsafe/json(v), "deprecatedSupport", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
-// Client supports the preselect property on a completion item.
-pub fun completion-client-capabilities-completion-item/preselect-support(v: completion-client-capabilities-completion-item): maybe<bool>
-  j-opt(unsafe/json(v), "preselectSupport", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
-// Client supports the tag property on a completion item. Clients supporting tags have to handle unknown tags gracefully. Clients especially need to preserve unknown tags when sending a completion item back to the server in a resolve call.
-pub fun completion-client-capabilities-completion-item/tag-support(v: completion-client-capabilities-completion-item): maybe<completion-client-capabilities-completion-item-tag-support>
-  j-opt(unsafe/json(v), "tagSupport", fn(x0) conforms(x0, shape-completion-client-capabilities-completion-item-tag-support), fn(y) unsafe/t-json(y))
-// Client support insert replace edit to control different behavior if a completion item is inserted in the text or should replace text.
-pub fun completion-client-capabilities-completion-item/insert-replace-support(v: completion-client-capabilities-completion-item): maybe<bool>
-  j-opt(unsafe/json(v), "insertReplaceSupport", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
-// Indicates which properties a client can resolve lazily on a completion item. Before version 3.16.0 only the predefined properties `documentation` and `details` could be resolved lazily.
-pub fun completion-client-capabilities-completion-item/resolve-support(v: completion-client-capabilities-completion-item): maybe<completion-client-capabilities-completion-item-resolve-support>
-  j-opt(unsafe/json(v), "resolveSupport", fn(x0) conforms(x0, shape-completion-client-capabilities-completion-item-resolve-support), fn(y) unsafe/t-json(y))
-// The client supports the `insertTextMode` property on a completion item to override the whitespace handling mode as defined by the client (see `insertTextMode`).
-pub fun completion-client-capabilities-completion-item/insert-text-mode-support(v: completion-client-capabilities-completion-item): maybe<completion-client-capabilities-completion-item-insert-text-mode-support>
-  j-opt(unsafe/json(v), "insertTextModeSupport", fn(x0) conforms(x0, shape-completion-client-capabilities-completion-item-insert-text-mode-support), fn(y) unsafe/t-json(y))
-// The client has support for completion item label details (see also `CompletionItemLabelDetails`).
-pub fun completion-client-capabilities-completion-item/label-details-support(v: completion-client-capabilities-completion-item): maybe<bool>
-  j-opt(unsafe/json(v), "labelDetailsSupport", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
-
-pub fun completion-client-capabilities-completion-item-kind(value-set: maybe<list<completion-item-kind>> = Nothing): completion-client-capabilities-completion-item-kind
-  unsafe/t-json(j-obj([value-set.maybe/map(fn(y) ("valueSet", JSList(y.list/map(fn(x0) unsafe/json(x0)))))]))
-
-// The completion item kind values the client supports. When this property exists the client also guarantees that it will handle values outside its set gracefully and falls back to a default value when unknown.
-pub fun completion-client-capabilities-completion-item-kind/value-set(v: completion-client-capabilities-completion-item-kind): maybe<list<completion-item-kind>>
-  j-opt(unsafe/json(v), "valueSet", fn(x0) conforms(x0, SList(shape-completion-item-kind)), fn(y) j-list(y).list/map(fn(x0) unsafe/t-json(x0)))
-
-pub fun completion-client-capabilities-completion-list(item-defaults: maybe<list<string>> = Nothing): completion-client-capabilities-completion-list
-  unsafe/t-json(j-obj([item-defaults.maybe/map(fn(y) ("itemDefaults", JSList(y.list/map(fn(x0) JSString(x0)))))]))
-
-// The client supports the following itemDefaults on a completion list.
-pub fun completion-client-capabilities-completion-list/item-defaults(v: completion-client-capabilities-completion-list): maybe<list<string>>
-  j-opt(unsafe/json(v), "itemDefaults", fn(x0) conforms(x0, SList(SString)), fn(y) j-list(y).list/map(fn(x0) j-string(x0)))
-
-// Completion client capabilities
-pub fun completion-client-capabilities(dynamic-registration: maybe<bool> = Nothing, completion-item: maybe<completion-client-capabilities-completion-item> = Nothing, completion-item-kind: maybe<completion-client-capabilities-completion-item-kind> = Nothing, insert-text-mode: maybe<insert-text-mode> = Nothing, context-support: maybe<bool> = Nothing, completion-list: maybe<completion-client-capabilities-completion-list> = Nothing): completion-client-capabilities
-  unsafe/t-json(j-obj([dynamic-registration.maybe/map(fn(y) ("dynamicRegistration", JSBool(y))), completion-item.maybe/map(fn(y) ("completionItem", unsafe/json(y))), completion-item-kind.maybe/map(fn(y) ("completionItemKind", unsafe/json(y))), insert-text-mode.maybe/map(fn(y) ("insertTextMode", unsafe/json(y))), context-support.maybe/map(fn(y) ("contextSupport", JSBool(y))), completion-list.maybe/map(fn(y) ("completionList", unsafe/json(y)))]))
-
-// Whether completion supports dynamic registration.
-pub fun completion-client-capabilities/dynamic-registration(v: completion-client-capabilities): maybe<bool>
-  j-opt(unsafe/json(v), "dynamicRegistration", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
-// The client supports the following `CompletionItem` specific capabilities.
-pub fun completion-client-capabilities/completion-item(v: completion-client-capabilities): maybe<completion-client-capabilities-completion-item>
-  j-opt(unsafe/json(v), "completionItem", fn(x0) conforms(x0, shape-completion-client-capabilities-completion-item), fn(y) unsafe/t-json(y))
-pub fun completion-client-capabilities/completion-item-kind(v: completion-client-capabilities): maybe<completion-client-capabilities-completion-item-kind>
-  j-opt(unsafe/json(v), "completionItemKind", fn(x0) conforms(x0, shape-completion-client-capabilities-completion-item-kind), fn(y) unsafe/t-json(y))
-// Defines how the client handles whitespace and indentation when accepting a completion item that uses multi line text in either `insertText` or `textEdit`.
-pub fun completion-client-capabilities/insert-text-mode(v: completion-client-capabilities): maybe<insert-text-mode>
-  j-opt(unsafe/json(v), "insertTextMode", fn(x0) conforms(x0, shape-insert-text-mode), fn(y) unsafe/t-json(y))
-// The client supports to send additional context information for a `textDocument/completion` request.
-pub fun completion-client-capabilities/context-support(v: completion-client-capabilities): maybe<bool>
-  j-opt(unsafe/json(v), "contextSupport", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
-// The client supports the following `CompletionList` specific capabilities.
-pub fun completion-client-capabilities/completion-list(v: completion-client-capabilities): maybe<completion-client-capabilities-completion-list>
-  j-opt(unsafe/json(v), "completionList", fn(x0) conforms(x0, shape-completion-client-capabilities-completion-list), fn(y) unsafe/t-json(y))
-
-// The kind of a completion entry.
-pub val completion-item-kind/text : completion-item-kind = unsafe/t-json(JSInt(1))
-pub val completion-item-kind/method : completion-item-kind = unsafe/t-json(JSInt(2))
-pub val completion-item-kind/function : completion-item-kind = unsafe/t-json(JSInt(3))
-pub val completion-item-kind/constructor : completion-item-kind = unsafe/t-json(JSInt(4))
-pub val completion-item-kind/field : completion-item-kind = unsafe/t-json(JSInt(5))
-pub val completion-item-kind/variable : completion-item-kind = unsafe/t-json(JSInt(6))
-pub val completion-item-kind/class : completion-item-kind = unsafe/t-json(JSInt(7))
-pub val completion-item-kind/interface' : completion-item-kind = unsafe/t-json(JSInt(8))
-pub val completion-item-kind/module' : completion-item-kind = unsafe/t-json(JSInt(9))
-pub val completion-item-kind/property : completion-item-kind = unsafe/t-json(JSInt(10))
-pub val completion-item-kind/unit : completion-item-kind = unsafe/t-json(JSInt(11))
-pub val completion-item-kind/value' : completion-item-kind = unsafe/t-json(JSInt(12))
-pub val completion-item-kind/enum : completion-item-kind = unsafe/t-json(JSInt(13))
-pub val completion-item-kind/keyword : completion-item-kind = unsafe/t-json(JSInt(14))
-pub val completion-item-kind/snippet : completion-item-kind = unsafe/t-json(JSInt(15))
-pub val completion-item-kind/color : completion-item-kind = unsafe/t-json(JSInt(16))
-pub val completion-item-kind/file : completion-item-kind = unsafe/t-json(JSInt(17))
-pub val completion-item-kind/reference' : completion-item-kind = unsafe/t-json(JSInt(18))
-pub val completion-item-kind/folder : completion-item-kind = unsafe/t-json(JSInt(19))
-pub val completion-item-kind/enum-member : completion-item-kind = unsafe/t-json(JSInt(20))
-pub val completion-item-kind/constant : completion-item-kind = unsafe/t-json(JSInt(21))
-pub val completion-item-kind/struct' : completion-item-kind = unsafe/t-json(JSInt(22))
-pub val completion-item-kind/event : completion-item-kind = unsafe/t-json(JSInt(23))
-pub val completion-item-kind/operator : completion-item-kind = unsafe/t-json(JSInt(24))
-pub val completion-item-kind/type-parameter : completion-item-kind = unsafe/t-json(JSInt(25))
-
-pub type completion-item-kind-view
-  Completion-item-kind-text
-  Completion-item-kind-method
-  Completion-item-kind-function
-  Completion-item-kind-constructor
-  Completion-item-kind-field
-  Completion-item-kind-variable
-  Completion-item-kind-class
-  Completion-item-kind-interface
-  Completion-item-kind-module
-  Completion-item-kind-property
-  Completion-item-kind-unit
-  Completion-item-kind-value
-  Completion-item-kind-enum
-  Completion-item-kind-keyword
-  Completion-item-kind-snippet
-  Completion-item-kind-color
-  Completion-item-kind-file
-  Completion-item-kind-reference
-  Completion-item-kind-folder
-  Completion-item-kind-enum-member
-  Completion-item-kind-constant
-  Completion-item-kind-struct
-  Completion-item-kind-event
-  Completion-item-kind-operator
-  Completion-item-kind-type-parameter
-
-pub fun completion-item-kind/view(v: completion-item-kind): completion-item-kind-view
-  match unsafe/json(v)
-    JSInt(1) -> Completion-item-kind-text
-    JSInt(2) -> Completion-item-kind-method
-    JSInt(3) -> Completion-item-kind-function
-    JSInt(4) -> Completion-item-kind-constructor
-    JSInt(5) -> Completion-item-kind-field
-    JSInt(6) -> Completion-item-kind-variable
-    JSInt(7) -> Completion-item-kind-class
-    JSInt(8) -> Completion-item-kind-interface
-    JSInt(9) -> Completion-item-kind-module
-    JSInt(10) -> Completion-item-kind-property
-    JSInt(11) -> Completion-item-kind-unit
-    JSInt(12) -> Completion-item-kind-value
-    JSInt(13) -> Completion-item-kind-enum
-    JSInt(14) -> Completion-item-kind-keyword
-    JSInt(15) -> Completion-item-kind-snippet
-    JSInt(16) -> Completion-item-kind-color
-    JSInt(17) -> Completion-item-kind-file
-    JSInt(18) -> Completion-item-kind-reference
-    JSInt(19) -> Completion-item-kind-folder
-    JSInt(20) -> Completion-item-kind-enum-member
-    JSInt(21) -> Completion-item-kind-constant
-    JSInt(22) -> Completion-item-kind-struct
-    JSInt(23) -> Completion-item-kind-event
-    JSInt(24) -> Completion-item-kind-operator
-    JSInt(25) -> Completion-item-kind-type-parameter
-    _ -> Completion-item-kind-text
-
-
-// Completion item tags are extra annotations that tweak the rendering of a completion item.
-// Render a completion as obsolete, usually using a strike-out.
-pub val completion-item-tag/deprecated : completion-item-tag = unsafe/t-json(JSInt(1))
-
-pub type completion-item-tag-view
-  Completion-item-tag-deprecated
-
-pub fun completion-item-tag/view(v: completion-item-tag): completion-item-tag-view
-  match unsafe/json(v)
-    JSInt(1) -> Completion-item-tag-deprecated
-    _ -> Completion-item-tag-deprecated
-
-
 // Defines whether the insert text in a completion item should be interpreted as plain text or a snippet.
 // The primary text to be inserted is treated as a plain string.
 pub val insert-text-format/plain-text : insert-text-format = unsafe/t-json(JSInt(1))
@@ -524,31 +369,14 @@ pub val insert-text-format/plain-text : insert-text-format = unsafe/t-json(JSInt
 pub val insert-text-format/snippet : insert-text-format = unsafe/t-json(JSInt(2))
 
 pub type insert-text-format-view
-  Insert-text-format-plain-text
-  Insert-text-format-snippet
+  insert-text-format/PlainText
+  insert-text-format/Snippet
 
 pub fun insert-text-format/view(v: insert-text-format): insert-text-format-view
   match unsafe/json(v)
-    JSInt(1) -> Insert-text-format-plain-text
-    JSInt(2) -> Insert-text-format-snippet
-    _ -> Insert-text-format-plain-text
-
-
-// How whitespace and indentation is handled during completion item insertion.
-// The insertion or replace strings is taken as it is. If the value is multi line the lines below the cursor will be inserted using the indentation defined in the string value. The client will not apply any kind of adjustments to the string.
-pub val insert-text-mode/as-is : insert-text-mode = unsafe/t-json(JSInt(1))
-// The editor adjusts leading whitespace of new lines so that they match the indentation up to the cursor of the line for which the item is accepted.
-pub val insert-text-mode/adjust-indentation : insert-text-mode = unsafe/t-json(JSInt(2))
-
-pub type insert-text-mode-view
-  Insert-text-mode-as-is
-  Insert-text-mode-adjust-indentation
-
-pub fun insert-text-mode/view(v: insert-text-mode): insert-text-mode-view
-  match unsafe/json(v)
-    JSInt(1) -> Insert-text-mode-as-is
-    JSInt(2) -> Insert-text-mode-adjust-indentation
-    _ -> Insert-text-mode-as-is
+    JSInt(1) -> insert-text-format/PlainText
+    JSInt(2) -> insert-text-format/Snippet
+    _ -> insert-text-format/PlainText
 
 
 // How a completion was triggered
@@ -560,16 +388,16 @@ pub val completion-trigger-kind/trigger-character : completion-trigger-kind = un
 pub val completion-trigger-kind/trigger-for-incomplete-completions : completion-trigger-kind = unsafe/t-json(JSInt(3))
 
 pub type completion-trigger-kind-view
-  Completion-trigger-kind-invoked
-  Completion-trigger-kind-trigger-character
-  Completion-trigger-kind-trigger-for-incomplete-completions
+  completion-trigger-kind/Invoked
+  completion-trigger-kind/TriggerCharacter
+  completion-trigger-kind/TriggerForIncompleteCompletions
 
 pub fun completion-trigger-kind/view(v: completion-trigger-kind): completion-trigger-kind-view
   match unsafe/json(v)
-    JSInt(1) -> Completion-trigger-kind-invoked
-    JSInt(2) -> Completion-trigger-kind-trigger-character
-    JSInt(3) -> Completion-trigger-kind-trigger-for-incomplete-completions
-    _ -> Completion-trigger-kind-invoked
+    JSInt(1) -> completion-trigger-kind/Invoked
+    JSInt(2) -> completion-trigger-kind/TriggerCharacter
+    JSInt(3) -> completion-trigger-kind/TriggerForIncompleteCompletions
+    _ -> completion-trigger-kind/Invoked
 
 
 // Request to request completion at a given text document position. The request's parameter is of type TextDocumentPosition the response is of type CompletionItem CompletionItem[] or CompletionList or a Thenable that resolves to such.

@@ -11,10 +11,36 @@
 module lsp/protocol/inlay-hint
 
 pub import lsp/t-json
+pub import std/num/float64
 pub import lsp/message
-pub import lsp/protocol/types
+pub import lsp/protocol/basic
 import lsp/internal/codec
 import lsp/protocol/internal/validate
+
+// A parameter literal used in inlay hint requests.
+pub type json-inlay-hint-params
+pub alias inlay-hint-params = t-json<json-inlay-hint-params>
+
+pub type json-inlay-hint-label
+pub alias inlay-hint-label = t-json<json-inlay-hint-label>
+
+pub type json-inlay-hint-tooltip
+pub alias inlay-hint-tooltip = t-json<json-inlay-hint-tooltip>
+
+// Inlay hint information.
+pub type json-inlay-hint
+pub alias inlay-hint = t-json<json-inlay-hint>
+
+pub type json-inlay-hint-label-part-tooltip
+pub alias inlay-hint-label-part-tooltip = t-json<json-inlay-hint-label-part-tooltip>
+
+// An inlay hint label part allows for interactive and composite labels of inlay hints.
+pub type json-inlay-hint-label-part
+pub alias inlay-hint-label-part = t-json<json-inlay-hint-label-part>
+
+// Inlay hint kinds.
+pub type json-inlay-hint-kind
+pub alias inlay-hint-kind = t-json<json-inlay-hint-kind>
 
 // A parameter literal used in inlay hint requests.
 pub fun inlay-hint-params(text-document: text-document-identifier, range: range, work-done-token: maybe<progress-token> = Nothing): inlay-hint-params
@@ -37,23 +63,23 @@ pub fun part-list/inlay-hint-label(x: list<inlay-hint-label-part>): inlay-hint-l
 
 // The alternative a `inlay-hint-label` holds.
 pub type inlay-hint-label-view
-  Inlay-hint-label-string(string: string)
-  Inlay-hint-label-part-list(part-list: list<inlay-hint-label-part>)
+  inlay-hint-label/String(string: string)
+  inlay-hint-label/PartList(part-list: list<inlay-hint-label-part>)
 
 pub fun inlay-hint-label/view(v: inlay-hint-label): inlay-hint-label-view
   val j = unsafe/json(v)
-  if conforms(j, SString) then Inlay-hint-label-string(j-string(j))
-  else Inlay-hint-label-part-list(j-list(j).list/map(fn(x0) unsafe/t-json(x0)))
+  if conforms(j, SString) then inlay-hint-label/String(j-string(j))
+  else inlay-hint-label/PartList(j-list(j).list/map(fn(x0) unsafe/t-json(x0)))
 
 pub fun inlay-hint-label/cases(v: inlay-hint-label, string: string -> e a, part-list: list<inlay-hint-label-part> -> e a): e a
   match v.view
-    Inlay-hint-label-string(x) -> string(x)
-    Inlay-hint-label-part-list(x) -> part-list(x)
+    inlay-hint-label/String(x) -> string(x)
+    inlay-hint-label/PartList(x) -> part-list(x)
 
 pub fun inlay-hint-label/as-string(v: inlay-hint-label): maybe<string>
-  match v.view { Inlay-hint-label-string(x) -> Just(x); _ -> Nothing }
+  match v.view { inlay-hint-label/String(x) -> Just(x); _ -> Nothing }
 pub fun inlay-hint-label/as-part-list(v: inlay-hint-label): maybe<list<inlay-hint-label-part>>
-  match v.view { Inlay-hint-label-part-list(x) -> Just(x); _ -> Nothing }
+  match v.view { inlay-hint-label/PartList(x) -> Just(x); _ -> Nothing }
 
 pub fun markup-content/inlay-hint-tooltip(x: markup-content): inlay-hint-tooltip
   unsafe/t-json(unsafe/json(x))
@@ -62,23 +88,23 @@ pub fun string/inlay-hint-tooltip(x: string): inlay-hint-tooltip
 
 // The alternative a `inlay-hint-tooltip` holds.
 pub type inlay-hint-tooltip-view
-  Inlay-hint-tooltip-markup-content(markup-content: markup-content)
-  Inlay-hint-tooltip-string(string: string)
+  inlay-hint-tooltip/MarkupContent(markup-content: markup-content)
+  inlay-hint-tooltip/String(string: string)
 
 pub fun inlay-hint-tooltip/view(v: inlay-hint-tooltip): inlay-hint-tooltip-view
   val j = unsafe/json(v)
-  if conforms(j, shape-markup-content) then Inlay-hint-tooltip-markup-content(unsafe/t-json(j))
-  else Inlay-hint-tooltip-string(j-string(j))
+  if conforms(j, shape-markup-content) then inlay-hint-tooltip/MarkupContent(unsafe/t-json(j))
+  else inlay-hint-tooltip/String(j-string(j))
 
 pub fun inlay-hint-tooltip/cases(v: inlay-hint-tooltip, markup-content: markup-content -> e a, string: string -> e a): e a
   match v.view
-    Inlay-hint-tooltip-markup-content(x) -> markup-content(x)
-    Inlay-hint-tooltip-string(x) -> string(x)
+    inlay-hint-tooltip/MarkupContent(x) -> markup-content(x)
+    inlay-hint-tooltip/String(x) -> string(x)
 
 pub fun inlay-hint-tooltip/as-markup-content(v: inlay-hint-tooltip): maybe<markup-content>
-  match v.view { Inlay-hint-tooltip-markup-content(x) -> Just(x); _ -> Nothing }
+  match v.view { inlay-hint-tooltip/MarkupContent(x) -> Just(x); _ -> Nothing }
 pub fun inlay-hint-tooltip/as-string(v: inlay-hint-tooltip): maybe<string>
-  match v.view { Inlay-hint-tooltip-string(x) -> Just(x); _ -> Nothing }
+  match v.view { inlay-hint-tooltip/String(x) -> Just(x); _ -> Nothing }
 
 // Inlay hint information.
 pub fun inlay-hint(position: position, label: inlay-hint-label, kind: maybe<inlay-hint-kind> = Nothing, text-edits: maybe<list<text-edit>> = Nothing, tooltip: maybe<inlay-hint-tooltip> = Nothing, padding-left: maybe<bool> = Nothing, padding-right: maybe<bool> = Nothing, data: maybe<lsp-any> = Nothing): inlay-hint
@@ -109,22 +135,6 @@ pub fun inlay-hint/padding-right(v: inlay-hint): maybe<bool>
 pub fun inlay-hint/data(v: inlay-hint): maybe<lsp-any>
   j-opt(unsafe/json(v), "data", fn(x0) conforms(x0, SAny), fn(y) unsafe/t-json(y))
 
-// Inlay hint options used during static or dynamic registration.
-pub fun inlay-hint-registration-options(document-selector: maybe<document-selector>, work-done-progress: maybe<bool> = Nothing, resolve-provider: maybe<bool> = Nothing, id: maybe<string> = Nothing): inlay-hint-registration-options
-  unsafe/t-json(j-obj([work-done-progress.maybe/map(fn(y) ("workDoneProgress", JSBool(y))), resolve-provider.maybe/map(fn(y) ("resolveProvider", JSBool(y))), Just(("documentSelector", (match document-selector { Just(x0) -> JSList(x0.list/map(fn(x1) unsafe/json(x1))); Nothing -> JSNull }))), id.maybe/map(fn(y) ("id", JSString(y)))]))
-
-pub fun inlay-hint-registration-options/work-done-progress(v: inlay-hint-registration-options): maybe<bool>
-  j-opt(unsafe/json(v), "workDoneProgress", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
-// The server provides support to resolve additional information for an inlay hint item.
-pub fun inlay-hint-registration-options/resolve-provider(v: inlay-hint-registration-options): maybe<bool>
-  j-opt(unsafe/json(v), "resolveProvider", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
-// A document selector to identify the scope of the registration. If set to null the document selector provided on the client side will be used.
-pub fun inlay-hint-registration-options/document-selector(v: inlay-hint-registration-options): maybe<document-selector>
-  (if j-is-null(j-req(unsafe/json(v), "documentSelector")) then Nothing else Just(j-list(j-req(unsafe/json(v), "documentSelector")).list/map(fn(x0) unsafe/t-json(x0))))
-// The id used to register the request. The id can be used to deregister the request again. See also Registration#id.
-pub fun inlay-hint-registration-options/id(v: inlay-hint-registration-options): maybe<string>
-  j-opt(unsafe/json(v), "id", fn(x0) conforms(x0, SString), fn(y) j-string(y))
-
 pub fun markup-content/inlay-hint-label-part-tooltip(x: markup-content): inlay-hint-label-part-tooltip
   unsafe/t-json(unsafe/json(x))
 pub fun string/inlay-hint-label-part-tooltip(x: string): inlay-hint-label-part-tooltip
@@ -132,23 +142,23 @@ pub fun string/inlay-hint-label-part-tooltip(x: string): inlay-hint-label-part-t
 
 // The alternative a `inlay-hint-label-part-tooltip` holds.
 pub type inlay-hint-label-part-tooltip-view
-  Inlay-hint-label-part-tooltip-markup-content(markup-content: markup-content)
-  Inlay-hint-label-part-tooltip-string(string: string)
+  inlay-hint-label-part-tooltip/MarkupContent(markup-content: markup-content)
+  inlay-hint-label-part-tooltip/String(string: string)
 
 pub fun inlay-hint-label-part-tooltip/view(v: inlay-hint-label-part-tooltip): inlay-hint-label-part-tooltip-view
   val j = unsafe/json(v)
-  if conforms(j, shape-markup-content) then Inlay-hint-label-part-tooltip-markup-content(unsafe/t-json(j))
-  else Inlay-hint-label-part-tooltip-string(j-string(j))
+  if conforms(j, shape-markup-content) then inlay-hint-label-part-tooltip/MarkupContent(unsafe/t-json(j))
+  else inlay-hint-label-part-tooltip/String(j-string(j))
 
 pub fun inlay-hint-label-part-tooltip/cases(v: inlay-hint-label-part-tooltip, markup-content: markup-content -> e a, string: string -> e a): e a
   match v.view
-    Inlay-hint-label-part-tooltip-markup-content(x) -> markup-content(x)
-    Inlay-hint-label-part-tooltip-string(x) -> string(x)
+    inlay-hint-label-part-tooltip/MarkupContent(x) -> markup-content(x)
+    inlay-hint-label-part-tooltip/String(x) -> string(x)
 
 pub fun inlay-hint-label-part-tooltip/as-markup-content(v: inlay-hint-label-part-tooltip): maybe<markup-content>
-  match v.view { Inlay-hint-label-part-tooltip-markup-content(x) -> Just(x); _ -> Nothing }
+  match v.view { inlay-hint-label-part-tooltip/MarkupContent(x) -> Just(x); _ -> Nothing }
 pub fun inlay-hint-label-part-tooltip/as-string(v: inlay-hint-label-part-tooltip): maybe<string>
-  match v.view { Inlay-hint-label-part-tooltip-string(x) -> Just(x); _ -> Nothing }
+  match v.view { inlay-hint-label-part-tooltip/String(x) -> Just(x); _ -> Nothing }
 
 // An inlay hint label part allows for interactive and composite labels of inlay hints.
 pub fun inlay-hint-label-part(value': string, tooltip: maybe<inlay-hint-label-part-tooltip> = Nothing, location: maybe<location> = Nothing, command: maybe<command> = Nothing): inlay-hint-label-part
@@ -167,42 +177,6 @@ pub fun inlay-hint-label-part/location(v: inlay-hint-label-part): maybe<location
 pub fun inlay-hint-label-part/command(v: inlay-hint-label-part): maybe<command>
   j-opt(unsafe/json(v), "command", fn(x0) conforms(x0, shape-command), fn(y) unsafe/t-json(y))
 
-// Inlay hint options used during static registration.
-pub fun inlay-hint-options(work-done-progress: maybe<bool> = Nothing, resolve-provider: maybe<bool> = Nothing): inlay-hint-options
-  unsafe/t-json(j-obj([work-done-progress.maybe/map(fn(y) ("workDoneProgress", JSBool(y))), resolve-provider.maybe/map(fn(y) ("resolveProvider", JSBool(y)))]))
-
-pub fun inlay-hint-options/work-done-progress(v: inlay-hint-options): maybe<bool>
-  j-opt(unsafe/json(v), "workDoneProgress", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
-// The server provides support to resolve additional information for an inlay hint item.
-pub fun inlay-hint-options/resolve-provider(v: inlay-hint-options): maybe<bool>
-  j-opt(unsafe/json(v), "resolveProvider", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
-
-// Client workspace capabilities specific to inlay hints.
-pub fun inlay-hint-workspace-client-capabilities(refresh-support: maybe<bool> = Nothing): inlay-hint-workspace-client-capabilities
-  unsafe/t-json(j-obj([refresh-support.maybe/map(fn(y) ("refreshSupport", JSBool(y)))]))
-
-// Whether the client implementation supports a refresh request sent from the server to the client.
-pub fun inlay-hint-workspace-client-capabilities/refresh-support(v: inlay-hint-workspace-client-capabilities): maybe<bool>
-  j-opt(unsafe/json(v), "refreshSupport", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
-
-pub fun inlay-hint-client-capabilities-resolve-support(properties: list<string>): inlay-hint-client-capabilities-resolve-support
-  unsafe/t-json(j-obj([Just(("properties", JSList(properties.list/map(fn(x0) JSString(x0)))))]))
-
-// The properties that a client can resolve lazily.
-pub fun inlay-hint-client-capabilities-resolve-support/properties(v: inlay-hint-client-capabilities-resolve-support): list<string>
-  j-list(j-req(unsafe/json(v), "properties")).list/map(fn(x0) j-string(x0))
-
-// Inlay hint client capabilities.
-pub fun inlay-hint-client-capabilities(dynamic-registration: maybe<bool> = Nothing, resolve-support: maybe<inlay-hint-client-capabilities-resolve-support> = Nothing): inlay-hint-client-capabilities
-  unsafe/t-json(j-obj([dynamic-registration.maybe/map(fn(y) ("dynamicRegistration", JSBool(y))), resolve-support.maybe/map(fn(y) ("resolveSupport", unsafe/json(y)))]))
-
-// Whether inlay hints support dynamic registration.
-pub fun inlay-hint-client-capabilities/dynamic-registration(v: inlay-hint-client-capabilities): maybe<bool>
-  j-opt(unsafe/json(v), "dynamicRegistration", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
-// Indicates which properties a client can resolve lazily on an inlay hint.
-pub fun inlay-hint-client-capabilities/resolve-support(v: inlay-hint-client-capabilities): maybe<inlay-hint-client-capabilities-resolve-support>
-  j-opt(unsafe/json(v), "resolveSupport", fn(x0) conforms(x0, shape-inlay-hint-client-capabilities-resolve-support), fn(y) unsafe/t-json(y))
-
 // Inlay hint kinds.
 // An inlay hint that for a type annotation.
 pub val inlay-hint-kind/type' : inlay-hint-kind = unsafe/t-json(JSInt(1))
@@ -210,14 +184,14 @@ pub val inlay-hint-kind/type' : inlay-hint-kind = unsafe/t-json(JSInt(1))
 pub val inlay-hint-kind/parameter : inlay-hint-kind = unsafe/t-json(JSInt(2))
 
 pub type inlay-hint-kind-view
-  Inlay-hint-kind-type
-  Inlay-hint-kind-parameter
+  inlay-hint-kind/Type
+  inlay-hint-kind/Parameter
 
 pub fun inlay-hint-kind/view(v: inlay-hint-kind): inlay-hint-kind-view
   match unsafe/json(v)
-    JSInt(1) -> Inlay-hint-kind-type
-    JSInt(2) -> Inlay-hint-kind-parameter
-    _ -> Inlay-hint-kind-type
+    JSInt(1) -> inlay-hint-kind/Type
+    JSInt(2) -> inlay-hint-kind/Parameter
+    _ -> inlay-hint-kind/Type
 
 
 // A request to provide inlay hints in a document. The request's parameter is of type InlayHintsParams, the response is of type InlayHint InlayHint[] or a Thenable that resolves to such.

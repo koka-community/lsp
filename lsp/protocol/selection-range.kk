@@ -11,10 +11,19 @@
 module lsp/protocol/selection-range
 
 pub import lsp/t-json
+pub import std/num/float64
 pub import lsp/message
-pub import lsp/protocol/types
+pub import lsp/protocol/basic
 import lsp/internal/codec
 import lsp/protocol/internal/validate
+
+// A parameter literal used in selection range requests.
+pub type json-selection-range-params
+pub alias selection-range-params = t-json<json-selection-range-params>
+
+// A selection range represents a part of a selection hierarchy. A selection range may have a parent selection range that contains it.
+pub type json-selection-range
+pub alias selection-range = t-json<json-selection-range>
 
 // A parameter literal used in selection range requests.
 pub fun selection-range-params(text-document: text-document-identifier, positions: list<position>, work-done-token: maybe<progress-token> = Nothing, partial-result-token: maybe<progress-token> = Nothing): selection-range-params
@@ -43,31 +52,6 @@ pub fun selection-range/range(v: selection-range): range
 // The parent selection range containing this range. Therefore `parent.range` must contain `this.range`.
 pub fun selection-range/parent(v: selection-range): maybe<selection-range>
   j-opt(unsafe/json(v), "parent", fn(x0) conforms(x0, shape-selection-range), fn(y) unsafe/t-json(y))
-
-pub fun selection-range-registration-options(document-selector: maybe<document-selector>, work-done-progress: maybe<bool> = Nothing, id: maybe<string> = Nothing): selection-range-registration-options
-  unsafe/t-json(j-obj([work-done-progress.maybe/map(fn(y) ("workDoneProgress", JSBool(y))), Just(("documentSelector", (match document-selector { Just(x0) -> JSList(x0.list/map(fn(x1) unsafe/json(x1))); Nothing -> JSNull }))), id.maybe/map(fn(y) ("id", JSString(y)))]))
-
-pub fun selection-range-registration-options/work-done-progress(v: selection-range-registration-options): maybe<bool>
-  j-opt(unsafe/json(v), "workDoneProgress", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
-// A document selector to identify the scope of the registration. If set to null the document selector provided on the client side will be used.
-pub fun selection-range-registration-options/document-selector(v: selection-range-registration-options): maybe<document-selector>
-  (if j-is-null(j-req(unsafe/json(v), "documentSelector")) then Nothing else Just(j-list(j-req(unsafe/json(v), "documentSelector")).list/map(fn(x0) unsafe/t-json(x0))))
-// The id used to register the request. The id can be used to deregister the request again. See also Registration#id.
-pub fun selection-range-registration-options/id(v: selection-range-registration-options): maybe<string>
-  j-opt(unsafe/json(v), "id", fn(x0) conforms(x0, SString), fn(y) j-string(y))
-
-pub fun selection-range-options(work-done-progress: maybe<bool> = Nothing): selection-range-options
-  unsafe/t-json(j-obj([work-done-progress.maybe/map(fn(y) ("workDoneProgress", JSBool(y)))]))
-
-pub fun selection-range-options/work-done-progress(v: selection-range-options): maybe<bool>
-  j-opt(unsafe/json(v), "workDoneProgress", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
-
-pub fun selection-range-client-capabilities(dynamic-registration: maybe<bool> = Nothing): selection-range-client-capabilities
-  unsafe/t-json(j-obj([dynamic-registration.maybe/map(fn(y) ("dynamicRegistration", JSBool(y)))]))
-
-// Whether implementation supports dynamic registration for selection range providers. If this is set to `true` the client supports the new `SelectionRangeRegistrationOptions` return value for the corresponding server capability as well.
-pub fun selection-range-client-capabilities/dynamic-registration(v: selection-range-client-capabilities): maybe<bool>
-  j-opt(unsafe/json(v), "dynamicRegistration", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
 
 // A request to provide selection ranges in a document. The request's parameter is of type SelectionRangeParams, the response is of type SelectionRange SelectionRange[] or a Thenable that resolves to such.
 pub val text-document-selection-range : request<selection-range-params, maybe<list<selection-range>>> =

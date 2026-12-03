@@ -11,10 +11,19 @@
 module lsp/protocol/folding-range
 
 pub import lsp/t-json
+pub import std/num/float64
 pub import lsp/message
-pub import lsp/protocol/types
+pub import lsp/protocol/basic
 import lsp/internal/codec
 import lsp/protocol/internal/validate
+
+// Parameters for a FoldingRangeRequest.
+pub type json-folding-range-params
+pub alias folding-range-params = t-json<json-folding-range-params>
+
+// Represents a folding range. To be valid, start and end line must be bigger than zero and smaller than the number of lines in the document. Clients are free to ignore invalid ranges.
+pub type json-folding-range
+pub alias folding-range = t-json<json-folding-range>
 
 // Parameters for a FoldingRangeRequest.
 pub fun folding-range-params(text-document: text-document-identifier, work-done-token: maybe<progress-token> = Nothing, partial-result-token: maybe<progress-token> = Nothing): folding-range-params
@@ -52,81 +61,6 @@ pub fun folding-range/kind(v: folding-range): maybe<folding-range-kind>
 // The text that the client should show when the specified range is collapsed. If not defined or not supported by the client, a default will be chosen by the client.
 pub fun folding-range/collapsed-text(v: folding-range): maybe<string>
   j-opt(unsafe/json(v), "collapsedText", fn(x0) conforms(x0, SString), fn(y) j-string(y))
-
-pub fun folding-range-registration-options(document-selector: maybe<document-selector>, work-done-progress: maybe<bool> = Nothing, id: maybe<string> = Nothing): folding-range-registration-options
-  unsafe/t-json(j-obj([Just(("documentSelector", (match document-selector { Just(x0) -> JSList(x0.list/map(fn(x1) unsafe/json(x1))); Nothing -> JSNull }))), work-done-progress.maybe/map(fn(y) ("workDoneProgress", JSBool(y))), id.maybe/map(fn(y) ("id", JSString(y)))]))
-
-// A document selector to identify the scope of the registration. If set to null the document selector provided on the client side will be used.
-pub fun folding-range-registration-options/document-selector(v: folding-range-registration-options): maybe<document-selector>
-  (if j-is-null(j-req(unsafe/json(v), "documentSelector")) then Nothing else Just(j-list(j-req(unsafe/json(v), "documentSelector")).list/map(fn(x0) unsafe/t-json(x0))))
-pub fun folding-range-registration-options/work-done-progress(v: folding-range-registration-options): maybe<bool>
-  j-opt(unsafe/json(v), "workDoneProgress", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
-// The id used to register the request. The id can be used to deregister the request again. See also Registration#id.
-pub fun folding-range-registration-options/id(v: folding-range-registration-options): maybe<string>
-  j-opt(unsafe/json(v), "id", fn(x0) conforms(x0, SString), fn(y) j-string(y))
-
-pub fun folding-range-options(work-done-progress: maybe<bool> = Nothing): folding-range-options
-  unsafe/t-json(j-obj([work-done-progress.maybe/map(fn(y) ("workDoneProgress", JSBool(y)))]))
-
-pub fun folding-range-options/work-done-progress(v: folding-range-options): maybe<bool>
-  j-opt(unsafe/json(v), "workDoneProgress", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
-
-pub fun folding-range-client-capabilities-folding-range-kind(value-set: maybe<list<folding-range-kind>> = Nothing): folding-range-client-capabilities-folding-range-kind
-  unsafe/t-json(j-obj([value-set.maybe/map(fn(y) ("valueSet", JSList(y.list/map(fn(x0) unsafe/json(x0)))))]))
-
-// The folding range kind values the client supports. When this property exists the client also guarantees that it will handle values outside its set gracefully and falls back to a default value when unknown.
-pub fun folding-range-client-capabilities-folding-range-kind/value-set(v: folding-range-client-capabilities-folding-range-kind): maybe<list<folding-range-kind>>
-  j-opt(unsafe/json(v), "valueSet", fn(x0) conforms(x0, SList(shape-folding-range-kind)), fn(y) j-list(y).list/map(fn(x0) unsafe/t-json(x0)))
-
-pub fun folding-range-client-capabilities-folding-range(collapsed-text: maybe<bool> = Nothing): folding-range-client-capabilities-folding-range
-  unsafe/t-json(j-obj([collapsed-text.maybe/map(fn(y) ("collapsedText", JSBool(y)))]))
-
-// If set, the client signals that it supports setting collapsedText on folding ranges to display custom labels instead of the default text.
-pub fun folding-range-client-capabilities-folding-range/collapsed-text(v: folding-range-client-capabilities-folding-range): maybe<bool>
-  j-opt(unsafe/json(v), "collapsedText", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
-
-pub fun folding-range-client-capabilities(dynamic-registration: maybe<bool> = Nothing, range-limit: maybe<int> = Nothing, line-folding-only: maybe<bool> = Nothing, folding-range-kind: maybe<folding-range-client-capabilities-folding-range-kind> = Nothing, folding-range: maybe<folding-range-client-capabilities-folding-range> = Nothing): folding-range-client-capabilities
-  unsafe/t-json(j-obj([dynamic-registration.maybe/map(fn(y) ("dynamicRegistration", JSBool(y))), range-limit.maybe/map(fn(y) ("rangeLimit", JSInt(y))), line-folding-only.maybe/map(fn(y) ("lineFoldingOnly", JSBool(y))), folding-range-kind.maybe/map(fn(y) ("foldingRangeKind", unsafe/json(y))), folding-range.maybe/map(fn(y) ("foldingRange", unsafe/json(y)))]))
-
-// Whether implementation supports dynamic registration for folding range providers. If this is set to `true` the client supports the new `FoldingRangeRegistrationOptions` return value for the corresponding server capability as well.
-pub fun folding-range-client-capabilities/dynamic-registration(v: folding-range-client-capabilities): maybe<bool>
-  j-opt(unsafe/json(v), "dynamicRegistration", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
-// The maximum number of folding ranges that the client prefers to receive per document. The value serves as a hint, servers are free to follow the limit.
-pub fun folding-range-client-capabilities/range-limit(v: folding-range-client-capabilities): maybe<int>
-  j-opt(unsafe/json(v), "rangeLimit", fn(x0) conforms(x0, SInt), fn(y) j-int(y))
-// If set, the client signals that it only supports folding complete lines. If set, client will ignore specified `startCharacter` and `endCharacter` properties in a FoldingRange.
-pub fun folding-range-client-capabilities/line-folding-only(v: folding-range-client-capabilities): maybe<bool>
-  j-opt(unsafe/json(v), "lineFoldingOnly", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
-// Specific options for the folding range kind.
-pub fun folding-range-client-capabilities/folding-range-kind(v: folding-range-client-capabilities): maybe<folding-range-client-capabilities-folding-range-kind>
-  j-opt(unsafe/json(v), "foldingRangeKind", fn(x0) conforms(x0, shape-folding-range-client-capabilities-folding-range-kind), fn(y) unsafe/t-json(y))
-// Specific options for the folding range.
-pub fun folding-range-client-capabilities/folding-range(v: folding-range-client-capabilities): maybe<folding-range-client-capabilities-folding-range>
-  j-opt(unsafe/json(v), "foldingRange", fn(x0) conforms(x0, shape-folding-range-client-capabilities-folding-range), fn(y) unsafe/t-json(y))
-
-// A set of predefined range kinds.
-// Folding range for a comment
-pub val folding-range-kind/comment : folding-range-kind = unsafe/t-json(JSString("comment"))
-// Folding range for an import or include
-pub val folding-range-kind/imports : folding-range-kind = unsafe/t-json(JSString("imports"))
-// Folding range for a region (e.g. `#region`)
-pub val folding-range-kind/region : folding-range-kind = unsafe/t-json(JSString("region"))
-
-pub type folding-range-kind-view
-  Folding-range-kind-comment
-  Folding-range-kind-imports
-  Folding-range-kind-region
-  Folding-range-kind-other(value: string)
-
-pub fun folding-range-kind/view(v: folding-range-kind): folding-range-kind-view
-  match unsafe/json(v)
-    JSString("comment") -> Folding-range-kind-comment
-    JSString("imports") -> Folding-range-kind-imports
-    JSString("region") -> Folding-range-kind-region
-    j -> Folding-range-kind-other(j-string(j))
-
-pub fun folding-range-kind/custom(x: string): folding-range-kind
-  unsafe/t-json(JSString(x))
 
 // A request to provide folding ranges in a document. The request's parameter is of type FoldingRangeParams, the response is of type FoldingRangeList or a Thenable that resolves to such.
 pub val text-document-folding-range : request<folding-range-params, maybe<list<folding-range>>> =

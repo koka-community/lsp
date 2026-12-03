@@ -15,7 +15,9 @@ module lsp/t-json
 
 import lsp/internal/json
 
-abstract struct t-json<t>(js: json)
+// The constructor is named explicitly, so its name is the same under either constructor naming convention.
+abstract type t-json<t>
+  TJson(js: json)
 
 // The protocol's `LSPAny`: any JSON value, with no shape promised.
 pub type json-any
@@ -30,42 +32,42 @@ pub fun t-json/show(v: t-json<t>): string
 // Re-tags a value without checking its shape.
 // This is how generated code wraps JSON it has validated, and how a user steps outside the typed API knowingly.
 pub fun unsafe/t-json(j: json): t-json<t>
-  T-json(j)
+  TJson(j)
 
 pub fun unsafe/json(v: t-json<t>): json
   v.js
 
 // Any typed value is an `LSPAny`.
 pub fun any/lsp-any(v: t-json<t>): lsp-any
-  T-json(v.js)
+  TJson(v.js)
 pub fun int/lsp-any(i: int): lsp-any
-  T-json(JSInt(i))
+  TJson(JSInt(i))
 pub fun string/lsp-any(s: string): lsp-any
-  T-json(JSString(s))
+  TJson(JSString(s))
 pub fun bool/lsp-any(b: bool): lsp-any
-  T-json(JSBool(b))
+  TJson(JSBool(b))
 pub fun list/lsp-any(xs: list<lsp-any>): lsp-any
-  T-json(JSList(xs.map(fn(x) x.js)))
+  TJson(JSList(xs.map(fn(x) x.js)))
 pub fun object/lsp-any(fields: list<(string, lsp-any)>): lsp-any
-  T-json(JSObj(fields.map(fn((k, v)) (k, v.js))))
-pub val lsp-any/null : lsp-any = T-json(JSNull)
+  TJson(JSObj(fields.map(fn((k, v)) (k, v.js))))
+pub val lsp-any/null : lsp-any = TJson(JSNull)
 
 // Reading an `LSPAny`: the kind of JSON value it holds.
 pub type lsp-any-view
-  Any-null
-  Any-bool(b: bool)
-  Any-int(i: int)
-  Any-number(d: float64)
-  Any-string(s: string)
-  Any-list(items: list<lsp-any>)
-  Any-object(fields: list<(string, lsp-any)>)
+  lsp-any/Null
+  lsp-any/Bool(b: bool)
+  lsp-any/Int(i: int)
+  lsp-any/Number(d: float64)
+  lsp-any/String(s: string)
+  lsp-any/List(items: list<lsp-any>)
+  lsp-any/Object(fields: list<(string, lsp-any)>)
 
 pub fun lsp-any/view(v: lsp-any): lsp-any-view
   match v.js
-    JSNull -> Any-null
-    JSBool(b) -> Any-bool(b)
-    JSInt(i) -> Any-int(i)
-    JSNum(d) -> Any-number(d)
-    JSString(s) -> Any-string(s)
-    JSList(xs) -> Any-list(xs.map(T-json))
-    JSObj(fs) -> Any-object(fs.map(fn((k, x)) (k, T-json(x))))
+    JSNull -> lsp-any/Null
+    JSBool(b) -> lsp-any/Bool(b)
+    JSInt(i) -> lsp-any/Int(i)
+    JSNum(d) -> lsp-any/Number(d)
+    JSString(s) -> lsp-any/String(s)
+    JSList(xs) -> lsp-any/List(xs.map(TJson))
+    JSObj(fs) -> lsp-any/Object(fs.map(fn((k, x)) (k, TJson(x))))

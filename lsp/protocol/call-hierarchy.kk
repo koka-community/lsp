@@ -11,10 +11,35 @@
 module lsp/protocol/call-hierarchy
 
 pub import lsp/t-json
+pub import std/num/float64
 pub import lsp/message
-pub import lsp/protocol/types
+pub import lsp/protocol/basic
 import lsp/internal/codec
 import lsp/protocol/internal/validate
+
+// The parameter of a `textDocument/prepareCallHierarchy` request.
+pub type json-call-hierarchy-prepare-params
+pub alias call-hierarchy-prepare-params = t-json<json-call-hierarchy-prepare-params>
+
+// Represents programming constructs like functions or constructors in the context of call hierarchy.
+pub type json-call-hierarchy-item
+pub alias call-hierarchy-item = t-json<json-call-hierarchy-item>
+
+// The parameter of a `callHierarchy/incomingCalls` request.
+pub type json-call-hierarchy-incoming-calls-params
+pub alias call-hierarchy-incoming-calls-params = t-json<json-call-hierarchy-incoming-calls-params>
+
+// Represents an incoming call, e.g. a caller of a method or constructor.
+pub type json-call-hierarchy-incoming-call
+pub alias call-hierarchy-incoming-call = t-json<json-call-hierarchy-incoming-call>
+
+// The parameter of a `callHierarchy/outgoingCalls` request.
+pub type json-call-hierarchy-outgoing-calls-params
+pub alias call-hierarchy-outgoing-calls-params = t-json<json-call-hierarchy-outgoing-calls-params>
+
+// Represents an outgoing call, e.g. calling a getter from a method or a method from a constructor etc.
+pub type json-call-hierarchy-outgoing-call
+pub alias call-hierarchy-outgoing-call = t-json<json-call-hierarchy-outgoing-call>
 
 // The parameter of a `textDocument/prepareCallHierarchy` request.
 pub fun call-hierarchy-prepare-params(text-document: text-document-identifier, position: position, work-done-token: maybe<progress-token> = Nothing): call-hierarchy-prepare-params
@@ -58,19 +83,6 @@ pub fun call-hierarchy-item/selection-range(v: call-hierarchy-item): range
 // A data entry field that is preserved between a call hierarchy prepare and incoming calls or outgoing calls requests.
 pub fun call-hierarchy-item/data(v: call-hierarchy-item): maybe<lsp-any>
   j-opt(unsafe/json(v), "data", fn(x0) conforms(x0, SAny), fn(y) unsafe/t-json(y))
-
-// Call hierarchy options used during static or dynamic registration.
-pub fun call-hierarchy-registration-options(document-selector: maybe<document-selector>, work-done-progress: maybe<bool> = Nothing, id: maybe<string> = Nothing): call-hierarchy-registration-options
-  unsafe/t-json(j-obj([Just(("documentSelector", (match document-selector { Just(x0) -> JSList(x0.list/map(fn(x1) unsafe/json(x1))); Nothing -> JSNull }))), work-done-progress.maybe/map(fn(y) ("workDoneProgress", JSBool(y))), id.maybe/map(fn(y) ("id", JSString(y)))]))
-
-// A document selector to identify the scope of the registration. If set to null the document selector provided on the client side will be used.
-pub fun call-hierarchy-registration-options/document-selector(v: call-hierarchy-registration-options): maybe<document-selector>
-  (if j-is-null(j-req(unsafe/json(v), "documentSelector")) then Nothing else Just(j-list(j-req(unsafe/json(v), "documentSelector")).list/map(fn(x0) unsafe/t-json(x0))))
-pub fun call-hierarchy-registration-options/work-done-progress(v: call-hierarchy-registration-options): maybe<bool>
-  j-opt(unsafe/json(v), "workDoneProgress", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
-// The id used to register the request. The id can be used to deregister the request again. See also Registration#id.
-pub fun call-hierarchy-registration-options/id(v: call-hierarchy-registration-options): maybe<string>
-  j-opt(unsafe/json(v), "id", fn(x0) conforms(x0, SString), fn(y) j-string(y))
 
 // The parameter of a `callHierarchy/incomingCalls` request.
 pub fun call-hierarchy-incoming-calls-params(item: call-hierarchy-item, work-done-token: maybe<progress-token> = Nothing, partial-result-token: maybe<progress-token> = Nothing): call-hierarchy-incoming-calls-params
@@ -119,21 +131,6 @@ pub fun call-hierarchy-outgoing-call/to(v: call-hierarchy-outgoing-call): call-h
 // The range at which this item is called. This is the range relative to the caller, e.g the item passed to CallHierarchyItemProvider.provideCallHierarchyOutgoingCalls `provideCallHierarchyOutgoingCalls` and not CallHierarchyOutgoingCall.to `this.to`.
 pub fun call-hierarchy-outgoing-call/from-ranges(v: call-hierarchy-outgoing-call): list<range>
   j-list(j-req(unsafe/json(v), "fromRanges")).list/map(fn(x0) unsafe/t-json(x0))
-
-// Call hierarchy options used during static registration.
-pub fun call-hierarchy-options(work-done-progress: maybe<bool> = Nothing): call-hierarchy-options
-  unsafe/t-json(j-obj([work-done-progress.maybe/map(fn(y) ("workDoneProgress", JSBool(y)))]))
-
-pub fun call-hierarchy-options/work-done-progress(v: call-hierarchy-options): maybe<bool>
-  j-opt(unsafe/json(v), "workDoneProgress", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
-
-// @since 3.16.0
-pub fun call-hierarchy-client-capabilities(dynamic-registration: maybe<bool> = Nothing): call-hierarchy-client-capabilities
-  unsafe/t-json(j-obj([dynamic-registration.maybe/map(fn(y) ("dynamicRegistration", JSBool(y)))]))
-
-// Whether implementation supports dynamic registration. If this is set to `true` the client supports the new `(TextDocumentRegistrationOptions & StaticRegistrationOptions)` return value for the corresponding server capability as well.
-pub fun call-hierarchy-client-capabilities/dynamic-registration(v: call-hierarchy-client-capabilities): maybe<bool>
-  j-opt(unsafe/json(v), "dynamicRegistration", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
 
 // A request to result a `CallHierarchyItem` in a document at a given position. Can be used as an input to an incoming or outgoing call hierarchy.
 pub val text-document-prepare-call-hierarchy : request<call-hierarchy-prepare-params, maybe<list<call-hierarchy-item>>> =

@@ -40,13 +40,12 @@ val method-not-found = -32601
 val invalid-params = -32602
 val internal-error = -32603
 
-abstract struct method-handler<e>
-  name: string
-  run: json -> <lsp-client|e> outcome
+abstract type method-handler<e>
+  MethodHandler(name: string, run: json -> <lsp-client|e> outcome)
 
 // Handles requests for `r`. An exception the handler raises is answered with an InternalError response.
 pub fun request/on(r: request<p,a>, f: p -> <lsp-client,exn|e> a): method-handler<e>
-  Method-handler(r.method) fn(params)
+  MethodHandler(r.method) fn(params)
     match r.decode-params(params)
       Nothing -> Failed(invalid-params, "invalid params for " ++ r.method)
       Just(p) -> match try(fn() f(p))
@@ -55,7 +54,7 @@ pub fun request/on(r: request<p,a>, f: p -> <lsp-client,exn|e> a): method-handle
 
 // Handles notifications `n`; ill-shaped params and exceptions are dropped, since a notification has no response.
 pub fun notification/on(n: notification<p>, f: p -> <lsp-client,exn|e> ()): method-handler<e>
-  Method-handler(n.method) fn(params)
+  MethodHandler(n.method) fn(params)
     match n.decode-params(params)
       Nothing -> Done
       Just(p) -> match try(fn() f(p))

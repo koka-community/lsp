@@ -11,21 +11,22 @@
 module lsp/protocol/workspace-folders
 
 pub import lsp/t-json
+pub import std/num/float64
 pub import lsp/message
-pub import lsp/protocol/types
+pub import lsp/protocol/basic
 import lsp/internal/codec
 import lsp/protocol/internal/validate
 
-// A workspace folder inside a client.
-pub fun workspace-folder(uri: string, name: string): workspace-folder
-  unsafe/t-json(j-obj([Just(("uri", JSString(uri))), Just(("name", JSString(name)))]))
+// The parameters of a `workspace/didChangeWorkspaceFolders` notification.
+pub type json-did-change-workspace-folders-params
+pub alias did-change-workspace-folders-params = t-json<json-did-change-workspace-folders-params>
 
-// The associated URI for this workspace folder.
-pub fun workspace-folder/uri(v: workspace-folder): string
-  j-string(j-req(unsafe/json(v), "uri"))
-// The name of the workspace folder. Used to refer to this workspace folder in the user interface.
-pub fun workspace-folder/name(v: workspace-folder): string
-  j-string(j-req(unsafe/json(v), "name"))
+// The workspace folder change event.
+pub type json-workspace-folders-change-event
+pub alias workspace-folders-change-event = t-json<json-workspace-folders-change-event>
+
+pub type json-workspace-folders-initialize-params
+pub alias workspace-folders-initialize-params = t-json<json-workspace-folders-initialize-params>
 
 // The parameters of a `workspace/didChangeWorkspaceFolders` notification.
 pub fun did-change-workspace-folders-params(event: workspace-folders-change-event): did-change-workspace-folders-params
@@ -52,41 +53,6 @@ pub fun workspace-folders-initialize-params(workspace-folders: maybe<list<worksp
 // The workspace folders configured in the client when the server starts.
 pub fun workspace-folders-initialize-params/workspace-folders(v: workspace-folders-initialize-params): maybe<list<workspace-folder>>
   j-opt(unsafe/json(v), "workspaceFolders", fn(x0) conforms(x0, SList(shape-workspace-folder)), fn(y) j-list(y).list/map(fn(x0) unsafe/t-json(x0)))
-
-pub fun string/workspace-folders-server-capabilities-change-notifications(x: string): workspace-folders-server-capabilities-change-notifications
-  unsafe/t-json(JSString(x))
-pub fun bool/workspace-folders-server-capabilities-change-notifications(x: bool): workspace-folders-server-capabilities-change-notifications
-  unsafe/t-json(JSBool(x))
-
-// The alternative a `workspace-folders-server-capabilities-change-notifications` holds.
-pub type workspace-folders-server-capabilities-change-notifications-view
-  Workspace-folders-server-capabilities-change-notifications-string(string: string)
-  Workspace-folders-server-capabilities-change-notifications-bool(bool: bool)
-
-pub fun workspace-folders-server-capabilities-change-notifications/view(v: workspace-folders-server-capabilities-change-notifications): workspace-folders-server-capabilities-change-notifications-view
-  val j = unsafe/json(v)
-  if conforms(j, SString) then Workspace-folders-server-capabilities-change-notifications-string(j-string(j))
-  else Workspace-folders-server-capabilities-change-notifications-bool(j-bool(j))
-
-pub fun workspace-folders-server-capabilities-change-notifications/cases(v: workspace-folders-server-capabilities-change-notifications, string: string -> e a, bool: bool -> e a): e a
-  match v.view
-    Workspace-folders-server-capabilities-change-notifications-string(x) -> string(x)
-    Workspace-folders-server-capabilities-change-notifications-bool(x) -> bool(x)
-
-pub fun workspace-folders-server-capabilities-change-notifications/as-string(v: workspace-folders-server-capabilities-change-notifications): maybe<string>
-  match v.view { Workspace-folders-server-capabilities-change-notifications-string(x) -> Just(x); _ -> Nothing }
-pub fun workspace-folders-server-capabilities-change-notifications/as-bool(v: workspace-folders-server-capabilities-change-notifications): maybe<bool>
-  match v.view { Workspace-folders-server-capabilities-change-notifications-bool(x) -> Just(x); _ -> Nothing }
-
-pub fun workspace-folders-server-capabilities(supported: maybe<bool> = Nothing, change-notifications: maybe<workspace-folders-server-capabilities-change-notifications> = Nothing): workspace-folders-server-capabilities
-  unsafe/t-json(j-obj([supported.maybe/map(fn(y) ("supported", JSBool(y))), change-notifications.maybe/map(fn(y) ("changeNotifications", unsafe/json(y)))]))
-
-// The server has support for workspace folders
-pub fun workspace-folders-server-capabilities/supported(v: workspace-folders-server-capabilities): maybe<bool>
-  j-opt(unsafe/json(v), "supported", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
-// Whether the server wants to receive workspace folder change notifications.
-pub fun workspace-folders-server-capabilities/change-notifications(v: workspace-folders-server-capabilities): maybe<workspace-folders-server-capabilities-change-notifications>
-  j-opt(unsafe/json(v), "changeNotifications", fn(x0) conforms(x0, shape-workspace-folders-server-capabilities-change-notifications), fn(y) unsafe/t-json(y))
 
 // The `workspace/workspaceFolders` is sent from the server to the client to fetch the open workspace folders.
 pub val workspace-workspace-folders : request<(), maybe<list<workspace-folder>>> =

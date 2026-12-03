@@ -11,10 +11,35 @@
 module lsp/protocol/text-sync
 
 pub import lsp/t-json
+pub import std/num/float64
 pub import lsp/message
-pub import lsp/protocol/types
+pub import lsp/protocol/basic
 import lsp/internal/codec
 import lsp/protocol/internal/validate
+
+// The parameters sent in an open text document notification
+pub type json-did-open-text-document-params
+pub alias did-open-text-document-params = t-json<json-did-open-text-document-params>
+
+// The change text document notification's parameters.
+pub type json-did-change-text-document-params
+pub alias did-change-text-document-params = t-json<json-did-change-text-document-params>
+
+// The parameters sent in a close text document notification
+pub type json-did-close-text-document-params
+pub alias did-close-text-document-params = t-json<json-did-close-text-document-params>
+
+// The parameters sent in a save text document notification
+pub type json-did-save-text-document-params
+pub alias did-save-text-document-params = t-json<json-did-save-text-document-params>
+
+// The parameters sent in a will save text document notification.
+pub type json-will-save-text-document-params
+pub alias will-save-text-document-params = t-json<json-will-save-text-document-params>
+
+// Represents reasons why a text document is saved.
+pub type json-text-document-save-reason
+pub alias text-document-save-reason = t-json<json-text-document-save-reason>
 
 // The parameters sent in an open text document notification
 pub fun did-open-text-document-params(text-document: text-document-item): did-open-text-document-params
@@ -74,16 +99,16 @@ pub val text-document-save-reason/after-delay : text-document-save-reason = unsa
 pub val text-document-save-reason/focus-out : text-document-save-reason = unsafe/t-json(JSInt(3))
 
 pub type text-document-save-reason-view
-  Text-document-save-reason-manual
-  Text-document-save-reason-after-delay
-  Text-document-save-reason-focus-out
+  text-document-save-reason/Manual
+  text-document-save-reason/AfterDelay
+  text-document-save-reason/FocusOut
 
 pub fun text-document-save-reason/view(v: text-document-save-reason): text-document-save-reason-view
   match unsafe/json(v)
-    JSInt(1) -> Text-document-save-reason-manual
-    JSInt(2) -> Text-document-save-reason-after-delay
-    JSInt(3) -> Text-document-save-reason-focus-out
-    _ -> Text-document-save-reason-manual
+    JSInt(1) -> text-document-save-reason/Manual
+    JSInt(2) -> text-document-save-reason/AfterDelay
+    JSInt(3) -> text-document-save-reason/FocusOut
+    _ -> text-document-save-reason/Manual
 
 
 // A document will save request is sent from the client to the server before the document is actually saved. The request can return an array of TextEdits which will be applied to the text document before it is saved. Please note that clients might drop results if computing the text edits took too long or if a server constantly fails on this request. This is done to keep the save fast and reliable.

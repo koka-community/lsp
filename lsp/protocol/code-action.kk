@@ -11,10 +11,37 @@
 module lsp/protocol/code-action
 
 pub import lsp/t-json
+pub import std/num/float64
 pub import lsp/message
-pub import lsp/protocol/types
+pub import lsp/protocol/basic
 import lsp/internal/codec
 import lsp/protocol/internal/validate
+
+pub type json-text-document-code-action-result
+pub alias text-document-code-action-result = t-json<json-text-document-code-action-result>
+
+// The parameters of a CodeActionRequest.
+pub type json-code-action-params
+pub alias code-action-params = t-json<json-code-action-params>
+
+pub type json-code-action-disabled
+pub alias code-action-disabled = t-json<json-code-action-disabled>
+
+// A code action represents a change that can be performed in code, e.g. to fix a problem or to refactor code.
+pub type json-code-action
+pub alias code-action = t-json<json-code-action>
+
+// Registration options for a CodeActionRequest.
+pub type json-code-action-registration-options
+pub alias code-action-registration-options = t-json<json-code-action-registration-options>
+
+// Contains additional diagnostic information about the context in which a CodeActionProvider.provideCodeActions code action is run.
+pub type json-code-action-context
+pub alias code-action-context = t-json<json-code-action-context>
+
+// The reason why code actions were requested.
+pub type json-code-action-trigger-kind
+pub alias code-action-trigger-kind = t-json<json-code-action-trigger-kind>
 
 pub fun command/text-document-code-action-result(x: command): text-document-code-action-result
   unsafe/t-json(unsafe/json(x))
@@ -23,23 +50,23 @@ pub fun code-action/text-document-code-action-result(x: code-action): text-docum
 
 // The alternative a `text-document-code-action-result` holds.
 pub type text-document-code-action-result-view
-  Text-document-code-action-result-command(command: command)
-  Text-document-code-action-result-code-action(code-action: code-action)
+  text-document-code-action-result/Command(command: command)
+  text-document-code-action-result/CodeAction(code-action: code-action)
 
 pub fun text-document-code-action-result/view(v: text-document-code-action-result): text-document-code-action-result-view
   val j = unsafe/json(v)
-  if conforms(j, shape-command) then Text-document-code-action-result-command(unsafe/t-json(j))
-  else Text-document-code-action-result-code-action(unsafe/t-json(j))
+  if conforms(j, shape-command) then text-document-code-action-result/Command(unsafe/t-json(j))
+  else text-document-code-action-result/CodeAction(unsafe/t-json(j))
 
 pub fun text-document-code-action-result/cases(v: text-document-code-action-result, command: command -> e a, code-action: code-action -> e a): e a
   match v.view
-    Text-document-code-action-result-command(x) -> command(x)
-    Text-document-code-action-result-code-action(x) -> code-action(x)
+    text-document-code-action-result/Command(x) -> command(x)
+    text-document-code-action-result/CodeAction(x) -> code-action(x)
 
 pub fun text-document-code-action-result/as-command(v: text-document-code-action-result): maybe<command>
-  match v.view { Text-document-code-action-result-command(x) -> Just(x); _ -> Nothing }
+  match v.view { text-document-code-action-result/Command(x) -> Just(x); _ -> Nothing }
 pub fun text-document-code-action-result/as-code-action(v: text-document-code-action-result): maybe<code-action>
-  match v.view { Text-document-code-action-result-code-action(x) -> Just(x); _ -> Nothing }
+  match v.view { text-document-code-action-result/CodeAction(x) -> Just(x); _ -> Nothing }
 
 // The parameters of a CodeActionRequest.
 pub fun code-action-params(text-document: text-document-identifier, range: range, context': code-action-context, work-done-token: maybe<progress-token> = Nothing, partial-result-token: maybe<progress-token> = Nothing): code-action-params
@@ -127,114 +154,6 @@ pub fun code-action-context/only(v: code-action-context): maybe<list<code-action
 pub fun code-action-context/trigger-kind(v: code-action-context): maybe<code-action-trigger-kind>
   j-opt(unsafe/json(v), "triggerKind", fn(x0) conforms(x0, shape-code-action-trigger-kind), fn(y) unsafe/t-json(y))
 
-// Provider options for a CodeActionRequest.
-pub fun code-action-options(work-done-progress: maybe<bool> = Nothing, code-action-kinds: maybe<list<code-action-kind>> = Nothing, resolve-provider: maybe<bool> = Nothing): code-action-options
-  unsafe/t-json(j-obj([work-done-progress.maybe/map(fn(y) ("workDoneProgress", JSBool(y))), code-action-kinds.maybe/map(fn(y) ("codeActionKinds", JSList(y.list/map(fn(x0) unsafe/json(x0))))), resolve-provider.maybe/map(fn(y) ("resolveProvider", JSBool(y)))]))
-
-pub fun code-action-options/work-done-progress(v: code-action-options): maybe<bool>
-  j-opt(unsafe/json(v), "workDoneProgress", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
-// CodeActionKinds that this server may return.
-pub fun code-action-options/code-action-kinds(v: code-action-options): maybe<list<code-action-kind>>
-  j-opt(unsafe/json(v), "codeActionKinds", fn(x0) conforms(x0, SList(shape-code-action-kind)), fn(y) j-list(y).list/map(fn(x0) unsafe/t-json(x0)))
-// The server provides support to resolve additional information for a code action.
-pub fun code-action-options/resolve-provider(v: code-action-options): maybe<bool>
-  j-opt(unsafe/json(v), "resolveProvider", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
-
-pub fun code-action-client-capabilities-code-action-literal-support-code-action-kind(value-set: list<code-action-kind>): code-action-client-capabilities-code-action-literal-support-code-action-kind
-  unsafe/t-json(j-obj([Just(("valueSet", JSList(value-set.list/map(fn(x0) unsafe/json(x0)))))]))
-
-// The code action kind values the client supports. When this property exists the client also guarantees that it will handle values outside its set gracefully and falls back to a default value when unknown.
-pub fun code-action-client-capabilities-code-action-literal-support-code-action-kind/value-set(v: code-action-client-capabilities-code-action-literal-support-code-action-kind): list<code-action-kind>
-  j-list(j-req(unsafe/json(v), "valueSet")).list/map(fn(x0) unsafe/t-json(x0))
-
-pub fun code-action-client-capabilities-code-action-literal-support(code-action-kind: code-action-client-capabilities-code-action-literal-support-code-action-kind): code-action-client-capabilities-code-action-literal-support
-  unsafe/t-json(j-obj([Just(("codeActionKind", unsafe/json(code-action-kind)))]))
-
-// The code action kind is support with the following value set.
-pub fun code-action-client-capabilities-code-action-literal-support/code-action-kind(v: code-action-client-capabilities-code-action-literal-support): code-action-client-capabilities-code-action-literal-support-code-action-kind
-  unsafe/t-json(j-req(unsafe/json(v), "codeActionKind"))
-
-pub fun code-action-client-capabilities-resolve-support(properties: list<string>): code-action-client-capabilities-resolve-support
-  unsafe/t-json(j-obj([Just(("properties", JSList(properties.list/map(fn(x0) JSString(x0)))))]))
-
-// The properties that a client can resolve lazily.
-pub fun code-action-client-capabilities-resolve-support/properties(v: code-action-client-capabilities-resolve-support): list<string>
-  j-list(j-req(unsafe/json(v), "properties")).list/map(fn(x0) j-string(x0))
-
-// The Client Capabilities of a CodeActionRequest.
-pub fun code-action-client-capabilities(dynamic-registration: maybe<bool> = Nothing, code-action-literal-support: maybe<code-action-client-capabilities-code-action-literal-support> = Nothing, is-preferred-support: maybe<bool> = Nothing, disabled-support: maybe<bool> = Nothing, data-support: maybe<bool> = Nothing, resolve-support: maybe<code-action-client-capabilities-resolve-support> = Nothing, honors-change-annotations: maybe<bool> = Nothing): code-action-client-capabilities
-  unsafe/t-json(j-obj([dynamic-registration.maybe/map(fn(y) ("dynamicRegistration", JSBool(y))), code-action-literal-support.maybe/map(fn(y) ("codeActionLiteralSupport", unsafe/json(y))), is-preferred-support.maybe/map(fn(y) ("isPreferredSupport", JSBool(y))), disabled-support.maybe/map(fn(y) ("disabledSupport", JSBool(y))), data-support.maybe/map(fn(y) ("dataSupport", JSBool(y))), resolve-support.maybe/map(fn(y) ("resolveSupport", unsafe/json(y))), honors-change-annotations.maybe/map(fn(y) ("honorsChangeAnnotations", JSBool(y)))]))
-
-// Whether code action supports dynamic registration.
-pub fun code-action-client-capabilities/dynamic-registration(v: code-action-client-capabilities): maybe<bool>
-  j-opt(unsafe/json(v), "dynamicRegistration", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
-// The client support code action literals of type `CodeAction` as a valid response of the `textDocument/codeAction` request. If the property is not set the request can only return `Command` literals.
-pub fun code-action-client-capabilities/code-action-literal-support(v: code-action-client-capabilities): maybe<code-action-client-capabilities-code-action-literal-support>
-  j-opt(unsafe/json(v), "codeActionLiteralSupport", fn(x0) conforms(x0, shape-code-action-client-capabilities-code-action-literal-support), fn(y) unsafe/t-json(y))
-// Whether code action supports the `isPreferred` property.
-pub fun code-action-client-capabilities/is-preferred-support(v: code-action-client-capabilities): maybe<bool>
-  j-opt(unsafe/json(v), "isPreferredSupport", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
-// Whether code action supports the `disabled` property.
-pub fun code-action-client-capabilities/disabled-support(v: code-action-client-capabilities): maybe<bool>
-  j-opt(unsafe/json(v), "disabledSupport", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
-// Whether code action supports the `data` property which is preserved between a `textDocument/codeAction` and a `codeAction/resolve` request.
-pub fun code-action-client-capabilities/data-support(v: code-action-client-capabilities): maybe<bool>
-  j-opt(unsafe/json(v), "dataSupport", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
-// Whether the client supports resolving additional code action properties via a separate `codeAction/resolve` request.
-pub fun code-action-client-capabilities/resolve-support(v: code-action-client-capabilities): maybe<code-action-client-capabilities-resolve-support>
-  j-opt(unsafe/json(v), "resolveSupport", fn(x0) conforms(x0, shape-code-action-client-capabilities-resolve-support), fn(y) unsafe/t-json(y))
-// Whether the client honors the change annotations in text edits and resource operations returned via the `CodeAction#edit` property by for example presenting the workspace edit in the user interface and asking for confirmation.
-pub fun code-action-client-capabilities/honors-change-annotations(v: code-action-client-capabilities): maybe<bool>
-  j-opt(unsafe/json(v), "honorsChangeAnnotations", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
-
-// A set of predefined code action kinds
-// Empty kind.
-pub val code-action-kind/empty : code-action-kind = unsafe/t-json(JSString(""))
-// Base kind for quickfix actions: 'quickfix'
-pub val code-action-kind/quick-fix : code-action-kind = unsafe/t-json(JSString("quickfix"))
-// Base kind for refactoring actions: 'refactor'
-pub val code-action-kind/refactor : code-action-kind = unsafe/t-json(JSString("refactor"))
-// Base kind for refactoring extraction actions: 'refactor.extract'
-pub val code-action-kind/refactor-extract : code-action-kind = unsafe/t-json(JSString("refactor.extract"))
-// Base kind for refactoring inline actions: 'refactor.inline'
-pub val code-action-kind/refactor-inline : code-action-kind = unsafe/t-json(JSString("refactor.inline"))
-// Base kind for refactoring rewrite actions: 'refactor.rewrite'
-pub val code-action-kind/refactor-rewrite : code-action-kind = unsafe/t-json(JSString("refactor.rewrite"))
-// Base kind for source actions: `source`
-pub val code-action-kind/source : code-action-kind = unsafe/t-json(JSString("source"))
-// Base kind for an organize imports source action: `source.organizeImports`
-pub val code-action-kind/source-organize-imports : code-action-kind = unsafe/t-json(JSString("source.organizeImports"))
-// Base kind for auto-fix source actions: `source.fixAll`.
-pub val code-action-kind/source-fix-all : code-action-kind = unsafe/t-json(JSString("source.fixAll"))
-
-pub type code-action-kind-view
-  Code-action-kind-empty
-  Code-action-kind-quick-fix
-  Code-action-kind-refactor
-  Code-action-kind-refactor-extract
-  Code-action-kind-refactor-inline
-  Code-action-kind-refactor-rewrite
-  Code-action-kind-source
-  Code-action-kind-source-organize-imports
-  Code-action-kind-source-fix-all
-  Code-action-kind-other(value: string)
-
-pub fun code-action-kind/view(v: code-action-kind): code-action-kind-view
-  match unsafe/json(v)
-    JSString("") -> Code-action-kind-empty
-    JSString("quickfix") -> Code-action-kind-quick-fix
-    JSString("refactor") -> Code-action-kind-refactor
-    JSString("refactor.extract") -> Code-action-kind-refactor-extract
-    JSString("refactor.inline") -> Code-action-kind-refactor-inline
-    JSString("refactor.rewrite") -> Code-action-kind-refactor-rewrite
-    JSString("source") -> Code-action-kind-source
-    JSString("source.organizeImports") -> Code-action-kind-source-organize-imports
-    JSString("source.fixAll") -> Code-action-kind-source-fix-all
-    j -> Code-action-kind-other(j-string(j))
-
-pub fun code-action-kind/custom(x: string): code-action-kind
-  unsafe/t-json(JSString(x))
-
 // The reason why code actions were requested.
 // Code actions were explicitly requested by the user or by an extension.
 pub val code-action-trigger-kind/invoked : code-action-trigger-kind = unsafe/t-json(JSInt(1))
@@ -242,14 +161,14 @@ pub val code-action-trigger-kind/invoked : code-action-trigger-kind = unsafe/t-j
 pub val code-action-trigger-kind/automatic : code-action-trigger-kind = unsafe/t-json(JSInt(2))
 
 pub type code-action-trigger-kind-view
-  Code-action-trigger-kind-invoked
-  Code-action-trigger-kind-automatic
+  code-action-trigger-kind/Invoked
+  code-action-trigger-kind/Automatic
 
 pub fun code-action-trigger-kind/view(v: code-action-trigger-kind): code-action-trigger-kind-view
   match unsafe/json(v)
-    JSInt(1) -> Code-action-trigger-kind-invoked
-    JSInt(2) -> Code-action-trigger-kind-automatic
-    _ -> Code-action-trigger-kind-invoked
+    JSInt(1) -> code-action-trigger-kind/Invoked
+    JSInt(2) -> code-action-trigger-kind/Automatic
+    _ -> code-action-trigger-kind/Invoked
 
 
 // A request to provide commands for the given text document and range.

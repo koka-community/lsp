@@ -11,10 +11,23 @@
 module lsp/protocol/code-lens
 
 pub import lsp/t-json
+pub import std/num/float64
 pub import lsp/message
-pub import lsp/protocol/types
+pub import lsp/protocol/basic
 import lsp/internal/codec
 import lsp/protocol/internal/validate
+
+// The parameters of a CodeLensRequest.
+pub type json-code-lens-params
+pub alias code-lens-params = t-json<json-code-lens-params>
+
+// A code lens represents a Command command that should be shown along with source text, like the number of references, a way to run tests, etc.
+pub type json-code-lens
+pub alias code-lens = t-json<json-code-lens>
+
+// Registration options for a CodeLensRequest.
+pub type json-code-lens-registration-options
+pub alias code-lens-registration-options = t-json<json-code-lens-registration-options>
 
 // The parameters of a CodeLensRequest.
 pub fun code-lens-params(text-document: text-document-identifier, work-done-token: maybe<progress-token> = Nothing, partial-result-token: maybe<progress-token> = Nothing): code-lens-params
@@ -56,32 +69,6 @@ pub fun code-lens-registration-options/work-done-progress(v: code-lens-registrat
 // Code lens has a resolve provider as well.
 pub fun code-lens-registration-options/resolve-provider(v: code-lens-registration-options): maybe<bool>
   j-opt(unsafe/json(v), "resolveProvider", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
-
-// Code Lens provider options of a CodeLensRequest.
-pub fun code-lens-options(work-done-progress: maybe<bool> = Nothing, resolve-provider: maybe<bool> = Nothing): code-lens-options
-  unsafe/t-json(j-obj([work-done-progress.maybe/map(fn(y) ("workDoneProgress", JSBool(y))), resolve-provider.maybe/map(fn(y) ("resolveProvider", JSBool(y)))]))
-
-pub fun code-lens-options/work-done-progress(v: code-lens-options): maybe<bool>
-  j-opt(unsafe/json(v), "workDoneProgress", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
-// Code lens has a resolve provider as well.
-pub fun code-lens-options/resolve-provider(v: code-lens-options): maybe<bool>
-  j-opt(unsafe/json(v), "resolveProvider", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
-
-// @since 3.16.0
-pub fun code-lens-workspace-client-capabilities(refresh-support: maybe<bool> = Nothing): code-lens-workspace-client-capabilities
-  unsafe/t-json(j-obj([refresh-support.maybe/map(fn(y) ("refreshSupport", JSBool(y)))]))
-
-// Whether the client implementation supports a refresh request sent from the server to the client.
-pub fun code-lens-workspace-client-capabilities/refresh-support(v: code-lens-workspace-client-capabilities): maybe<bool>
-  j-opt(unsafe/json(v), "refreshSupport", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
-
-// The client capabilities  of a CodeLensRequest.
-pub fun code-lens-client-capabilities(dynamic-registration: maybe<bool> = Nothing): code-lens-client-capabilities
-  unsafe/t-json(j-obj([dynamic-registration.maybe/map(fn(y) ("dynamicRegistration", JSBool(y)))]))
-
-// Whether code lens supports dynamic registration.
-pub fun code-lens-client-capabilities/dynamic-registration(v: code-lens-client-capabilities): maybe<bool>
-  j-opt(unsafe/json(v), "dynamicRegistration", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
 
 // A request to provide code lens for the given text document.
 pub val text-document-code-lens : request<code-lens-params, maybe<list<code-lens>>> =

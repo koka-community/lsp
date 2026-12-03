@@ -11,10 +11,31 @@
 module lsp/protocol/rename
 
 pub import lsp/t-json
+pub import std/num/float64
 pub import lsp/message
-pub import lsp/protocol/types
+pub import lsp/protocol/basic
 import lsp/internal/codec
 import lsp/protocol/internal/validate
+
+pub type json-prepare-rename-result-range-placeholder
+pub alias prepare-rename-result-range-placeholder = t-json<json-prepare-rename-result-range-placeholder>
+
+pub type json-prepare-rename-result-default-behavior
+pub alias prepare-rename-result-default-behavior = t-json<json-prepare-rename-result-default-behavior>
+
+pub type json-prepare-rename-result
+pub alias prepare-rename-result = t-json<json-prepare-rename-result>
+
+// The parameters of a RenameRequest.
+pub type json-rename-params
+pub alias rename-params = t-json<json-rename-params>
+
+// Registration options for a RenameRequest.
+pub type json-rename-registration-options
+pub alias rename-registration-options = t-json<json-rename-registration-options>
+
+pub type json-prepare-rename-params
+pub alias prepare-rename-params = t-json<json-prepare-rename-params>
 
 pub fun prepare-rename-result-range-placeholder(range: range, placeholder: string): prepare-rename-result-range-placeholder
   unsafe/t-json(j-obj([Just(("range", unsafe/json(range))), Just(("placeholder", JSString(placeholder)))]))
@@ -39,28 +60,28 @@ pub fun default-behavior/prepare-rename-result(x: prepare-rename-result-default-
 
 // The alternative a `prepare-rename-result` holds.
 pub type prepare-rename-result-view
-  Prepare-rename-result-range(range: range)
-  Prepare-rename-result-range-placeholder(range-placeholder: prepare-rename-result-range-placeholder)
-  Prepare-rename-result-default-behavior(default-behavior: prepare-rename-result-default-behavior)
+  prepare-rename-result/Range(range: range)
+  prepare-rename-result/RangePlaceholder(range-placeholder: prepare-rename-result-range-placeholder)
+  prepare-rename-result/DefaultBehavior(default-behavior: prepare-rename-result-default-behavior)
 
 pub fun prepare-rename-result/view(v: prepare-rename-result): prepare-rename-result-view
   val j = unsafe/json(v)
-  if conforms(j, shape-range) then Prepare-rename-result-range(unsafe/t-json(j))
-  elif conforms(j, shape-prepare-rename-result-range-placeholder) then Prepare-rename-result-range-placeholder(unsafe/t-json(j))
-  else Prepare-rename-result-default-behavior(unsafe/t-json(j))
+  if conforms(j, shape-range) then prepare-rename-result/Range(unsafe/t-json(j))
+  elif conforms(j, shape-prepare-rename-result-range-placeholder) then prepare-rename-result/RangePlaceholder(unsafe/t-json(j))
+  else prepare-rename-result/DefaultBehavior(unsafe/t-json(j))
 
 pub fun prepare-rename-result/cases(v: prepare-rename-result, range: range -> e a, range-placeholder: prepare-rename-result-range-placeholder -> e a, default-behavior: prepare-rename-result-default-behavior -> e a): e a
   match v.view
-    Prepare-rename-result-range(x) -> range(x)
-    Prepare-rename-result-range-placeholder(x) -> range-placeholder(x)
-    Prepare-rename-result-default-behavior(x) -> default-behavior(x)
+    prepare-rename-result/Range(x) -> range(x)
+    prepare-rename-result/RangePlaceholder(x) -> range-placeholder(x)
+    prepare-rename-result/DefaultBehavior(x) -> default-behavior(x)
 
 pub fun prepare-rename-result/as-range(v: prepare-rename-result): maybe<range>
-  match v.view { Prepare-rename-result-range(x) -> Just(x); _ -> Nothing }
+  match v.view { prepare-rename-result/Range(x) -> Just(x); _ -> Nothing }
 pub fun prepare-rename-result/as-range-placeholder(v: prepare-rename-result): maybe<prepare-rename-result-range-placeholder>
-  match v.view { Prepare-rename-result-range-placeholder(x) -> Just(x); _ -> Nothing }
+  match v.view { prepare-rename-result/RangePlaceholder(x) -> Just(x); _ -> Nothing }
 pub fun prepare-rename-result/as-default-behavior(v: prepare-rename-result): maybe<prepare-rename-result-default-behavior>
-  match v.view { Prepare-rename-result-default-behavior(x) -> Just(x); _ -> Nothing }
+  match v.view { prepare-rename-result/DefaultBehavior(x) -> Just(x); _ -> Nothing }
 
 // The parameters of a RenameRequest.
 pub fun rename-params(text-document: text-document-identifier, position: position, new-name: string, work-done-token: maybe<progress-token> = Nothing): rename-params
@@ -104,32 +125,6 @@ pub fun prepare-rename-params/position(v: prepare-rename-params): position
 // An optional token that a server can use to report work done progress.
 pub fun prepare-rename-params/work-done-token(v: prepare-rename-params): maybe<progress-token>
   j-opt(unsafe/json(v), "workDoneToken", fn(x0) conforms(x0, shape-progress-token), fn(y) unsafe/t-json(y))
-
-// Provider options for a RenameRequest.
-pub fun rename-options(work-done-progress: maybe<bool> = Nothing, prepare-provider: maybe<bool> = Nothing): rename-options
-  unsafe/t-json(j-obj([work-done-progress.maybe/map(fn(y) ("workDoneProgress", JSBool(y))), prepare-provider.maybe/map(fn(y) ("prepareProvider", JSBool(y)))]))
-
-pub fun rename-options/work-done-progress(v: rename-options): maybe<bool>
-  j-opt(unsafe/json(v), "workDoneProgress", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
-// Renames should be checked and tested before being executed.
-pub fun rename-options/prepare-provider(v: rename-options): maybe<bool>
-  j-opt(unsafe/json(v), "prepareProvider", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
-
-pub fun rename-client-capabilities(dynamic-registration: maybe<bool> = Nothing, prepare-support: maybe<bool> = Nothing, prepare-support-default-behavior: maybe<prepare-support-default-behavior> = Nothing, honors-change-annotations: maybe<bool> = Nothing): rename-client-capabilities
-  unsafe/t-json(j-obj([dynamic-registration.maybe/map(fn(y) ("dynamicRegistration", JSBool(y))), prepare-support.maybe/map(fn(y) ("prepareSupport", JSBool(y))), prepare-support-default-behavior.maybe/map(fn(y) ("prepareSupportDefaultBehavior", unsafe/json(y))), honors-change-annotations.maybe/map(fn(y) ("honorsChangeAnnotations", JSBool(y)))]))
-
-// Whether rename supports dynamic registration.
-pub fun rename-client-capabilities/dynamic-registration(v: rename-client-capabilities): maybe<bool>
-  j-opt(unsafe/json(v), "dynamicRegistration", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
-// Client supports testing for validity of rename operations before execution.
-pub fun rename-client-capabilities/prepare-support(v: rename-client-capabilities): maybe<bool>
-  j-opt(unsafe/json(v), "prepareSupport", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
-// Client supports the default behavior result.
-pub fun rename-client-capabilities/prepare-support-default-behavior(v: rename-client-capabilities): maybe<prepare-support-default-behavior>
-  j-opt(unsafe/json(v), "prepareSupportDefaultBehavior", fn(x0) conforms(x0, shape-prepare-support-default-behavior), fn(y) unsafe/t-json(y))
-// Whether the client honors the change annotations in text edits and resource operations returned via the rename request's workspace edit by for example presenting the workspace edit in the user interface and asking for confirmation.
-pub fun rename-client-capabilities/honors-change-annotations(v: rename-client-capabilities): maybe<bool>
-  j-opt(unsafe/json(v), "honorsChangeAnnotations", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
 
 // A request to rename a symbol.
 pub val text-document-rename : request<rename-params, maybe<workspace-edit>> =

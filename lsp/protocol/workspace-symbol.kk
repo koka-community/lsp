@@ -11,10 +11,32 @@
 module lsp/protocol/workspace-symbol
 
 pub import lsp/t-json
+pub import std/num/float64
 pub import lsp/message
-pub import lsp/protocol/types
+pub import lsp/protocol/basic
 import lsp/internal/codec
 import lsp/protocol/internal/validate
+
+pub type json-workspace-symbol-result
+pub alias workspace-symbol-result = t-json<json-workspace-symbol-result>
+
+// The parameters of a WorkspaceSymbolRequest.
+pub type json-workspace-symbol-params
+pub alias workspace-symbol-params = t-json<json-workspace-symbol-params>
+
+pub type json-workspace-symbol-location-uri
+pub alias workspace-symbol-location-uri = t-json<json-workspace-symbol-location-uri>
+
+pub type json-workspace-symbol-location
+pub alias workspace-symbol-location = t-json<json-workspace-symbol-location>
+
+// A special workspace symbol that supports locations without a range.
+pub type json-workspace-symbol
+pub alias workspace-symbol = t-json<json-workspace-symbol>
+
+// Registration options for a WorkspaceSymbolRequest.
+pub type json-workspace-symbol-registration-options
+pub alias workspace-symbol-registration-options = t-json<json-workspace-symbol-registration-options>
 
 pub fun symbol-information-list/workspace-symbol-result(x: list<symbol-information>): workspace-symbol-result
   unsafe/t-json(JSList(x.list/map(fn(x0) unsafe/json(x0))))
@@ -23,23 +45,23 @@ pub fun workspace-symbol-list/workspace-symbol-result(x: list<workspace-symbol>)
 
 // The alternative a `workspace-symbol-result` holds.
 pub type workspace-symbol-result-view
-  Workspace-symbol-result-symbol-information-list(symbol-information-list: list<symbol-information>)
-  Workspace-symbol-result-workspace-symbol-list(workspace-symbol-list: list<workspace-symbol>)
+  workspace-symbol-result/SymbolInformationList(symbol-information-list: list<symbol-information>)
+  workspace-symbol-result/WorkspaceSymbolList(workspace-symbol-list: list<workspace-symbol>)
 
 pub fun workspace-symbol-result/view(v: workspace-symbol-result): workspace-symbol-result-view
   val j = unsafe/json(v)
-  if conforms(j, SList(shape-symbol-information)) then Workspace-symbol-result-symbol-information-list(j-list(j).list/map(fn(x0) unsafe/t-json(x0)))
-  else Workspace-symbol-result-workspace-symbol-list(j-list(j).list/map(fn(x0) unsafe/t-json(x0)))
+  if conforms(j, SList(shape-symbol-information)) then workspace-symbol-result/SymbolInformationList(j-list(j).list/map(fn(x0) unsafe/t-json(x0)))
+  else workspace-symbol-result/WorkspaceSymbolList(j-list(j).list/map(fn(x0) unsafe/t-json(x0)))
 
 pub fun workspace-symbol-result/cases(v: workspace-symbol-result, symbol-information-list: list<symbol-information> -> e a, workspace-symbol-list: list<workspace-symbol> -> e a): e a
   match v.view
-    Workspace-symbol-result-symbol-information-list(x) -> symbol-information-list(x)
-    Workspace-symbol-result-workspace-symbol-list(x) -> workspace-symbol-list(x)
+    workspace-symbol-result/SymbolInformationList(x) -> symbol-information-list(x)
+    workspace-symbol-result/WorkspaceSymbolList(x) -> workspace-symbol-list(x)
 
 pub fun workspace-symbol-result/as-symbol-information-list(v: workspace-symbol-result): maybe<list<symbol-information>>
-  match v.view { Workspace-symbol-result-symbol-information-list(x) -> Just(x); _ -> Nothing }
+  match v.view { workspace-symbol-result/SymbolInformationList(x) -> Just(x); _ -> Nothing }
 pub fun workspace-symbol-result/as-workspace-symbol-list(v: workspace-symbol-result): maybe<list<workspace-symbol>>
-  match v.view { Workspace-symbol-result-workspace-symbol-list(x) -> Just(x); _ -> Nothing }
+  match v.view { workspace-symbol-result/WorkspaceSymbolList(x) -> Just(x); _ -> Nothing }
 
 // The parameters of a WorkspaceSymbolRequest.
 pub fun workspace-symbol-params(query: string, work-done-token: maybe<progress-token> = Nothing, partial-result-token: maybe<progress-token> = Nothing): workspace-symbol-params
@@ -68,23 +90,23 @@ pub fun uri/workspace-symbol-location(x: workspace-symbol-location-uri): workspa
 
 // The alternative a `workspace-symbol-location` holds.
 pub type workspace-symbol-location-view
-  Workspace-symbol-location-location(location: location)
-  Workspace-symbol-location-uri(uri: workspace-symbol-location-uri)
+  workspace-symbol-location/Location(location: location)
+  workspace-symbol-location/Uri(uri: workspace-symbol-location-uri)
 
 pub fun workspace-symbol-location/view(v: workspace-symbol-location): workspace-symbol-location-view
   val j = unsafe/json(v)
-  if conforms(j, shape-location) then Workspace-symbol-location-location(unsafe/t-json(j))
-  else Workspace-symbol-location-uri(unsafe/t-json(j))
+  if conforms(j, shape-location) then workspace-symbol-location/Location(unsafe/t-json(j))
+  else workspace-symbol-location/Uri(unsafe/t-json(j))
 
 pub fun workspace-symbol-location/cases(v: workspace-symbol-location, location: location -> e a, uri: workspace-symbol-location-uri -> e a): e a
   match v.view
-    Workspace-symbol-location-location(x) -> location(x)
-    Workspace-symbol-location-uri(x) -> uri(x)
+    workspace-symbol-location/Location(x) -> location(x)
+    workspace-symbol-location/Uri(x) -> uri(x)
 
 pub fun workspace-symbol-location/as-location(v: workspace-symbol-location): maybe<location>
-  match v.view { Workspace-symbol-location-location(x) -> Just(x); _ -> Nothing }
+  match v.view { workspace-symbol-location/Location(x) -> Just(x); _ -> Nothing }
 pub fun workspace-symbol-location/as-uri(v: workspace-symbol-location): maybe<workspace-symbol-location-uri>
-  match v.view { Workspace-symbol-location-uri(x) -> Just(x); _ -> Nothing }
+  match v.view { workspace-symbol-location/Uri(x) -> Just(x); _ -> Nothing }
 
 // A special workspace symbol that supports locations without a range.
 pub fun workspace-symbol(name: string, kind: symbol-kind, location: workspace-symbol-location, tags: maybe<list<symbol-tag>> = Nothing, container-name: maybe<string> = Nothing, data: maybe<lsp-any> = Nothing): workspace-symbol
@@ -118,54 +140,6 @@ pub fun workspace-symbol-registration-options/work-done-progress(v: workspace-sy
 // The server provides support to resolve additional information for a workspace symbol.
 pub fun workspace-symbol-registration-options/resolve-provider(v: workspace-symbol-registration-options): maybe<bool>
   j-opt(unsafe/json(v), "resolveProvider", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
-
-// Server capabilities for a WorkspaceSymbolRequest.
-pub fun workspace-symbol-options(work-done-progress: maybe<bool> = Nothing, resolve-provider: maybe<bool> = Nothing): workspace-symbol-options
-  unsafe/t-json(j-obj([work-done-progress.maybe/map(fn(y) ("workDoneProgress", JSBool(y))), resolve-provider.maybe/map(fn(y) ("resolveProvider", JSBool(y)))]))
-
-pub fun workspace-symbol-options/work-done-progress(v: workspace-symbol-options): maybe<bool>
-  j-opt(unsafe/json(v), "workDoneProgress", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
-// The server provides support to resolve additional information for a workspace symbol.
-pub fun workspace-symbol-options/resolve-provider(v: workspace-symbol-options): maybe<bool>
-  j-opt(unsafe/json(v), "resolveProvider", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
-
-pub fun workspace-symbol-client-capabilities-symbol-kind(value-set: maybe<list<symbol-kind>> = Nothing): workspace-symbol-client-capabilities-symbol-kind
-  unsafe/t-json(j-obj([value-set.maybe/map(fn(y) ("valueSet", JSList(y.list/map(fn(x0) unsafe/json(x0)))))]))
-
-// The symbol kind values the client supports. When this property exists the client also guarantees that it will handle values outside its set gracefully and falls back to a default value when unknown.
-pub fun workspace-symbol-client-capabilities-symbol-kind/value-set(v: workspace-symbol-client-capabilities-symbol-kind): maybe<list<symbol-kind>>
-  j-opt(unsafe/json(v), "valueSet", fn(x0) conforms(x0, SList(shape-symbol-kind)), fn(y) j-list(y).list/map(fn(x0) unsafe/t-json(x0)))
-
-pub fun workspace-symbol-client-capabilities-tag-support(value-set: list<symbol-tag>): workspace-symbol-client-capabilities-tag-support
-  unsafe/t-json(j-obj([Just(("valueSet", JSList(value-set.list/map(fn(x0) unsafe/json(x0)))))]))
-
-// The tags supported by the client.
-pub fun workspace-symbol-client-capabilities-tag-support/value-set(v: workspace-symbol-client-capabilities-tag-support): list<symbol-tag>
-  j-list(j-req(unsafe/json(v), "valueSet")).list/map(fn(x0) unsafe/t-json(x0))
-
-pub fun workspace-symbol-client-capabilities-resolve-support(properties: list<string>): workspace-symbol-client-capabilities-resolve-support
-  unsafe/t-json(j-obj([Just(("properties", JSList(properties.list/map(fn(x0) JSString(x0)))))]))
-
-// The properties that a client can resolve lazily. Usually `location.range`
-pub fun workspace-symbol-client-capabilities-resolve-support/properties(v: workspace-symbol-client-capabilities-resolve-support): list<string>
-  j-list(j-req(unsafe/json(v), "properties")).list/map(fn(x0) j-string(x0))
-
-// Client capabilities for a WorkspaceSymbolRequest.
-pub fun workspace-symbol-client-capabilities(dynamic-registration: maybe<bool> = Nothing, symbol-kind: maybe<workspace-symbol-client-capabilities-symbol-kind> = Nothing, tag-support: maybe<workspace-symbol-client-capabilities-tag-support> = Nothing, resolve-support: maybe<workspace-symbol-client-capabilities-resolve-support> = Nothing): workspace-symbol-client-capabilities
-  unsafe/t-json(j-obj([dynamic-registration.maybe/map(fn(y) ("dynamicRegistration", JSBool(y))), symbol-kind.maybe/map(fn(y) ("symbolKind", unsafe/json(y))), tag-support.maybe/map(fn(y) ("tagSupport", unsafe/json(y))), resolve-support.maybe/map(fn(y) ("resolveSupport", unsafe/json(y)))]))
-
-// Symbol request supports dynamic registration.
-pub fun workspace-symbol-client-capabilities/dynamic-registration(v: workspace-symbol-client-capabilities): maybe<bool>
-  j-opt(unsafe/json(v), "dynamicRegistration", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
-// Specific capabilities for the `SymbolKind` in the `workspace/symbol` request.
-pub fun workspace-symbol-client-capabilities/symbol-kind(v: workspace-symbol-client-capabilities): maybe<workspace-symbol-client-capabilities-symbol-kind>
-  j-opt(unsafe/json(v), "symbolKind", fn(x0) conforms(x0, shape-workspace-symbol-client-capabilities-symbol-kind), fn(y) unsafe/t-json(y))
-// The client supports tags on `SymbolInformation`. Clients supporting tags have to handle unknown tags gracefully.
-pub fun workspace-symbol-client-capabilities/tag-support(v: workspace-symbol-client-capabilities): maybe<workspace-symbol-client-capabilities-tag-support>
-  j-opt(unsafe/json(v), "tagSupport", fn(x0) conforms(x0, shape-workspace-symbol-client-capabilities-tag-support), fn(y) unsafe/t-json(y))
-// The client support partial workspace symbols. The client will send the request `workspaceSymbol/resolve` to the server to resolve additional properties.
-pub fun workspace-symbol-client-capabilities/resolve-support(v: workspace-symbol-client-capabilities): maybe<workspace-symbol-client-capabilities-resolve-support>
-  j-opt(unsafe/json(v), "resolveSupport", fn(x0) conforms(x0, shape-workspace-symbol-client-capabilities-resolve-support), fn(y) unsafe/t-json(y))
 
 // A request to list project-wide symbols matching the query string given by the WorkspaceSymbolParams. The response is of type SymbolInformation SymbolInformation[] or a Thenable that resolves to such.
 pub val workspace-symbol-request : request<workspace-symbol-params, maybe<workspace-symbol-result>> =

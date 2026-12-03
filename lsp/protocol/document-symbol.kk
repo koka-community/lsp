@@ -11,10 +11,26 @@
 module lsp/protocol/document-symbol
 
 pub import lsp/t-json
+pub import std/num/float64
 pub import lsp/message
-pub import lsp/protocol/types
+pub import lsp/protocol/basic
 import lsp/internal/codec
 import lsp/protocol/internal/validate
+
+pub type json-text-document-document-symbol-result
+pub alias text-document-document-symbol-result = t-json<json-text-document-document-symbol-result>
+
+// Parameters for a DocumentSymbolRequest.
+pub type json-document-symbol-params
+pub alias document-symbol-params = t-json<json-document-symbol-params>
+
+// Represents programming constructs like variables, classes, interfaces etc. that appear in a document. Document symbols can be hierarchical and they have two ranges: one that encloses its definition and one that points to its most interesting range, e.g. the range of an identifier.
+pub type json-document-symbol
+pub alias document-symbol = t-json<json-document-symbol>
+
+// Registration options for a DocumentSymbolRequest.
+pub type json-document-symbol-registration-options
+pub alias document-symbol-registration-options = t-json<json-document-symbol-registration-options>
 
 pub fun symbol-information-list/text-document-document-symbol-result(x: list<symbol-information>): text-document-document-symbol-result
   unsafe/t-json(JSList(x.list/map(fn(x0) unsafe/json(x0))))
@@ -23,23 +39,23 @@ pub fun document-symbol-list/text-document-document-symbol-result(x: list<docume
 
 // The alternative a `text-document-document-symbol-result` holds.
 pub type text-document-document-symbol-result-view
-  Text-document-document-symbol-result-symbol-information-list(symbol-information-list: list<symbol-information>)
-  Text-document-document-symbol-result-document-symbol-list(document-symbol-list: list<document-symbol>)
+  text-document-document-symbol-result/SymbolInformationList(symbol-information-list: list<symbol-information>)
+  text-document-document-symbol-result/DocumentSymbolList(document-symbol-list: list<document-symbol>)
 
 pub fun text-document-document-symbol-result/view(v: text-document-document-symbol-result): text-document-document-symbol-result-view
   val j = unsafe/json(v)
-  if conforms(j, SList(shape-symbol-information)) then Text-document-document-symbol-result-symbol-information-list(j-list(j).list/map(fn(x0) unsafe/t-json(x0)))
-  else Text-document-document-symbol-result-document-symbol-list(j-list(j).list/map(fn(x0) unsafe/t-json(x0)))
+  if conforms(j, SList(shape-symbol-information)) then text-document-document-symbol-result/SymbolInformationList(j-list(j).list/map(fn(x0) unsafe/t-json(x0)))
+  else text-document-document-symbol-result/DocumentSymbolList(j-list(j).list/map(fn(x0) unsafe/t-json(x0)))
 
 pub fun text-document-document-symbol-result/cases(v: text-document-document-symbol-result, symbol-information-list: list<symbol-information> -> e a, document-symbol-list: list<document-symbol> -> e a): e a
   match v.view
-    Text-document-document-symbol-result-symbol-information-list(x) -> symbol-information-list(x)
-    Text-document-document-symbol-result-document-symbol-list(x) -> document-symbol-list(x)
+    text-document-document-symbol-result/SymbolInformationList(x) -> symbol-information-list(x)
+    text-document-document-symbol-result/DocumentSymbolList(x) -> document-symbol-list(x)
 
 pub fun text-document-document-symbol-result/as-symbol-information-list(v: text-document-document-symbol-result): maybe<list<symbol-information>>
-  match v.view { Text-document-document-symbol-result-symbol-information-list(x) -> Just(x); _ -> Nothing }
+  match v.view { text-document-document-symbol-result/SymbolInformationList(x) -> Just(x); _ -> Nothing }
 pub fun text-document-document-symbol-result/as-document-symbol-list(v: text-document-document-symbol-result): maybe<list<document-symbol>>
-  match v.view { Text-document-document-symbol-result-document-symbol-list(x) -> Just(x); _ -> Nothing }
+  match v.view { text-document-document-symbol-result/DocumentSymbolList(x) -> Just(x); _ -> Nothing }
 
 // Parameters for a DocumentSymbolRequest.
 pub fun document-symbol-params(text-document: text-document-identifier, work-done-token: maybe<progress-token> = Nothing, partial-result-token: maybe<progress-token> = Nothing): document-symbol-params
@@ -96,50 +112,6 @@ pub fun document-symbol-registration-options/work-done-progress(v: document-symb
 // A human-readable string that is shown when multiple outlines trees are shown for the same document.
 pub fun document-symbol-registration-options/label(v: document-symbol-registration-options): maybe<string>
   j-opt(unsafe/json(v), "label", fn(x0) conforms(x0, SString), fn(y) j-string(y))
-
-// Provider options for a DocumentSymbolRequest.
-pub fun document-symbol-options(work-done-progress: maybe<bool> = Nothing, label: maybe<string> = Nothing): document-symbol-options
-  unsafe/t-json(j-obj([work-done-progress.maybe/map(fn(y) ("workDoneProgress", JSBool(y))), label.maybe/map(fn(y) ("label", JSString(y)))]))
-
-pub fun document-symbol-options/work-done-progress(v: document-symbol-options): maybe<bool>
-  j-opt(unsafe/json(v), "workDoneProgress", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
-// A human-readable string that is shown when multiple outlines trees are shown for the same document.
-pub fun document-symbol-options/label(v: document-symbol-options): maybe<string>
-  j-opt(unsafe/json(v), "label", fn(x0) conforms(x0, SString), fn(y) j-string(y))
-
-pub fun document-symbol-client-capabilities-symbol-kind(value-set: maybe<list<symbol-kind>> = Nothing): document-symbol-client-capabilities-symbol-kind
-  unsafe/t-json(j-obj([value-set.maybe/map(fn(y) ("valueSet", JSList(y.list/map(fn(x0) unsafe/json(x0)))))]))
-
-// The symbol kind values the client supports. When this property exists the client also guarantees that it will handle values outside its set gracefully and falls back to a default value when unknown.
-pub fun document-symbol-client-capabilities-symbol-kind/value-set(v: document-symbol-client-capabilities-symbol-kind): maybe<list<symbol-kind>>
-  j-opt(unsafe/json(v), "valueSet", fn(x0) conforms(x0, SList(shape-symbol-kind)), fn(y) j-list(y).list/map(fn(x0) unsafe/t-json(x0)))
-
-pub fun document-symbol-client-capabilities-tag-support(value-set: list<symbol-tag>): document-symbol-client-capabilities-tag-support
-  unsafe/t-json(j-obj([Just(("valueSet", JSList(value-set.list/map(fn(x0) unsafe/json(x0)))))]))
-
-// The tags supported by the client.
-pub fun document-symbol-client-capabilities-tag-support/value-set(v: document-symbol-client-capabilities-tag-support): list<symbol-tag>
-  j-list(j-req(unsafe/json(v), "valueSet")).list/map(fn(x0) unsafe/t-json(x0))
-
-// Client Capabilities for a DocumentSymbolRequest.
-pub fun document-symbol-client-capabilities(dynamic-registration: maybe<bool> = Nothing, symbol-kind: maybe<document-symbol-client-capabilities-symbol-kind> = Nothing, hierarchical-document-symbol-support: maybe<bool> = Nothing, tag-support: maybe<document-symbol-client-capabilities-tag-support> = Nothing, label-support: maybe<bool> = Nothing): document-symbol-client-capabilities
-  unsafe/t-json(j-obj([dynamic-registration.maybe/map(fn(y) ("dynamicRegistration", JSBool(y))), symbol-kind.maybe/map(fn(y) ("symbolKind", unsafe/json(y))), hierarchical-document-symbol-support.maybe/map(fn(y) ("hierarchicalDocumentSymbolSupport", JSBool(y))), tag-support.maybe/map(fn(y) ("tagSupport", unsafe/json(y))), label-support.maybe/map(fn(y) ("labelSupport", JSBool(y)))]))
-
-// Whether document symbol supports dynamic registration.
-pub fun document-symbol-client-capabilities/dynamic-registration(v: document-symbol-client-capabilities): maybe<bool>
-  j-opt(unsafe/json(v), "dynamicRegistration", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
-// Specific capabilities for the `SymbolKind` in the `textDocument/documentSymbol` request.
-pub fun document-symbol-client-capabilities/symbol-kind(v: document-symbol-client-capabilities): maybe<document-symbol-client-capabilities-symbol-kind>
-  j-opt(unsafe/json(v), "symbolKind", fn(x0) conforms(x0, shape-document-symbol-client-capabilities-symbol-kind), fn(y) unsafe/t-json(y))
-// The client supports hierarchical document symbols.
-pub fun document-symbol-client-capabilities/hierarchical-document-symbol-support(v: document-symbol-client-capabilities): maybe<bool>
-  j-opt(unsafe/json(v), "hierarchicalDocumentSymbolSupport", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
-// The client supports tags on `SymbolInformation`. Tags are supported on `DocumentSymbol` if `hierarchicalDocumentSymbolSupport` is set to true. Clients supporting tags have to handle unknown tags gracefully.
-pub fun document-symbol-client-capabilities/tag-support(v: document-symbol-client-capabilities): maybe<document-symbol-client-capabilities-tag-support>
-  j-opt(unsafe/json(v), "tagSupport", fn(x0) conforms(x0, shape-document-symbol-client-capabilities-tag-support), fn(y) unsafe/t-json(y))
-// The client supports an additional label presented in the UI when registering a document symbol provider.
-pub fun document-symbol-client-capabilities/label-support(v: document-symbol-client-capabilities): maybe<bool>
-  j-opt(unsafe/json(v), "labelSupport", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
 
 // A request to list all symbols found in a given text document. The request's parameter is of type TextDocumentIdentifier the response is of type SymbolInformation SymbolInformation[] or a Thenable that resolves to such.
 pub val text-document-document-symbol : request<document-symbol-params, maybe<text-document-document-symbol-result>> =

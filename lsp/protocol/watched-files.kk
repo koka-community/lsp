@@ -11,10 +11,23 @@
 module lsp/protocol/watched-files
 
 pub import lsp/t-json
+pub import std/num/float64
 pub import lsp/message
-pub import lsp/protocol/types
+pub import lsp/protocol/basic
 import lsp/internal/codec
 import lsp/protocol/internal/validate
+
+// The watched files change notification's parameters.
+pub type json-did-change-watched-files-params
+pub alias did-change-watched-files-params = t-json<json-did-change-watched-files-params>
+
+// An event describing a file change.
+pub type json-file-event
+pub alias file-event = t-json<json-file-event>
+
+// The file event type
+pub type json-file-change-type
+pub alias file-change-type = t-json<json-file-change-type>
 
 // The watched files change notification's parameters.
 pub fun did-change-watched-files-params(changes: list<file-event>): did-change-watched-files-params
@@ -44,16 +57,16 @@ pub val file-change-type/changed : file-change-type = unsafe/t-json(JSInt(2))
 pub val file-change-type/deleted : file-change-type = unsafe/t-json(JSInt(3))
 
 pub type file-change-type-view
-  File-change-type-created
-  File-change-type-changed
-  File-change-type-deleted
+  file-change-type/Created
+  file-change-type/Changed
+  file-change-type/Deleted
 
 pub fun file-change-type/view(v: file-change-type): file-change-type-view
   match unsafe/json(v)
-    JSInt(1) -> File-change-type-created
-    JSInt(2) -> File-change-type-changed
-    JSInt(3) -> File-change-type-deleted
-    _ -> File-change-type-created
+    JSInt(1) -> file-change-type/Created
+    JSInt(2) -> file-change-type/Changed
+    JSInt(3) -> file-change-type/Deleted
+    _ -> file-change-type/Created
 
 
 // The watched files notification is sent from the client to the server when the client detects changes to file watched by the language client.

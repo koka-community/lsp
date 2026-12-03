@@ -11,10 +11,33 @@
 module lsp/protocol/hover
 
 pub import lsp/t-json
+pub import std/num/float64
 pub import lsp/message
-pub import lsp/protocol/types
+pub import lsp/protocol/basic
 import lsp/internal/codec
 import lsp/protocol/internal/validate
+
+// Parameters for a HoverRequest.
+pub type json-hover-params
+pub alias hover-params = t-json<json-hover-params>
+
+pub type json-marked-string-language-value
+pub alias marked-string-language-value = t-json<json-marked-string-language-value>
+
+// MarkedString can be used to render human readable text. It is either a markdown string or a code-block that provides a language and a code snippet. The language identifier is semantically equal to the optional language identifier in fenced code blocks in GitHub issues. See https://help.github.com/articles/creating-and-highlighting-code-blocks/#syntax-highlighting
+pub type json-marked-string
+pub alias marked-string = t-json<json-marked-string>
+
+pub type json-hover-contents
+pub alias hover-contents = t-json<json-hover-contents>
+
+// The result of a hover request.
+pub type json-hover
+pub alias hover = t-json<json-hover>
+
+// Registration options for a HoverRequest.
+pub type json-hover-registration-options
+pub alias hover-registration-options = t-json<json-hover-registration-options>
 
 // Parameters for a HoverRequest.
 pub fun hover-params(text-document: text-document-identifier, position: position, work-done-token: maybe<progress-token> = Nothing): hover-params
@@ -46,23 +69,23 @@ pub fun string/marked-string(x: string): marked-string
 
 // The alternative a `marked-string` holds.
 pub type marked-string-view
-  Marked-string-language-value(language-value: marked-string-language-value)
-  Marked-string-string(string: string)
+  marked-string/LanguageValue(language-value: marked-string-language-value)
+  marked-string/String(string: string)
 
 pub fun marked-string/view(v: marked-string): marked-string-view
   val j = unsafe/json(v)
-  if conforms(j, shape-marked-string-language-value) then Marked-string-language-value(unsafe/t-json(j))
-  else Marked-string-string(j-string(j))
+  if conforms(j, shape-marked-string-language-value) then marked-string/LanguageValue(unsafe/t-json(j))
+  else marked-string/String(j-string(j))
 
 pub fun marked-string/cases(v: marked-string, language-value: marked-string-language-value -> e a, string: string -> e a): e a
   match v.view
-    Marked-string-language-value(x) -> language-value(x)
-    Marked-string-string(x) -> string(x)
+    marked-string/LanguageValue(x) -> language-value(x)
+    marked-string/String(x) -> string(x)
 
 pub fun marked-string/as-language-value(v: marked-string): maybe<marked-string-language-value>
-  match v.view { Marked-string-language-value(x) -> Just(x); _ -> Nothing }
+  match v.view { marked-string/LanguageValue(x) -> Just(x); _ -> Nothing }
 pub fun marked-string/as-string(v: marked-string): maybe<string>
-  match v.view { Marked-string-string(x) -> Just(x); _ -> Nothing }
+  match v.view { marked-string/String(x) -> Just(x); _ -> Nothing }
 
 pub fun markup-content/hover-contents(x: markup-content): hover-contents
   unsafe/t-json(unsafe/json(x))
@@ -73,28 +96,28 @@ pub fun marked-string-list/hover-contents(x: list<marked-string>): hover-content
 
 // The alternative a `hover-contents` holds.
 pub type hover-contents-view
-  Hover-contents-markup-content(markup-content: markup-content)
-  Hover-contents-marked-string(marked-string: marked-string)
-  Hover-contents-marked-string-list(marked-string-list: list<marked-string>)
+  hover-contents/MarkupContent(markup-content: markup-content)
+  hover-contents/MarkedString(marked-string: marked-string)
+  hover-contents/MarkedStringList(marked-string-list: list<marked-string>)
 
 pub fun hover-contents/view(v: hover-contents): hover-contents-view
   val j = unsafe/json(v)
-  if conforms(j, shape-markup-content) then Hover-contents-markup-content(unsafe/t-json(j))
-  elif conforms(j, shape-marked-string) then Hover-contents-marked-string(unsafe/t-json(j))
-  else Hover-contents-marked-string-list(j-list(j).list/map(fn(x0) unsafe/t-json(x0)))
+  if conforms(j, shape-markup-content) then hover-contents/MarkupContent(unsafe/t-json(j))
+  elif conforms(j, shape-marked-string) then hover-contents/MarkedString(unsafe/t-json(j))
+  else hover-contents/MarkedStringList(j-list(j).list/map(fn(x0) unsafe/t-json(x0)))
 
 pub fun hover-contents/cases(v: hover-contents, markup-content: markup-content -> e a, marked-string: marked-string -> e a, marked-string-list: list<marked-string> -> e a): e a
   match v.view
-    Hover-contents-markup-content(x) -> markup-content(x)
-    Hover-contents-marked-string(x) -> marked-string(x)
-    Hover-contents-marked-string-list(x) -> marked-string-list(x)
+    hover-contents/MarkupContent(x) -> markup-content(x)
+    hover-contents/MarkedString(x) -> marked-string(x)
+    hover-contents/MarkedStringList(x) -> marked-string-list(x)
 
 pub fun hover-contents/as-markup-content(v: hover-contents): maybe<markup-content>
-  match v.view { Hover-contents-markup-content(x) -> Just(x); _ -> Nothing }
+  match v.view { hover-contents/MarkupContent(x) -> Just(x); _ -> Nothing }
 pub fun hover-contents/as-marked-string(v: hover-contents): maybe<marked-string>
-  match v.view { Hover-contents-marked-string(x) -> Just(x); _ -> Nothing }
+  match v.view { hover-contents/MarkedString(x) -> Just(x); _ -> Nothing }
 pub fun hover-contents/as-marked-string-list(v: hover-contents): maybe<list<marked-string>>
-  match v.view { Hover-contents-marked-string-list(x) -> Just(x); _ -> Nothing }
+  match v.view { hover-contents/MarkedStringList(x) -> Just(x); _ -> Nothing }
 
 // The result of a hover request.
 pub fun hover(contents: hover-contents, range: maybe<range> = Nothing): hover
@@ -116,23 +139,6 @@ pub fun hover-registration-options/document-selector(v: hover-registration-optio
   (if j-is-null(j-req(unsafe/json(v), "documentSelector")) then Nothing else Just(j-list(j-req(unsafe/json(v), "documentSelector")).list/map(fn(x0) unsafe/t-json(x0))))
 pub fun hover-registration-options/work-done-progress(v: hover-registration-options): maybe<bool>
   j-opt(unsafe/json(v), "workDoneProgress", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
-
-// Hover options.
-pub fun hover-options(work-done-progress: maybe<bool> = Nothing): hover-options
-  unsafe/t-json(j-obj([work-done-progress.maybe/map(fn(y) ("workDoneProgress", JSBool(y)))]))
-
-pub fun hover-options/work-done-progress(v: hover-options): maybe<bool>
-  j-opt(unsafe/json(v), "workDoneProgress", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
-
-pub fun hover-client-capabilities(dynamic-registration: maybe<bool> = Nothing, content-format: maybe<list<markup-kind>> = Nothing): hover-client-capabilities
-  unsafe/t-json(j-obj([dynamic-registration.maybe/map(fn(y) ("dynamicRegistration", JSBool(y))), content-format.maybe/map(fn(y) ("contentFormat", JSList(y.list/map(fn(x0) unsafe/json(x0)))))]))
-
-// Whether hover supports dynamic registration.
-pub fun hover-client-capabilities/dynamic-registration(v: hover-client-capabilities): maybe<bool>
-  j-opt(unsafe/json(v), "dynamicRegistration", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
-// Client supports the following content formats for the content property. The order describes the preferred format of the client.
-pub fun hover-client-capabilities/content-format(v: hover-client-capabilities): maybe<list<markup-kind>>
-  j-opt(unsafe/json(v), "contentFormat", fn(x0) conforms(x0, SList(shape-markup-kind)), fn(y) j-list(y).list/map(fn(x0) unsafe/t-json(x0)))
 
 // Request to request hover information at a given text document position. The request's parameter is of type TextDocumentPosition the response is of type Hover or a Thenable that resolves to such.
 pub val text-document-hover : request<hover-params, maybe<hover>> =

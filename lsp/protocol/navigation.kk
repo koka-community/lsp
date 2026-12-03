@@ -11,10 +11,62 @@
 module lsp/protocol/navigation
 
 pub import lsp/t-json
+pub import std/num/float64
 pub import lsp/message
-pub import lsp/protocol/types
+pub import lsp/protocol/basic
 import lsp/internal/codec
 import lsp/protocol/internal/validate
+
+// The definition of a symbol represented as one or many Location locations. For most programming languages there is only one location at which a symbol is defined.
+pub type json-definition
+pub alias definition = t-json<json-definition>
+
+// Information about where a symbol is defined.
+pub alias definition-link = location-link
+
+pub type json-text-document-implementation-result
+pub alias text-document-implementation-result = t-json<json-text-document-implementation-result>
+
+pub type json-text-document-type-definition-result
+pub alias text-document-type-definition-result = t-json<json-text-document-type-definition-result>
+
+// The declaration of a symbol representation as one or many Location locations.
+pub type json-declaration
+pub alias declaration = t-json<json-declaration>
+
+// Information about where a symbol is declared.
+pub alias declaration-link = location-link
+
+pub type json-text-document-declaration-result
+pub alias text-document-declaration-result = t-json<json-text-document-declaration-result>
+
+pub type json-text-document-definition-result
+pub alias text-document-definition-result = t-json<json-text-document-definition-result>
+
+pub type json-implementation-params
+pub alias implementation-params = t-json<json-implementation-params>
+
+pub type json-type-definition-params
+pub alias type-definition-params = t-json<json-type-definition-params>
+
+pub type json-declaration-params
+pub alias declaration-params = t-json<json-declaration-params>
+
+// Parameters for a DefinitionRequest.
+pub type json-definition-params
+pub alias definition-params = t-json<json-definition-params>
+
+// Parameters for a ReferencesRequest.
+pub type json-reference-params
+pub alias reference-params = t-json<json-reference-params>
+
+// Represents the connection of two locations. Provides additional metadata over normal Location locations, including an origin range.
+pub type json-location-link
+pub alias location-link = t-json<json-location-link>
+
+// Value-object that contains additional information when requesting references.
+pub type json-reference-context
+pub alias reference-context = t-json<json-reference-context>
 
 // The definition of a symbol represented as one or many Location locations. For most programming languages there is only one location at which a symbol is defined.
 pub fun location/definition(x: location): definition
@@ -24,23 +76,23 @@ pub fun location-list/definition(x: list<location>): definition
 
 // The alternative a `definition` holds.
 pub type definition-view
-  Definition-location(location: location)
-  Definition-location-list(location-list: list<location>)
+  definition/Location(location: location)
+  definition/LocationList(location-list: list<location>)
 
 pub fun definition/view(v: definition): definition-view
   val j = unsafe/json(v)
-  if conforms(j, shape-location) then Definition-location(unsafe/t-json(j))
-  else Definition-location-list(j-list(j).list/map(fn(x0) unsafe/t-json(x0)))
+  if conforms(j, shape-location) then definition/Location(unsafe/t-json(j))
+  else definition/LocationList(j-list(j).list/map(fn(x0) unsafe/t-json(x0)))
 
 pub fun definition/cases(v: definition, location: location -> e a, location-list: list<location> -> e a): e a
   match v.view
-    Definition-location(x) -> location(x)
-    Definition-location-list(x) -> location-list(x)
+    definition/Location(x) -> location(x)
+    definition/LocationList(x) -> location-list(x)
 
 pub fun definition/as-location(v: definition): maybe<location>
-  match v.view { Definition-location(x) -> Just(x); _ -> Nothing }
+  match v.view { definition/Location(x) -> Just(x); _ -> Nothing }
 pub fun definition/as-location-list(v: definition): maybe<list<location>>
-  match v.view { Definition-location-list(x) -> Just(x); _ -> Nothing }
+  match v.view { definition/LocationList(x) -> Just(x); _ -> Nothing }
 
 
 pub fun definition/text-document-implementation-result(x: definition): text-document-implementation-result
@@ -50,23 +102,23 @@ pub fun definition-link-list/text-document-implementation-result(x: list<definit
 
 // The alternative a `text-document-implementation-result` holds.
 pub type text-document-implementation-result-view
-  Text-document-implementation-result-definition(definition: definition)
-  Text-document-implementation-result-definition-link-list(definition-link-list: list<definition-link>)
+  text-document-implementation-result/Definition(definition: definition)
+  text-document-implementation-result/DefinitionLinkList(definition-link-list: list<definition-link>)
 
 pub fun text-document-implementation-result/view(v: text-document-implementation-result): text-document-implementation-result-view
   val j = unsafe/json(v)
-  if conforms(j, shape-definition) then Text-document-implementation-result-definition(unsafe/t-json(j))
-  else Text-document-implementation-result-definition-link-list(j-list(j).list/map(fn(x0) unsafe/t-json(x0)))
+  if conforms(j, shape-definition) then text-document-implementation-result/Definition(unsafe/t-json(j))
+  else text-document-implementation-result/DefinitionLinkList(j-list(j).list/map(fn(x0) unsafe/t-json(x0)))
 
 pub fun text-document-implementation-result/cases(v: text-document-implementation-result, definition: definition -> e a, definition-link-list: list<definition-link> -> e a): e a
   match v.view
-    Text-document-implementation-result-definition(x) -> definition(x)
-    Text-document-implementation-result-definition-link-list(x) -> definition-link-list(x)
+    text-document-implementation-result/Definition(x) -> definition(x)
+    text-document-implementation-result/DefinitionLinkList(x) -> definition-link-list(x)
 
 pub fun text-document-implementation-result/as-definition(v: text-document-implementation-result): maybe<definition>
-  match v.view { Text-document-implementation-result-definition(x) -> Just(x); _ -> Nothing }
+  match v.view { text-document-implementation-result/Definition(x) -> Just(x); _ -> Nothing }
 pub fun text-document-implementation-result/as-definition-link-list(v: text-document-implementation-result): maybe<list<definition-link>>
-  match v.view { Text-document-implementation-result-definition-link-list(x) -> Just(x); _ -> Nothing }
+  match v.view { text-document-implementation-result/DefinitionLinkList(x) -> Just(x); _ -> Nothing }
 
 pub fun definition/text-document-type-definition-result(x: definition): text-document-type-definition-result
   unsafe/t-json(unsafe/json(x))
@@ -75,23 +127,23 @@ pub fun definition-link-list/text-document-type-definition-result(x: list<defini
 
 // The alternative a `text-document-type-definition-result` holds.
 pub type text-document-type-definition-result-view
-  Text-document-type-definition-result-definition(definition: definition)
-  Text-document-type-definition-result-definition-link-list(definition-link-list: list<definition-link>)
+  text-document-type-definition-result/Definition(definition: definition)
+  text-document-type-definition-result/DefinitionLinkList(definition-link-list: list<definition-link>)
 
 pub fun text-document-type-definition-result/view(v: text-document-type-definition-result): text-document-type-definition-result-view
   val j = unsafe/json(v)
-  if conforms(j, shape-definition) then Text-document-type-definition-result-definition(unsafe/t-json(j))
-  else Text-document-type-definition-result-definition-link-list(j-list(j).list/map(fn(x0) unsafe/t-json(x0)))
+  if conforms(j, shape-definition) then text-document-type-definition-result/Definition(unsafe/t-json(j))
+  else text-document-type-definition-result/DefinitionLinkList(j-list(j).list/map(fn(x0) unsafe/t-json(x0)))
 
 pub fun text-document-type-definition-result/cases(v: text-document-type-definition-result, definition: definition -> e a, definition-link-list: list<definition-link> -> e a): e a
   match v.view
-    Text-document-type-definition-result-definition(x) -> definition(x)
-    Text-document-type-definition-result-definition-link-list(x) -> definition-link-list(x)
+    text-document-type-definition-result/Definition(x) -> definition(x)
+    text-document-type-definition-result/DefinitionLinkList(x) -> definition-link-list(x)
 
 pub fun text-document-type-definition-result/as-definition(v: text-document-type-definition-result): maybe<definition>
-  match v.view { Text-document-type-definition-result-definition(x) -> Just(x); _ -> Nothing }
+  match v.view { text-document-type-definition-result/Definition(x) -> Just(x); _ -> Nothing }
 pub fun text-document-type-definition-result/as-definition-link-list(v: text-document-type-definition-result): maybe<list<definition-link>>
-  match v.view { Text-document-type-definition-result-definition-link-list(x) -> Just(x); _ -> Nothing }
+  match v.view { text-document-type-definition-result/DefinitionLinkList(x) -> Just(x); _ -> Nothing }
 
 // The declaration of a symbol representation as one or many Location locations.
 pub fun location/declaration(x: location): declaration
@@ -101,23 +153,23 @@ pub fun location-list/declaration(x: list<location>): declaration
 
 // The alternative a `declaration` holds.
 pub type declaration-view
-  Declaration-location(location: location)
-  Declaration-location-list(location-list: list<location>)
+  declaration/Location(location: location)
+  declaration/LocationList(location-list: list<location>)
 
 pub fun declaration/view(v: declaration): declaration-view
   val j = unsafe/json(v)
-  if conforms(j, shape-location) then Declaration-location(unsafe/t-json(j))
-  else Declaration-location-list(j-list(j).list/map(fn(x0) unsafe/t-json(x0)))
+  if conforms(j, shape-location) then declaration/Location(unsafe/t-json(j))
+  else declaration/LocationList(j-list(j).list/map(fn(x0) unsafe/t-json(x0)))
 
 pub fun declaration/cases(v: declaration, location: location -> e a, location-list: list<location> -> e a): e a
   match v.view
-    Declaration-location(x) -> location(x)
-    Declaration-location-list(x) -> location-list(x)
+    declaration/Location(x) -> location(x)
+    declaration/LocationList(x) -> location-list(x)
 
 pub fun declaration/as-location(v: declaration): maybe<location>
-  match v.view { Declaration-location(x) -> Just(x); _ -> Nothing }
+  match v.view { declaration/Location(x) -> Just(x); _ -> Nothing }
 pub fun declaration/as-location-list(v: declaration): maybe<list<location>>
-  match v.view { Declaration-location-list(x) -> Just(x); _ -> Nothing }
+  match v.view { declaration/LocationList(x) -> Just(x); _ -> Nothing }
 
 
 pub fun declaration/text-document-declaration-result(x: declaration): text-document-declaration-result
@@ -127,23 +179,23 @@ pub fun declaration-link-list/text-document-declaration-result(x: list<declarati
 
 // The alternative a `text-document-declaration-result` holds.
 pub type text-document-declaration-result-view
-  Text-document-declaration-result-declaration(declaration: declaration)
-  Text-document-declaration-result-declaration-link-list(declaration-link-list: list<declaration-link>)
+  text-document-declaration-result/Declaration(declaration: declaration)
+  text-document-declaration-result/DeclarationLinkList(declaration-link-list: list<declaration-link>)
 
 pub fun text-document-declaration-result/view(v: text-document-declaration-result): text-document-declaration-result-view
   val j = unsafe/json(v)
-  if conforms(j, shape-declaration) then Text-document-declaration-result-declaration(unsafe/t-json(j))
-  else Text-document-declaration-result-declaration-link-list(j-list(j).list/map(fn(x0) unsafe/t-json(x0)))
+  if conforms(j, shape-declaration) then text-document-declaration-result/Declaration(unsafe/t-json(j))
+  else text-document-declaration-result/DeclarationLinkList(j-list(j).list/map(fn(x0) unsafe/t-json(x0)))
 
 pub fun text-document-declaration-result/cases(v: text-document-declaration-result, declaration: declaration -> e a, declaration-link-list: list<declaration-link> -> e a): e a
   match v.view
-    Text-document-declaration-result-declaration(x) -> declaration(x)
-    Text-document-declaration-result-declaration-link-list(x) -> declaration-link-list(x)
+    text-document-declaration-result/Declaration(x) -> declaration(x)
+    text-document-declaration-result/DeclarationLinkList(x) -> declaration-link-list(x)
 
 pub fun text-document-declaration-result/as-declaration(v: text-document-declaration-result): maybe<declaration>
-  match v.view { Text-document-declaration-result-declaration(x) -> Just(x); _ -> Nothing }
+  match v.view { text-document-declaration-result/Declaration(x) -> Just(x); _ -> Nothing }
 pub fun text-document-declaration-result/as-declaration-link-list(v: text-document-declaration-result): maybe<list<declaration-link>>
-  match v.view { Text-document-declaration-result-declaration-link-list(x) -> Just(x); _ -> Nothing }
+  match v.view { text-document-declaration-result/DeclarationLinkList(x) -> Just(x); _ -> Nothing }
 
 pub fun definition/text-document-definition-result(x: definition): text-document-definition-result
   unsafe/t-json(unsafe/json(x))
@@ -152,23 +204,23 @@ pub fun definition-link-list/text-document-definition-result(x: list<definition-
 
 // The alternative a `text-document-definition-result` holds.
 pub type text-document-definition-result-view
-  Text-document-definition-result-definition(definition: definition)
-  Text-document-definition-result-definition-link-list(definition-link-list: list<definition-link>)
+  text-document-definition-result/Definition(definition: definition)
+  text-document-definition-result/DefinitionLinkList(definition-link-list: list<definition-link>)
 
 pub fun text-document-definition-result/view(v: text-document-definition-result): text-document-definition-result-view
   val j = unsafe/json(v)
-  if conforms(j, shape-definition) then Text-document-definition-result-definition(unsafe/t-json(j))
-  else Text-document-definition-result-definition-link-list(j-list(j).list/map(fn(x0) unsafe/t-json(x0)))
+  if conforms(j, shape-definition) then text-document-definition-result/Definition(unsafe/t-json(j))
+  else text-document-definition-result/DefinitionLinkList(j-list(j).list/map(fn(x0) unsafe/t-json(x0)))
 
 pub fun text-document-definition-result/cases(v: text-document-definition-result, definition: definition -> e a, definition-link-list: list<definition-link> -> e a): e a
   match v.view
-    Text-document-definition-result-definition(x) -> definition(x)
-    Text-document-definition-result-definition-link-list(x) -> definition-link-list(x)
+    text-document-definition-result/Definition(x) -> definition(x)
+    text-document-definition-result/DefinitionLinkList(x) -> definition-link-list(x)
 
 pub fun text-document-definition-result/as-definition(v: text-document-definition-result): maybe<definition>
-  match v.view { Text-document-definition-result-definition(x) -> Just(x); _ -> Nothing }
+  match v.view { text-document-definition-result/Definition(x) -> Just(x); _ -> Nothing }
 pub fun text-document-definition-result/as-definition-link-list(v: text-document-definition-result): maybe<list<definition-link>>
-  match v.view { Text-document-definition-result-definition-link-list(x) -> Just(x); _ -> Nothing }
+  match v.view { text-document-definition-result/DefinitionLinkList(x) -> Just(x); _ -> Nothing }
 
 pub fun implementation-params(text-document: text-document-identifier, position: position, work-done-token: maybe<progress-token> = Nothing, partial-result-token: maybe<progress-token> = Nothing): implementation-params
   unsafe/t-json(j-obj([Just(("textDocument", unsafe/json(text-document))), Just(("position", unsafe/json(position))), work-done-token.maybe/map(fn(y) ("workDoneToken", unsafe/json(y))), partial-result-token.maybe/map(fn(y) ("partialResultToken", unsafe/json(y)))]))

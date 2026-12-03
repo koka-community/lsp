@@ -11,10 +11,18 @@
 module lsp/protocol/linked-editing-range
 
 pub import lsp/t-json
+pub import std/num/float64
 pub import lsp/message
-pub import lsp/protocol/types
+pub import lsp/protocol/basic
 import lsp/internal/codec
 import lsp/protocol/internal/validate
+
+pub type json-linked-editing-range-params
+pub alias linked-editing-range-params = t-json<json-linked-editing-range-params>
+
+// The result of a linked editing range request.
+pub type json-linked-editing-ranges
+pub alias linked-editing-ranges = t-json<json-linked-editing-ranges>
 
 pub fun linked-editing-range-params(text-document: text-document-identifier, position: position, work-done-token: maybe<progress-token> = Nothing): linked-editing-range-params
   unsafe/t-json(j-obj([Just(("textDocument", unsafe/json(text-document))), Just(("position", unsafe/json(position))), work-done-token.maybe/map(fn(y) ("workDoneToken", unsafe/json(y)))]))
@@ -39,32 +47,6 @@ pub fun linked-editing-ranges/ranges(v: linked-editing-ranges): list<range>
 // An optional word pattern (regular expression) that describes valid contents for the given ranges. If no pattern is provided, the client configuration's word pattern will be used.
 pub fun linked-editing-ranges/word-pattern(v: linked-editing-ranges): maybe<string>
   j-opt(unsafe/json(v), "wordPattern", fn(x0) conforms(x0, SString), fn(y) j-string(y))
-
-pub fun linked-editing-range-registration-options(document-selector: maybe<document-selector>, work-done-progress: maybe<bool> = Nothing, id: maybe<string> = Nothing): linked-editing-range-registration-options
-  unsafe/t-json(j-obj([Just(("documentSelector", (match document-selector { Just(x0) -> JSList(x0.list/map(fn(x1) unsafe/json(x1))); Nothing -> JSNull }))), work-done-progress.maybe/map(fn(y) ("workDoneProgress", JSBool(y))), id.maybe/map(fn(y) ("id", JSString(y)))]))
-
-// A document selector to identify the scope of the registration. If set to null the document selector provided on the client side will be used.
-pub fun linked-editing-range-registration-options/document-selector(v: linked-editing-range-registration-options): maybe<document-selector>
-  (if j-is-null(j-req(unsafe/json(v), "documentSelector")) then Nothing else Just(j-list(j-req(unsafe/json(v), "documentSelector")).list/map(fn(x0) unsafe/t-json(x0))))
-pub fun linked-editing-range-registration-options/work-done-progress(v: linked-editing-range-registration-options): maybe<bool>
-  j-opt(unsafe/json(v), "workDoneProgress", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
-// The id used to register the request. The id can be used to deregister the request again. See also Registration#id.
-pub fun linked-editing-range-registration-options/id(v: linked-editing-range-registration-options): maybe<string>
-  j-opt(unsafe/json(v), "id", fn(x0) conforms(x0, SString), fn(y) j-string(y))
-
-pub fun linked-editing-range-options(work-done-progress: maybe<bool> = Nothing): linked-editing-range-options
-  unsafe/t-json(j-obj([work-done-progress.maybe/map(fn(y) ("workDoneProgress", JSBool(y)))]))
-
-pub fun linked-editing-range-options/work-done-progress(v: linked-editing-range-options): maybe<bool>
-  j-opt(unsafe/json(v), "workDoneProgress", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
-
-// Client capabilities for the linked editing range request.
-pub fun linked-editing-range-client-capabilities(dynamic-registration: maybe<bool> = Nothing): linked-editing-range-client-capabilities
-  unsafe/t-json(j-obj([dynamic-registration.maybe/map(fn(y) ("dynamicRegistration", JSBool(y)))]))
-
-// Whether implementation supports dynamic registration. If this is set to `true` the client supports the new `(TextDocumentRegistrationOptions & StaticRegistrationOptions)` return value for the corresponding server capability as well.
-pub fun linked-editing-range-client-capabilities/dynamic-registration(v: linked-editing-range-client-capabilities): maybe<bool>
-  j-opt(unsafe/json(v), "dynamicRegistration", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
 
 // A request to provide ranges that can be edited together.
 pub val text-document-linked-editing-range : request<linked-editing-range-params, maybe<linked-editing-ranges>> =

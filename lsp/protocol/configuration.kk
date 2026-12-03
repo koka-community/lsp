@@ -11,10 +11,22 @@
 module lsp/protocol/configuration
 
 pub import lsp/t-json
+pub import std/num/float64
 pub import lsp/message
-pub import lsp/protocol/types
+pub import lsp/protocol/basic
 import lsp/internal/codec
 import lsp/protocol/internal/validate
+
+// The parameters of a configuration request.
+pub type json-configuration-params
+pub alias configuration-params = t-json<json-configuration-params>
+
+// The parameters of a change configuration notification.
+pub type json-did-change-configuration-params
+pub alias did-change-configuration-params = t-json<json-did-change-configuration-params>
+
+pub type json-configuration-item
+pub alias configuration-item = t-json<json-configuration-item>
 
 // The parameters of a configuration request.
 pub fun configuration-params(items: list<configuration-item>): configuration-params

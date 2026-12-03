@@ -11,10 +11,27 @@
 module lsp/protocol/formatting
 
 pub import lsp/t-json
+pub import std/num/float64
 pub import lsp/message
-pub import lsp/protocol/types
+pub import lsp/protocol/basic
 import lsp/internal/codec
 import lsp/protocol/internal/validate
+
+// The parameters of a DocumentFormattingRequest.
+pub type json-document-formatting-params
+pub alias document-formatting-params = t-json<json-document-formatting-params>
+
+// The parameters of a DocumentRangeFormattingRequest.
+pub type json-document-range-formatting-params
+pub alias document-range-formatting-params = t-json<json-document-range-formatting-params>
+
+// The parameters of a DocumentOnTypeFormattingRequest.
+pub type json-document-on-type-formatting-params
+pub alias document-on-type-formatting-params = t-json<json-document-on-type-formatting-params>
+
+// Value-object describing what options formatting should use.
+pub type json-formatting-options
+pub alias formatting-options = t-json<json-formatting-options>
 
 // The parameters of a DocumentFormattingRequest.
 pub fun document-formatting-params(text-document: text-document-identifier, options: formatting-options, work-done-token: maybe<progress-token> = Nothing): document-formatting-params

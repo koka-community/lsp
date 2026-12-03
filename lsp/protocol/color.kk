@@ -11,10 +11,30 @@
 module lsp/protocol/color
 
 pub import lsp/t-json
+pub import std/num/float64
 pub import lsp/message
-pub import lsp/protocol/types
+pub import lsp/protocol/basic
 import lsp/internal/codec
 import lsp/protocol/internal/validate
+
+// Parameters for a DocumentColorRequest.
+pub type json-document-color-params
+pub alias document-color-params = t-json<json-document-color-params>
+
+// Represents a color range from a document.
+pub type json-color-information
+pub alias color-information = t-json<json-color-information>
+
+// Parameters for a ColorPresentationRequest.
+pub type json-color-presentation-params
+pub alias color-presentation-params = t-json<json-color-presentation-params>
+
+pub type json-color-presentation
+pub alias color-presentation = t-json<json-color-presentation>
+
+// Represents a color in RGBA space.
+pub type json-color
+pub alias color = t-json<json-color>
 
 // Parameters for a DocumentColorRequest.
 pub fun document-color-params(text-document: text-document-identifier, work-done-token: maybe<progress-token> = Nothing, partial-result-token: maybe<progress-token> = Nothing): document-color-params

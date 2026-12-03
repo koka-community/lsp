@@ -11,10 +11,27 @@
 module lsp/protocol/document-highlight
 
 pub import lsp/t-json
+pub import std/num/float64
 pub import lsp/message
-pub import lsp/protocol/types
+pub import lsp/protocol/basic
 import lsp/internal/codec
 import lsp/protocol/internal/validate
+
+// Parameters for a DocumentHighlightRequest.
+pub type json-document-highlight-params
+pub alias document-highlight-params = t-json<json-document-highlight-params>
+
+// A document highlight is a range inside a text document which deserves special attention. Usually a document highlight is visualized by changing the background color of its range.
+pub type json-document-highlight
+pub alias document-highlight = t-json<json-document-highlight>
+
+// Registration options for a DocumentHighlightRequest.
+pub type json-document-highlight-registration-options
+pub alias document-highlight-registration-options = t-json<json-document-highlight-registration-options>
+
+// A document highlight kind.
+pub type json-document-highlight-kind
+pub alias document-highlight-kind = t-json<json-document-highlight-kind>
 
 // Parameters for a DocumentHighlightRequest.
 pub fun document-highlight-params(text-document: text-document-identifier, position: position, work-done-token: maybe<progress-token> = Nothing, partial-result-token: maybe<progress-token> = Nothing): document-highlight-params
@@ -54,21 +71,6 @@ pub fun document-highlight-registration-options/document-selector(v: document-hi
 pub fun document-highlight-registration-options/work-done-progress(v: document-highlight-registration-options): maybe<bool>
   j-opt(unsafe/json(v), "workDoneProgress", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
 
-// Provider options for a DocumentHighlightRequest.
-pub fun document-highlight-options(work-done-progress: maybe<bool> = Nothing): document-highlight-options
-  unsafe/t-json(j-obj([work-done-progress.maybe/map(fn(y) ("workDoneProgress", JSBool(y)))]))
-
-pub fun document-highlight-options/work-done-progress(v: document-highlight-options): maybe<bool>
-  j-opt(unsafe/json(v), "workDoneProgress", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
-
-// Client Capabilities for a DocumentHighlightRequest.
-pub fun document-highlight-client-capabilities(dynamic-registration: maybe<bool> = Nothing): document-highlight-client-capabilities
-  unsafe/t-json(j-obj([dynamic-registration.maybe/map(fn(y) ("dynamicRegistration", JSBool(y)))]))
-
-// Whether document highlight supports dynamic registration.
-pub fun document-highlight-client-capabilities/dynamic-registration(v: document-highlight-client-capabilities): maybe<bool>
-  j-opt(unsafe/json(v), "dynamicRegistration", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
-
 // A document highlight kind.
 // A textual occurrence.
 pub val document-highlight-kind/text : document-highlight-kind = unsafe/t-json(JSInt(1))
@@ -78,16 +80,16 @@ pub val document-highlight-kind/read : document-highlight-kind = unsafe/t-json(J
 pub val document-highlight-kind/write : document-highlight-kind = unsafe/t-json(JSInt(3))
 
 pub type document-highlight-kind-view
-  Document-highlight-kind-text
-  Document-highlight-kind-read
-  Document-highlight-kind-write
+  document-highlight-kind/Text
+  document-highlight-kind/Read
+  document-highlight-kind/Write
 
 pub fun document-highlight-kind/view(v: document-highlight-kind): document-highlight-kind-view
   match unsafe/json(v)
-    JSInt(1) -> Document-highlight-kind-text
-    JSInt(2) -> Document-highlight-kind-read
-    JSInt(3) -> Document-highlight-kind-write
-    _ -> Document-highlight-kind-text
+    JSInt(1) -> document-highlight-kind/Text
+    JSInt(2) -> document-highlight-kind/Read
+    JSInt(3) -> document-highlight-kind/Write
+    _ -> document-highlight-kind/Text
 
 
 // Request to resolve a DocumentHighlight for a given text document position. The request's parameter is of type TextDocumentPosition the request response is an array of type DocumentHighlight or a Thenable that resolves to such.

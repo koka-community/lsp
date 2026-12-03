@@ -11,10 +11,26 @@
 module lsp/protocol/moniker
 
 pub import lsp/t-json
+pub import std/num/float64
 pub import lsp/message
-pub import lsp/protocol/types
+pub import lsp/protocol/basic
 import lsp/internal/codec
 import lsp/protocol/internal/validate
+
+pub type json-moniker-params
+pub alias moniker-params = t-json<json-moniker-params>
+
+// Moniker definition to match LSIF 0.5 moniker definition.
+pub type json-moniker
+pub alias moniker = t-json<json-moniker>
+
+// Moniker uniqueness level to define scope of the moniker.
+pub type json-uniqueness-level
+pub alias uniqueness-level = t-json<json-uniqueness-level>
+
+// The moniker kind.
+pub type json-moniker-kind
+pub alias moniker-kind = t-json<json-moniker-kind>
 
 pub fun moniker-params(text-document: text-document-identifier, position: position, work-done-token: maybe<progress-token> = Nothing, partial-result-token: maybe<progress-token> = Nothing): moniker-params
   unsafe/t-json(j-obj([Just(("textDocument", unsafe/json(text-document))), Just(("position", unsafe/json(position))), work-done-token.maybe/map(fn(y) ("workDoneToken", unsafe/json(y))), partial-result-token.maybe/map(fn(y) ("partialResultToken", unsafe/json(y)))]))
@@ -49,29 +65,6 @@ pub fun moniker/unique(v: moniker): uniqueness-level
 pub fun moniker/kind(v: moniker): maybe<moniker-kind>
   j-opt(unsafe/json(v), "kind", fn(x0) conforms(x0, shape-moniker-kind), fn(y) unsafe/t-json(y))
 
-pub fun moniker-registration-options(document-selector: maybe<document-selector>, work-done-progress: maybe<bool> = Nothing): moniker-registration-options
-  unsafe/t-json(j-obj([Just(("documentSelector", (match document-selector { Just(x0) -> JSList(x0.list/map(fn(x1) unsafe/json(x1))); Nothing -> JSNull }))), work-done-progress.maybe/map(fn(y) ("workDoneProgress", JSBool(y)))]))
-
-// A document selector to identify the scope of the registration. If set to null the document selector provided on the client side will be used.
-pub fun moniker-registration-options/document-selector(v: moniker-registration-options): maybe<document-selector>
-  (if j-is-null(j-req(unsafe/json(v), "documentSelector")) then Nothing else Just(j-list(j-req(unsafe/json(v), "documentSelector")).list/map(fn(x0) unsafe/t-json(x0))))
-pub fun moniker-registration-options/work-done-progress(v: moniker-registration-options): maybe<bool>
-  j-opt(unsafe/json(v), "workDoneProgress", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
-
-pub fun moniker-options(work-done-progress: maybe<bool> = Nothing): moniker-options
-  unsafe/t-json(j-obj([work-done-progress.maybe/map(fn(y) ("workDoneProgress", JSBool(y)))]))
-
-pub fun moniker-options/work-done-progress(v: moniker-options): maybe<bool>
-  j-opt(unsafe/json(v), "workDoneProgress", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
-
-// Client capabilities specific to the moniker request.
-pub fun moniker-client-capabilities(dynamic-registration: maybe<bool> = Nothing): moniker-client-capabilities
-  unsafe/t-json(j-obj([dynamic-registration.maybe/map(fn(y) ("dynamicRegistration", JSBool(y)))]))
-
-// Whether moniker supports dynamic registration. If this is set to `true` the client supports the new `MonikerRegistrationOptions` return value for the corresponding server capability as well.
-pub fun moniker-client-capabilities/dynamic-registration(v: moniker-client-capabilities): maybe<bool>
-  j-opt(unsafe/json(v), "dynamicRegistration", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
-
 // Moniker uniqueness level to define scope of the moniker.
 // The moniker is only unique inside a document
 pub val uniqueness-level/document : uniqueness-level = unsafe/t-json(JSString("document"))
@@ -85,20 +78,20 @@ pub val uniqueness-level/scheme : uniqueness-level = unsafe/t-json(JSString("sch
 pub val uniqueness-level/global : uniqueness-level = unsafe/t-json(JSString("global"))
 
 pub type uniqueness-level-view
-  Uniqueness-level-document
-  Uniqueness-level-project
-  Uniqueness-level-group
-  Uniqueness-level-scheme
-  Uniqueness-level-global
+  uniqueness-level/Document
+  uniqueness-level/Project
+  uniqueness-level/Group
+  uniqueness-level/Scheme
+  uniqueness-level/Global
 
 pub fun uniqueness-level/view(v: uniqueness-level): uniqueness-level-view
   match unsafe/json(v)
-    JSString("document") -> Uniqueness-level-document
-    JSString("project") -> Uniqueness-level-project
-    JSString("group") -> Uniqueness-level-group
-    JSString("scheme") -> Uniqueness-level-scheme
-    JSString("global") -> Uniqueness-level-global
-    _ -> Uniqueness-level-document
+    JSString("document") -> uniqueness-level/Document
+    JSString("project") -> uniqueness-level/Project
+    JSString("group") -> uniqueness-level/Group
+    JSString("scheme") -> uniqueness-level/Scheme
+    JSString("global") -> uniqueness-level/Global
+    _ -> uniqueness-level/Document
 
 
 // The moniker kind.
@@ -110,16 +103,16 @@ pub val moniker-kind/export : moniker-kind = unsafe/t-json(JSString("export"))
 pub val moniker-kind/local' : moniker-kind = unsafe/t-json(JSString("local"))
 
 pub type moniker-kind-view
-  Moniker-kind-import
-  Moniker-kind-export
-  Moniker-kind-local
+  moniker-kind/Import
+  moniker-kind/Export
+  moniker-kind/Local
 
 pub fun moniker-kind/view(v: moniker-kind): moniker-kind-view
   match unsafe/json(v)
-    JSString("import") -> Moniker-kind-import
-    JSString("export") -> Moniker-kind-export
-    JSString("local") -> Moniker-kind-local
-    _ -> Moniker-kind-import
+    JSString("import") -> moniker-kind/Import
+    JSString("export") -> moniker-kind/Export
+    JSString("local") -> moniker-kind/Local
+    _ -> moniker-kind/Import
 
 
 // A request to get the moniker of a symbol at a given text document position. The request parameter is of type TextDocumentPositionParams. The response is of type Moniker Moniker[] or `null`.

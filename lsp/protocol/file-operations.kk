@@ -11,10 +11,35 @@
 module lsp/protocol/file-operations
 
 pub import lsp/t-json
+pub import std/num/float64
 pub import lsp/message
-pub import lsp/protocol/types
+pub import lsp/protocol/basic
 import lsp/internal/codec
 import lsp/protocol/internal/validate
+
+// The parameters sent in notifications/requests for user-initiated creation of files.
+pub type json-create-files-params
+pub alias create-files-params = t-json<json-create-files-params>
+
+// The parameters sent in notifications/requests for user-initiated renames of files.
+pub type json-rename-files-params
+pub alias rename-files-params = t-json<json-rename-files-params>
+
+// The parameters sent in notifications/requests for user-initiated deletes of files.
+pub type json-delete-files-params
+pub alias delete-files-params = t-json<json-delete-files-params>
+
+// Represents information on a file/folder create.
+pub type json-file-create
+pub alias file-create = t-json<json-file-create>
+
+// Represents information on a file/folder rename.
+pub type json-file-rename
+pub alias file-rename = t-json<json-file-rename>
+
+// Represents information on a file/folder delete.
+pub type json-file-delete
+pub alias file-delete = t-json<json-file-delete>
 
 // The parameters sent in notifications/requests for user-initiated creation of files.
 pub fun create-files-params(files: list<file-create>): create-files-params

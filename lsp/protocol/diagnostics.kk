@@ -11,10 +11,49 @@
 module lsp/protocol/diagnostics
 
 pub import lsp/t-json
+pub import std/num/float64
 pub import lsp/message
-pub import lsp/protocol/types
+pub import lsp/protocol/basic
 import lsp/internal/codec
 import lsp/protocol/internal/validate
+
+// The result of a document diagnostic pull request. A report can either be a full report containing all diagnostics for the requested document or an unchanged report indicating that nothing has changed in terms of diagnostics in comparison to the last pull request.
+pub type json-document-diagnostic-report
+pub alias document-diagnostic-report = t-json<json-document-diagnostic-report>
+
+// Parameters of the document diagnostic request.
+pub type json-document-diagnostic-params
+pub alias document-diagnostic-params = t-json<json-document-diagnostic-params>
+
+// Parameters of the workspace diagnostic request.
+pub type json-workspace-diagnostic-params
+pub alias workspace-diagnostic-params = t-json<json-workspace-diagnostic-params>
+
+// A workspace diagnostic report.
+pub type json-workspace-diagnostic-report
+pub alias workspace-diagnostic-report = t-json<json-workspace-diagnostic-report>
+
+// The publish diagnostic notification's parameters.
+pub type json-publish-diagnostics-params
+pub alias publish-diagnostics-params = t-json<json-publish-diagnostics-params>
+
+pub type json-related-full-document-diagnostic-report-related-documents
+pub alias related-full-document-diagnostic-report-related-documents = t-json<json-related-full-document-diagnostic-report-related-documents>
+
+// A full diagnostic report with a set of related documents.
+pub type json-related-full-document-diagnostic-report
+pub alias related-full-document-diagnostic-report = t-json<json-related-full-document-diagnostic-report>
+
+pub type json-related-unchanged-document-diagnostic-report-related-documents
+pub alias related-unchanged-document-diagnostic-report-related-documents = t-json<json-related-unchanged-document-diagnostic-report-related-documents>
+
+// An unchanged diagnostic report with a set of related documents.
+pub type json-related-unchanged-document-diagnostic-report
+pub alias related-unchanged-document-diagnostic-report = t-json<json-related-unchanged-document-diagnostic-report>
+
+// A previous result id in a workspace pull request.
+pub type json-previous-result-id
+pub alias previous-result-id = t-json<json-previous-result-id>
 
 // The result of a document diagnostic pull request. A report can either be a full report containing all diagnostics for the requested document or an unchanged report indicating that nothing has changed in terms of diagnostics in comparison to the last pull request.
 pub fun related-full-document-diagnostic-report/document-diagnostic-report(x: related-full-document-diagnostic-report): document-diagnostic-report
@@ -24,23 +63,23 @@ pub fun related-unchanged-document-diagnostic-report/document-diagnostic-report(
 
 // The alternative a `document-diagnostic-report` holds.
 pub type document-diagnostic-report-view
-  Document-diagnostic-report-related-full-document-diagnostic-report(related-full-document-diagnostic-report: related-full-document-diagnostic-report)
-  Document-diagnostic-report-related-unchanged-document-diagnostic-report(related-unchanged-document-diagnostic-report: related-unchanged-document-diagnostic-report)
+  document-diagnostic-report/RelatedFullDocumentDiagnosticReport(related-full-document-diagnostic-report: related-full-document-diagnostic-report)
+  document-diagnostic-report/RelatedUnchangedDocumentDiagnosticReport(related-unchanged-document-diagnostic-report: related-unchanged-document-diagnostic-report)
 
 pub fun document-diagnostic-report/view(v: document-diagnostic-report): document-diagnostic-report-view
   val j = unsafe/json(v)
-  if conforms(j, shape-related-full-document-diagnostic-report) then Document-diagnostic-report-related-full-document-diagnostic-report(unsafe/t-json(j))
-  else Document-diagnostic-report-related-unchanged-document-diagnostic-report(unsafe/t-json(j))
+  if conforms(j, shape-related-full-document-diagnostic-report) then document-diagnostic-report/RelatedFullDocumentDiagnosticReport(unsafe/t-json(j))
+  else document-diagnostic-report/RelatedUnchangedDocumentDiagnosticReport(unsafe/t-json(j))
 
 pub fun document-diagnostic-report/cases(v: document-diagnostic-report, related-full-document-diagnostic-report: related-full-document-diagnostic-report -> e a, related-unchanged-document-diagnostic-report: related-unchanged-document-diagnostic-report -> e a): e a
   match v.view
-    Document-diagnostic-report-related-full-document-diagnostic-report(x) -> related-full-document-diagnostic-report(x)
-    Document-diagnostic-report-related-unchanged-document-diagnostic-report(x) -> related-unchanged-document-diagnostic-report(x)
+    document-diagnostic-report/RelatedFullDocumentDiagnosticReport(x) -> related-full-document-diagnostic-report(x)
+    document-diagnostic-report/RelatedUnchangedDocumentDiagnosticReport(x) -> related-unchanged-document-diagnostic-report(x)
 
 pub fun document-diagnostic-report/as-related-full-document-diagnostic-report(v: document-diagnostic-report): maybe<related-full-document-diagnostic-report>
-  match v.view { Document-diagnostic-report-related-full-document-diagnostic-report(x) -> Just(x); _ -> Nothing }
+  match v.view { document-diagnostic-report/RelatedFullDocumentDiagnosticReport(x) -> Just(x); _ -> Nothing }
 pub fun document-diagnostic-report/as-related-unchanged-document-diagnostic-report(v: document-diagnostic-report): maybe<related-unchanged-document-diagnostic-report>
-  match v.view { Document-diagnostic-report-related-unchanged-document-diagnostic-report(x) -> Just(x); _ -> Nothing }
+  match v.view { document-diagnostic-report/RelatedUnchangedDocumentDiagnosticReport(x) -> Just(x); _ -> Nothing }
 
 // Parameters of the document diagnostic request.
 pub fun document-diagnostic-params(text-document: text-document-identifier, work-done-token: maybe<progress-token> = Nothing, partial-result-token: maybe<progress-token> = Nothing, identifier: maybe<string> = Nothing, previous-result-id: maybe<string> = Nothing): document-diagnostic-params
@@ -79,32 +118,6 @@ pub fun workspace-diagnostic-params/identifier(v: workspace-diagnostic-params): 
 pub fun workspace-diagnostic-params/previous-result-ids(v: workspace-diagnostic-params): list<previous-result-id>
   j-list(j-req(unsafe/json(v), "previousResultIds")).list/map(fn(x0) unsafe/t-json(x0))
 
-// A workspace diagnostic document report.
-pub fun workspace-full-document-diagnostic-report/workspace-document-diagnostic-report(x: workspace-full-document-diagnostic-report): workspace-document-diagnostic-report
-  unsafe/t-json(unsafe/json(x))
-pub fun workspace-unchanged-document-diagnostic-report/workspace-document-diagnostic-report(x: workspace-unchanged-document-diagnostic-report): workspace-document-diagnostic-report
-  unsafe/t-json(unsafe/json(x))
-
-// The alternative a `workspace-document-diagnostic-report` holds.
-pub type workspace-document-diagnostic-report-view
-  Workspace-document-diagnostic-report-workspace-full-document-diagnostic-report(workspace-full-document-diagnostic-report: workspace-full-document-diagnostic-report)
-  Workspace-document-diagnostic-report-workspace-unchanged-document-diagnostic-report(workspace-unchanged-document-diagnostic-report: workspace-unchanged-document-diagnostic-report)
-
-pub fun workspace-document-diagnostic-report/view(v: workspace-document-diagnostic-report): workspace-document-diagnostic-report-view
-  val j = unsafe/json(v)
-  if conforms(j, shape-workspace-full-document-diagnostic-report) then Workspace-document-diagnostic-report-workspace-full-document-diagnostic-report(unsafe/t-json(j))
-  else Workspace-document-diagnostic-report-workspace-unchanged-document-diagnostic-report(unsafe/t-json(j))
-
-pub fun workspace-document-diagnostic-report/cases(v: workspace-document-diagnostic-report, workspace-full-document-diagnostic-report: workspace-full-document-diagnostic-report -> e a, workspace-unchanged-document-diagnostic-report: workspace-unchanged-document-diagnostic-report -> e a): e a
-  match v.view
-    Workspace-document-diagnostic-report-workspace-full-document-diagnostic-report(x) -> workspace-full-document-diagnostic-report(x)
-    Workspace-document-diagnostic-report-workspace-unchanged-document-diagnostic-report(x) -> workspace-unchanged-document-diagnostic-report(x)
-
-pub fun workspace-document-diagnostic-report/as-workspace-full-document-diagnostic-report(v: workspace-document-diagnostic-report): maybe<workspace-full-document-diagnostic-report>
-  match v.view { Workspace-document-diagnostic-report-workspace-full-document-diagnostic-report(x) -> Just(x); _ -> Nothing }
-pub fun workspace-document-diagnostic-report/as-workspace-unchanged-document-diagnostic-report(v: workspace-document-diagnostic-report): maybe<workspace-unchanged-document-diagnostic-report>
-  match v.view { Workspace-document-diagnostic-report-workspace-unchanged-document-diagnostic-report(x) -> Just(x); _ -> Nothing }
-
 // A workspace diagnostic report.
 pub fun workspace-diagnostic-report(items: list<workspace-document-diagnostic-report>): workspace-diagnostic-report
   unsafe/t-json(j-obj([Just(("items", JSList(items.list/map(fn(x0) unsafe/json(x0)))))]))
@@ -133,23 +146,23 @@ pub fun unchanged-document-diagnostic-report/related-full-document-diagnostic-re
 
 // The alternative a `related-full-document-diagnostic-report-related-documents` holds.
 pub type related-full-document-diagnostic-report-related-documents-view
-  Related-full-document-diagnostic-report-related-documents-full-document-diagnostic-report(full-document-diagnostic-report: full-document-diagnostic-report)
-  Related-full-document-diagnostic-report-related-documents-unchanged-document-diagnostic-report(unchanged-document-diagnostic-report: unchanged-document-diagnostic-report)
+  related-full-document-diagnostic-report-related-documents/FullDocumentDiagnosticReport(full-document-diagnostic-report: full-document-diagnostic-report)
+  related-full-document-diagnostic-report-related-documents/UnchangedDocumentDiagnosticReport(unchanged-document-diagnostic-report: unchanged-document-diagnostic-report)
 
 pub fun related-full-document-diagnostic-report-related-documents/view(v: related-full-document-diagnostic-report-related-documents): related-full-document-diagnostic-report-related-documents-view
   val j = unsafe/json(v)
-  if conforms(j, shape-full-document-diagnostic-report) then Related-full-document-diagnostic-report-related-documents-full-document-diagnostic-report(unsafe/t-json(j))
-  else Related-full-document-diagnostic-report-related-documents-unchanged-document-diagnostic-report(unsafe/t-json(j))
+  if conforms(j, shape-full-document-diagnostic-report) then related-full-document-diagnostic-report-related-documents/FullDocumentDiagnosticReport(unsafe/t-json(j))
+  else related-full-document-diagnostic-report-related-documents/UnchangedDocumentDiagnosticReport(unsafe/t-json(j))
 
 pub fun related-full-document-diagnostic-report-related-documents/cases(v: related-full-document-diagnostic-report-related-documents, full-document-diagnostic-report: full-document-diagnostic-report -> e a, unchanged-document-diagnostic-report: unchanged-document-diagnostic-report -> e a): e a
   match v.view
-    Related-full-document-diagnostic-report-related-documents-full-document-diagnostic-report(x) -> full-document-diagnostic-report(x)
-    Related-full-document-diagnostic-report-related-documents-unchanged-document-diagnostic-report(x) -> unchanged-document-diagnostic-report(x)
+    related-full-document-diagnostic-report-related-documents/FullDocumentDiagnosticReport(x) -> full-document-diagnostic-report(x)
+    related-full-document-diagnostic-report-related-documents/UnchangedDocumentDiagnosticReport(x) -> unchanged-document-diagnostic-report(x)
 
 pub fun related-full-document-diagnostic-report-related-documents/as-full-document-diagnostic-report(v: related-full-document-diagnostic-report-related-documents): maybe<full-document-diagnostic-report>
-  match v.view { Related-full-document-diagnostic-report-related-documents-full-document-diagnostic-report(x) -> Just(x); _ -> Nothing }
+  match v.view { related-full-document-diagnostic-report-related-documents/FullDocumentDiagnosticReport(x) -> Just(x); _ -> Nothing }
 pub fun related-full-document-diagnostic-report-related-documents/as-unchanged-document-diagnostic-report(v: related-full-document-diagnostic-report-related-documents): maybe<unchanged-document-diagnostic-report>
-  match v.view { Related-full-document-diagnostic-report-related-documents-unchanged-document-diagnostic-report(x) -> Just(x); _ -> Nothing }
+  match v.view { related-full-document-diagnostic-report-related-documents/UnchangedDocumentDiagnosticReport(x) -> Just(x); _ -> Nothing }
 
 // A full diagnostic report with a set of related documents.
 pub fun related-full-document-diagnostic-report(items: list<diagnostic>, result-id: maybe<string> = Nothing, related-documents: maybe<list<(string, related-full-document-diagnostic-report-related-documents)>> = Nothing): related-full-document-diagnostic-report
@@ -172,23 +185,23 @@ pub fun unchanged-document-diagnostic-report/related-unchanged-document-diagnost
 
 // The alternative a `related-unchanged-document-diagnostic-report-related-documents` holds.
 pub type related-unchanged-document-diagnostic-report-related-documents-view
-  Related-unchanged-document-diagnostic-report-related-documents-full-document-diagnostic-report(full-document-diagnostic-report: full-document-diagnostic-report)
-  Related-unchanged-document-diagnostic-report-related-documents-unchanged-document-diagnostic-report(unchanged-document-diagnostic-report: unchanged-document-diagnostic-report)
+  related-unchanged-document-diagnostic-report-related-documents/FullDocumentDiagnosticReport(full-document-diagnostic-report: full-document-diagnostic-report)
+  related-unchanged-document-diagnostic-report-related-documents/UnchangedDocumentDiagnosticReport(unchanged-document-diagnostic-report: unchanged-document-diagnostic-report)
 
 pub fun related-unchanged-document-diagnostic-report-related-documents/view(v: related-unchanged-document-diagnostic-report-related-documents): related-unchanged-document-diagnostic-report-related-documents-view
   val j = unsafe/json(v)
-  if conforms(j, shape-full-document-diagnostic-report) then Related-unchanged-document-diagnostic-report-related-documents-full-document-diagnostic-report(unsafe/t-json(j))
-  else Related-unchanged-document-diagnostic-report-related-documents-unchanged-document-diagnostic-report(unsafe/t-json(j))
+  if conforms(j, shape-full-document-diagnostic-report) then related-unchanged-document-diagnostic-report-related-documents/FullDocumentDiagnosticReport(unsafe/t-json(j))
+  else related-unchanged-document-diagnostic-report-related-documents/UnchangedDocumentDiagnosticReport(unsafe/t-json(j))
 
 pub fun related-unchanged-document-diagnostic-report-related-documents/cases(v: related-unchanged-document-diagnostic-report-related-documents, full-document-diagnostic-report: full-document-diagnostic-report -> e a, unchanged-document-diagnostic-report: unchanged-document-diagnostic-report -> e a): e a
   match v.view
-    Related-unchanged-document-diagnostic-report-related-documents-full-document-diagnostic-report(x) -> full-document-diagnostic-report(x)
-    Related-unchanged-document-diagnostic-report-related-documents-unchanged-document-diagnostic-report(x) -> unchanged-document-diagnostic-report(x)
+    related-unchanged-document-diagnostic-report-related-documents/FullDocumentDiagnosticReport(x) -> full-document-diagnostic-report(x)
+    related-unchanged-document-diagnostic-report-related-documents/UnchangedDocumentDiagnosticReport(x) -> unchanged-document-diagnostic-report(x)
 
 pub fun related-unchanged-document-diagnostic-report-related-documents/as-full-document-diagnostic-report(v: related-unchanged-document-diagnostic-report-related-documents): maybe<full-document-diagnostic-report>
-  match v.view { Related-unchanged-document-diagnostic-report-related-documents-full-document-diagnostic-report(x) -> Just(x); _ -> Nothing }
+  match v.view { related-unchanged-document-diagnostic-report-related-documents/FullDocumentDiagnosticReport(x) -> Just(x); _ -> Nothing }
 pub fun related-unchanged-document-diagnostic-report-related-documents/as-unchanged-document-diagnostic-report(v: related-unchanged-document-diagnostic-report-related-documents): maybe<unchanged-document-diagnostic-report>
-  match v.view { Related-unchanged-document-diagnostic-report-related-documents-unchanged-document-diagnostic-report(x) -> Just(x); _ -> Nothing }
+  match v.view { related-unchanged-document-diagnostic-report-related-documents/UnchangedDocumentDiagnosticReport(x) -> Just(x); _ -> Nothing }
 
 // An unchanged diagnostic report with a set of related documents.
 pub fun related-unchanged-document-diagnostic-report(result-id: string, related-documents: maybe<list<(string, related-unchanged-document-diagnostic-report-related-documents)>> = Nothing): related-unchanged-document-diagnostic-report
@@ -201,25 +214,6 @@ pub fun related-unchanged-document-diagnostic-report/result-id(v: related-unchan
 pub fun related-unchanged-document-diagnostic-report/related-documents(v: related-unchanged-document-diagnostic-report): maybe<list<(string, related-unchanged-document-diagnostic-report-related-documents)>>
   j-opt(unsafe/json(v), "relatedDocuments", fn(x0) conforms(x0, SMap(shape-related-unchanged-document-diagnostic-report-related-documents)), fn(y) j-fields(y).list/map(fn((k0, x0)) (k0, unsafe/t-json(x0))))
 
-// A diagnostic report with a full set of problems.
-pub fun full-document-diagnostic-report(items: list<diagnostic>, result-id: maybe<string> = Nothing): full-document-diagnostic-report
-  unsafe/t-json(j-obj([Just(("kind", JSString("full"))), result-id.maybe/map(fn(y) ("resultId", JSString(y))), Just(("items", JSList(items.list/map(fn(x0) unsafe/json(x0)))))]))
-
-// An optional result id. If provided it will be sent on the next diagnostic request for the same document.
-pub fun full-document-diagnostic-report/result-id(v: full-document-diagnostic-report): maybe<string>
-  j-opt(unsafe/json(v), "resultId", fn(x0) conforms(x0, SString), fn(y) j-string(y))
-// The actual items.
-pub fun full-document-diagnostic-report/items(v: full-document-diagnostic-report): list<diagnostic>
-  j-list(j-req(unsafe/json(v), "items")).list/map(fn(x0) unsafe/t-json(x0))
-
-// A diagnostic report indicating that the last returned report is still accurate.
-pub fun unchanged-document-diagnostic-report(result-id: string): unchanged-document-diagnostic-report
-  unsafe/t-json(j-obj([Just(("kind", JSString("unchanged"))), Just(("resultId", JSString(result-id)))]))
-
-// A result id which will be sent on the next diagnostic request for the same document.
-pub fun unchanged-document-diagnostic-report/result-id(v: unchanged-document-diagnostic-report): string
-  j-string(j-req(unsafe/json(v), "resultId"))
-
 // A previous result id in a workspace pull request.
 pub fun previous-result-id(uri: string, value': string): previous-result-id
   unsafe/t-json(j-obj([Just(("uri", JSString(uri))), Just(("value", JSString(value')))]))
@@ -230,37 +224,6 @@ pub fun previous-result-id/uri(v: previous-result-id): string
 // The value of the previous result id.
 pub fun previous-result-id/value'(v: previous-result-id): string
   j-string(j-req(unsafe/json(v), "value"))
-
-// A full document diagnostic report for a workspace diagnostic result.
-pub fun workspace-full-document-diagnostic-report(items: list<diagnostic>, uri: string, version: maybe<int>, result-id: maybe<string> = Nothing): workspace-full-document-diagnostic-report
-  unsafe/t-json(j-obj([Just(("kind", JSString("full"))), result-id.maybe/map(fn(y) ("resultId", JSString(y))), Just(("items", JSList(items.list/map(fn(x0) unsafe/json(x0))))), Just(("uri", JSString(uri))), Just(("version", (match version { Just(x0) -> JSInt(x0); Nothing -> JSNull })))]))
-
-// An optional result id. If provided it will be sent on the next diagnostic request for the same document.
-pub fun workspace-full-document-diagnostic-report/result-id(v: workspace-full-document-diagnostic-report): maybe<string>
-  j-opt(unsafe/json(v), "resultId", fn(x0) conforms(x0, SString), fn(y) j-string(y))
-// The actual items.
-pub fun workspace-full-document-diagnostic-report/items(v: workspace-full-document-diagnostic-report): list<diagnostic>
-  j-list(j-req(unsafe/json(v), "items")).list/map(fn(x0) unsafe/t-json(x0))
-// The URI for which diagnostic information is reported.
-pub fun workspace-full-document-diagnostic-report/uri(v: workspace-full-document-diagnostic-report): string
-  j-string(j-req(unsafe/json(v), "uri"))
-// The version number for which the diagnostics are reported. If the document is not marked as open `null` can be provided.
-pub fun workspace-full-document-diagnostic-report/version(v: workspace-full-document-diagnostic-report): maybe<int>
-  (if j-is-null(j-req(unsafe/json(v), "version")) then Nothing else Just(j-int(j-req(unsafe/json(v), "version"))))
-
-// An unchanged document diagnostic report for a workspace diagnostic result.
-pub fun workspace-unchanged-document-diagnostic-report(result-id: string, uri: string, version: maybe<int>): workspace-unchanged-document-diagnostic-report
-  unsafe/t-json(j-obj([Just(("kind", JSString("unchanged"))), Just(("resultId", JSString(result-id))), Just(("uri", JSString(uri))), Just(("version", (match version { Just(x0) -> JSInt(x0); Nothing -> JSNull })))]))
-
-// A result id which will be sent on the next diagnostic request for the same document.
-pub fun workspace-unchanged-document-diagnostic-report/result-id(v: workspace-unchanged-document-diagnostic-report): string
-  j-string(j-req(unsafe/json(v), "resultId"))
-// The URI for which diagnostic information is reported.
-pub fun workspace-unchanged-document-diagnostic-report/uri(v: workspace-unchanged-document-diagnostic-report): string
-  j-string(j-req(unsafe/json(v), "uri"))
-// The version number for which the diagnostics are reported. If the document is not marked as open `null` can be provided.
-pub fun workspace-unchanged-document-diagnostic-report/version(v: workspace-unchanged-document-diagnostic-report): maybe<int>
-  (if j-is-null(j-req(unsafe/json(v), "version")) then Nothing else Just(j-int(j-req(unsafe/json(v), "version"))))
 
 // The document diagnostic request definition.
 pub val text-document-diagnostic : request<document-diagnostic-params, document-diagnostic-report> =

@@ -11,10 +11,23 @@
 module lsp/protocol/document-link
 
 pub import lsp/t-json
+pub import std/num/float64
 pub import lsp/message
-pub import lsp/protocol/types
+pub import lsp/protocol/basic
 import lsp/internal/codec
 import lsp/protocol/internal/validate
+
+// The parameters of a DocumentLinkRequest.
+pub type json-document-link-params
+pub alias document-link-params = t-json<json-document-link-params>
+
+// A document link is a range in a text document that links to an internal or external resource, like another text document or a web site.
+pub type json-document-link
+pub alias document-link = t-json<json-document-link>
+
+// Registration options for a DocumentLinkRequest.
+pub type json-document-link-registration-options
+pub alias document-link-registration-options = t-json<json-document-link-registration-options>
 
 // The parameters of a DocumentLinkRequest.
 pub fun document-link-params(text-document: text-document-identifier, work-done-token: maybe<progress-token> = Nothing, partial-result-token: maybe<progress-token> = Nothing): document-link-params
@@ -59,27 +72,6 @@ pub fun document-link-registration-options/work-done-progress(v: document-link-r
 // Document links have a resolve provider as well.
 pub fun document-link-registration-options/resolve-provider(v: document-link-registration-options): maybe<bool>
   j-opt(unsafe/json(v), "resolveProvider", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
-
-// Provider options for a DocumentLinkRequest.
-pub fun document-link-options(work-done-progress: maybe<bool> = Nothing, resolve-provider: maybe<bool> = Nothing): document-link-options
-  unsafe/t-json(j-obj([work-done-progress.maybe/map(fn(y) ("workDoneProgress", JSBool(y))), resolve-provider.maybe/map(fn(y) ("resolveProvider", JSBool(y)))]))
-
-pub fun document-link-options/work-done-progress(v: document-link-options): maybe<bool>
-  j-opt(unsafe/json(v), "workDoneProgress", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
-// Document links have a resolve provider as well.
-pub fun document-link-options/resolve-provider(v: document-link-options): maybe<bool>
-  j-opt(unsafe/json(v), "resolveProvider", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
-
-// The client capabilities of a DocumentLinkRequest.
-pub fun document-link-client-capabilities(dynamic-registration: maybe<bool> = Nothing, tooltip-support: maybe<bool> = Nothing): document-link-client-capabilities
-  unsafe/t-json(j-obj([dynamic-registration.maybe/map(fn(y) ("dynamicRegistration", JSBool(y))), tooltip-support.maybe/map(fn(y) ("tooltipSupport", JSBool(y)))]))
-
-// Whether document link supports dynamic registration.
-pub fun document-link-client-capabilities/dynamic-registration(v: document-link-client-capabilities): maybe<bool>
-  j-opt(unsafe/json(v), "dynamicRegistration", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
-// Whether the client supports the `tooltip` property on `DocumentLink`.
-pub fun document-link-client-capabilities/tooltip-support(v: document-link-client-capabilities): maybe<bool>
-  j-opt(unsafe/json(v), "tooltipSupport", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
 
 // A request to provide document links
 pub val text-document-document-link : request<document-link-params, maybe<list<document-link>>> =

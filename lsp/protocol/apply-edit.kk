@@ -11,10 +11,19 @@
 module lsp/protocol/apply-edit
 
 pub import lsp/t-json
+pub import std/num/float64
 pub import lsp/message
-pub import lsp/protocol/types
+pub import lsp/protocol/basic
 import lsp/internal/codec
 import lsp/protocol/internal/validate
+
+// The parameters passed via an apply workspace edit request.
+pub type json-apply-workspace-edit-params
+pub alias apply-workspace-edit-params = t-json<json-apply-workspace-edit-params>
+
+// The result returned from the apply workspace edit request.
+pub type json-apply-workspace-edit-result
+pub alias apply-workspace-edit-result = t-json<json-apply-workspace-edit-result>
 
 // The parameters passed via an apply workspace edit request.
 pub fun apply-workspace-edit-params(edit: workspace-edit, label: maybe<string> = Nothing): apply-workspace-edit-params
