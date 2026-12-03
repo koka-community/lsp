@@ -10,118 +10,60 @@
 
 module lsp/protocol/formatting
 
+pub import lsp/protocol/types/formatting
 pub import lsp/t-json
 pub import std/num/float64
 pub import lsp/message
 pub import lsp/protocol/basic
+import std/core/undiv
 import lsp/internal/codec
 import lsp/protocol/internal/validate
 
-// The parameters of a DocumentFormattingRequest.
-pub type json-document-formatting-params
-pub alias document-formatting-params = t-json<json-document-formatting-params>
+pub fun document-formatting-params/encode(x: document-formatting-params): div wire
+  lazy match x
+    DocumentFormattingParamsWire(w) -> w
+    _ -> match x
+      DocumentFormattingParams(f0, f1, f2) -> unsafe/wire(j-obj([f2.maybe/map(fn(y) ("workDoneToken", unsafe/wire-json(progress-token/encode(y)))), Just(("textDocument", unsafe/wire-json(text-document-identifier/encode(f0)))), Just(("options", unsafe/wire-json(formatting-options/encode(f1))))]))
 
-// The parameters of a DocumentRangeFormattingRequest.
-pub type json-document-range-formatting-params
-pub alias document-range-formatting-params = t-json<json-document-range-formatting-params>
+pub fun document-range-formatting-params/encode(x: document-range-formatting-params): div wire
+  lazy match x
+    DocumentRangeFormattingParamsWire(w) -> w
+    _ -> match x
+      DocumentRangeFormattingParams(f0, f1, f2, f3) -> unsafe/wire(j-obj([f3.maybe/map(fn(y) ("workDoneToken", unsafe/wire-json(progress-token/encode(y)))), Just(("textDocument", unsafe/wire-json(text-document-identifier/encode(f0)))), Just(("range", unsafe/wire-json(range/encode(f1)))), Just(("options", unsafe/wire-json(formatting-options/encode(f2))))]))
 
-// The parameters of a DocumentOnTypeFormattingRequest.
-pub type json-document-on-type-formatting-params
-pub alias document-on-type-formatting-params = t-json<json-document-on-type-formatting-params>
+pub fun document-on-type-formatting-params/encode(x: document-on-type-formatting-params): div wire
+  lazy match x
+    DocumentOnTypeFormattingParamsWire(w) -> w
+    _ -> match x
+      DocumentOnTypeFormattingParams(f0, f1, f2, f3) -> unsafe/wire(j-obj([Just(("textDocument", unsafe/wire-json(text-document-identifier/encode(f0)))), Just(("position", unsafe/wire-json(position/encode(f1)))), Just(("ch", JSString(f2))), Just(("options", unsafe/wire-json(formatting-options/encode(f3))))]))
 
-// Value-object describing what options formatting should use.
-pub type json-formatting-options
-pub alias formatting-options = t-json<json-formatting-options>
-
-// The parameters of a DocumentFormattingRequest.
-pub fun document-formatting-params(text-document: text-document-identifier, options: formatting-options, work-done-token: maybe<progress-token> = Nothing): document-formatting-params
-  unsafe/t-json(j-obj([work-done-token.maybe/map(fn(y) ("workDoneToken", unsafe/json(y))), Just(("textDocument", unsafe/json(text-document))), Just(("options", unsafe/json(options)))]))
-
-// An optional token that a server can use to report work done progress.
-pub fun document-formatting-params/work-done-token(v: document-formatting-params): maybe<progress-token>
-  j-opt(unsafe/json(v), "workDoneToken", fn(x0) conforms(x0, shape-progress-token), fn(y) unsafe/t-json(y))
-// The document to format.
-pub fun document-formatting-params/text-document(v: document-formatting-params): text-document-identifier
-  unsafe/t-json(j-req(unsafe/json(v), "textDocument"))
-// The format options.
-pub fun document-formatting-params/options(v: document-formatting-params): formatting-options
-  unsafe/t-json(j-req(unsafe/json(v), "options"))
-
-// The parameters of a DocumentRangeFormattingRequest.
-pub fun document-range-formatting-params(text-document: text-document-identifier, range: range, options: formatting-options, work-done-token: maybe<progress-token> = Nothing): document-range-formatting-params
-  unsafe/t-json(j-obj([work-done-token.maybe/map(fn(y) ("workDoneToken", unsafe/json(y))), Just(("textDocument", unsafe/json(text-document))), Just(("range", unsafe/json(range))), Just(("options", unsafe/json(options)))]))
-
-// An optional token that a server can use to report work done progress.
-pub fun document-range-formatting-params/work-done-token(v: document-range-formatting-params): maybe<progress-token>
-  j-opt(unsafe/json(v), "workDoneToken", fn(x0) conforms(x0, shape-progress-token), fn(y) unsafe/t-json(y))
-// The document to format.
-pub fun document-range-formatting-params/text-document(v: document-range-formatting-params): text-document-identifier
-  unsafe/t-json(j-req(unsafe/json(v), "textDocument"))
-// The range to format
-pub fun document-range-formatting-params/range(v: document-range-formatting-params): range
-  unsafe/t-json(j-req(unsafe/json(v), "range"))
-// The format options
-pub fun document-range-formatting-params/options(v: document-range-formatting-params): formatting-options
-  unsafe/t-json(j-req(unsafe/json(v), "options"))
-
-// The parameters of a DocumentOnTypeFormattingRequest.
-pub fun document-on-type-formatting-params(text-document: text-document-identifier, position: position, ch: string, options: formatting-options): document-on-type-formatting-params
-  unsafe/t-json(j-obj([Just(("textDocument", unsafe/json(text-document))), Just(("position", unsafe/json(position))), Just(("ch", JSString(ch))), Just(("options", unsafe/json(options)))]))
-
-// The document to format.
-pub fun document-on-type-formatting-params/text-document(v: document-on-type-formatting-params): text-document-identifier
-  unsafe/t-json(j-req(unsafe/json(v), "textDocument"))
-// The position around which the on type formatting should happen. This is not necessarily the exact position where the character denoted by the property `ch` got typed.
-pub fun document-on-type-formatting-params/position(v: document-on-type-formatting-params): position
-  unsafe/t-json(j-req(unsafe/json(v), "position"))
-// The character that has been typed that triggered the formatting on type request. That is not necessarily the last character that got inserted into the document since the client could auto insert characters as well (e.g. like automatic brace completion).
-pub fun document-on-type-formatting-params/ch(v: document-on-type-formatting-params): string
-  j-string(j-req(unsafe/json(v), "ch"))
-// The formatting options.
-pub fun document-on-type-formatting-params/options(v: document-on-type-formatting-params): formatting-options
-  unsafe/t-json(j-req(unsafe/json(v), "options"))
-
-// Value-object describing what options formatting should use.
-pub fun formatting-options(tab-size: int, insert-spaces: bool, trim-trailing-whitespace: maybe<bool> = Nothing, insert-final-newline: maybe<bool> = Nothing, trim-final-newlines: maybe<bool> = Nothing): formatting-options
-  unsafe/t-json(j-obj([Just(("tabSize", JSInt(tab-size))), Just(("insertSpaces", JSBool(insert-spaces))), trim-trailing-whitespace.maybe/map(fn(y) ("trimTrailingWhitespace", JSBool(y))), insert-final-newline.maybe/map(fn(y) ("insertFinalNewline", JSBool(y))), trim-final-newlines.maybe/map(fn(y) ("trimFinalNewlines", JSBool(y)))]))
-
-// Size of a tab in spaces.
-pub fun formatting-options/tab-size(v: formatting-options): int
-  j-int(j-req(unsafe/json(v), "tabSize"))
-// Prefer spaces over tabs.
-pub fun formatting-options/insert-spaces(v: formatting-options): bool
-  j-bool(j-req(unsafe/json(v), "insertSpaces"))
-// Trim trailing whitespace on a line.
-pub fun formatting-options/trim-trailing-whitespace(v: formatting-options): maybe<bool>
-  j-opt(unsafe/json(v), "trimTrailingWhitespace", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
-// Insert a newline character at the end of the file if one does not exist.
-pub fun formatting-options/insert-final-newline(v: formatting-options): maybe<bool>
-  j-opt(unsafe/json(v), "insertFinalNewline", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
-// Trim all newlines after the final newline at the end of the file.
-pub fun formatting-options/trim-final-newlines(v: formatting-options): maybe<bool>
-  j-opt(unsafe/json(v), "trimFinalNewlines", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
+pub fun formatting-options/encode(x: formatting-options): div wire
+  lazy match x
+    FormattingOptionsWire(w) -> w
+    _ -> match x
+      FormattingOptions(f0, f1, f2, f3, f4) -> unsafe/wire(j-obj([Just(("tabSize", JSInt(f0))), Just(("insertSpaces", JSBool(f1))), f2.maybe/map(fn(y) ("trimTrailingWhitespace", JSBool(y))), f3.maybe/map(fn(y) ("insertFinalNewline", JSBool(y))), f4.maybe/map(fn(y) ("trimFinalNewlines", JSBool(y)))]))
 
 // A request to format a whole document.
 pub val text-document-formatting : request<document-formatting-params, maybe<list<text-edit>>> =
   unsafe/request("textDocument/formatting",
-    fn(j) if conforms(j, shape-document-formatting-params) then Just(unsafe/t-json(j)) else Nothing,
-    fn(x) unsafe/json(x),
-    fn(j) if conforms(j, SNullable(SList(shape-text-edit))) then Just((if j-is-null(j) then Nothing else Just(j-list(j).list/map(fn(x0) unsafe/t-json(x0))))) else Nothing,
-    fn(x) (match x { Just(x0) -> JSList(x0.list/map(fn(x1) unsafe/json(x1))); Nothing -> JSNull }))
+    fn(j) if conforms(j, shape-document-formatting-params) then Just(DocumentFormattingParamsWire(unsafe/wire(j))) else Nothing,
+    fn(x) pretend-no-div(fn() unsafe/wire-json(document-formatting-params/encode(x))),
+    fn(j) if conforms(j, SNullable(SList(shape-text-edit))) then Just((if j-is-null(j) then Nothing else Just(j-list(j).list/map(fn(x0) TextEditWire(unsafe/wire(x0)))))) else Nothing,
+    fn(x) pretend-no-div(fn() (match x { Just(x0) -> JSList(x0.list/map(fn(x1) unsafe/wire-json(text-edit/encode(x1)))); Nothing -> JSNull })))
 
 // A request to format a range in a document.
 pub val text-document-range-formatting : request<document-range-formatting-params, maybe<list<text-edit>>> =
   unsafe/request("textDocument/rangeFormatting",
-    fn(j) if conforms(j, shape-document-range-formatting-params) then Just(unsafe/t-json(j)) else Nothing,
-    fn(x) unsafe/json(x),
-    fn(j) if conforms(j, SNullable(SList(shape-text-edit))) then Just((if j-is-null(j) then Nothing else Just(j-list(j).list/map(fn(x0) unsafe/t-json(x0))))) else Nothing,
-    fn(x) (match x { Just(x0) -> JSList(x0.list/map(fn(x1) unsafe/json(x1))); Nothing -> JSNull }))
+    fn(j) if conforms(j, shape-document-range-formatting-params) then Just(DocumentRangeFormattingParamsWire(unsafe/wire(j))) else Nothing,
+    fn(x) pretend-no-div(fn() unsafe/wire-json(document-range-formatting-params/encode(x))),
+    fn(j) if conforms(j, SNullable(SList(shape-text-edit))) then Just((if j-is-null(j) then Nothing else Just(j-list(j).list/map(fn(x0) TextEditWire(unsafe/wire(x0)))))) else Nothing,
+    fn(x) pretend-no-div(fn() (match x { Just(x0) -> JSList(x0.list/map(fn(x1) unsafe/wire-json(text-edit/encode(x1)))); Nothing -> JSNull })))
 
 // A request to format a document on type.
 pub val text-document-on-type-formatting : request<document-on-type-formatting-params, maybe<list<text-edit>>> =
   unsafe/request("textDocument/onTypeFormatting",
-    fn(j) if conforms(j, shape-document-on-type-formatting-params) then Just(unsafe/t-json(j)) else Nothing,
-    fn(x) unsafe/json(x),
-    fn(j) if conforms(j, SNullable(SList(shape-text-edit))) then Just((if j-is-null(j) then Nothing else Just(j-list(j).list/map(fn(x0) unsafe/t-json(x0))))) else Nothing,
-    fn(x) (match x { Just(x0) -> JSList(x0.list/map(fn(x1) unsafe/json(x1))); Nothing -> JSNull }))
+    fn(j) if conforms(j, shape-document-on-type-formatting-params) then Just(DocumentOnTypeFormattingParamsWire(unsafe/wire(j))) else Nothing,
+    fn(x) pretend-no-div(fn() unsafe/wire-json(document-on-type-formatting-params/encode(x))),
+    fn(j) if conforms(j, SNullable(SList(shape-text-edit))) then Just((if j-is-null(j) then Nothing else Just(j-list(j).list/map(fn(x0) TextEditWire(unsafe/wire(x0)))))) else Nothing,
+    fn(x) pretend-no-div(fn() (match x { Just(x0) -> JSList(x0.list/map(fn(x1) unsafe/wire-json(text-edit/encode(x1)))); Nothing -> JSNull })))
 

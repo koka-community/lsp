@@ -10,127 +10,90 @@
 
 module lsp/protocol/file-operations
 
+pub import lsp/protocol/types/file-operations
 pub import lsp/t-json
 pub import std/num/float64
 pub import lsp/message
 pub import lsp/protocol/basic
+import std/core/undiv
 import lsp/internal/codec
 import lsp/protocol/internal/validate
 
-// The parameters sent in notifications/requests for user-initiated creation of files.
-pub type json-create-files-params
-pub alias create-files-params = t-json<json-create-files-params>
+pub fun create-files-params/encode(x: create-files-params): div wire
+  lazy match x
+    CreateFilesParamsWire(w) -> w
+    _ -> match x
+      CreateFilesParams(f0) -> unsafe/wire(j-obj([Just(("files", JSList(f0.list/map(fn(x0) unsafe/wire-json(file-create/encode(x0))))))]))
 
-// The parameters sent in notifications/requests for user-initiated renames of files.
-pub type json-rename-files-params
-pub alias rename-files-params = t-json<json-rename-files-params>
+pub fun rename-files-params/encode(x: rename-files-params): div wire
+  lazy match x
+    RenameFilesParamsWire(w) -> w
+    _ -> match x
+      RenameFilesParams(f0) -> unsafe/wire(j-obj([Just(("files", JSList(f0.list/map(fn(x0) unsafe/wire-json(file-rename/encode(x0))))))]))
 
-// The parameters sent in notifications/requests for user-initiated deletes of files.
-pub type json-delete-files-params
-pub alias delete-files-params = t-json<json-delete-files-params>
+pub fun delete-files-params/encode(x: delete-files-params): div wire
+  lazy match x
+    DeleteFilesParamsWire(w) -> w
+    _ -> match x
+      DeleteFilesParams(f0) -> unsafe/wire(j-obj([Just(("files", JSList(f0.list/map(fn(x0) unsafe/wire-json(file-delete/encode(x0))))))]))
 
-// Represents information on a file/folder create.
-pub type json-file-create
-pub alias file-create = t-json<json-file-create>
+pub fun file-create/encode(x: file-create): div wire
+  lazy match x
+    FileCreateWire(w) -> w
+    _ -> match x
+      FileCreate(f0) -> unsafe/wire(j-obj([Just(("uri", JSString(f0)))]))
 
-// Represents information on a file/folder rename.
-pub type json-file-rename
-pub alias file-rename = t-json<json-file-rename>
+pub fun file-rename/encode(x: file-rename): div wire
+  lazy match x
+    FileRenameWire(w) -> w
+    _ -> match x
+      FileRename(f0, f1) -> unsafe/wire(j-obj([Just(("oldUri", JSString(f0))), Just(("newUri", JSString(f1)))]))
 
-// Represents information on a file/folder delete.
-pub type json-file-delete
-pub alias file-delete = t-json<json-file-delete>
-
-// The parameters sent in notifications/requests for user-initiated creation of files.
-pub fun create-files-params(files: list<file-create>): create-files-params
-  unsafe/t-json(j-obj([Just(("files", JSList(files.list/map(fn(x0) unsafe/json(x0)))))]))
-
-// An array of all files/folders created in this operation.
-pub fun create-files-params/files(v: create-files-params): list<file-create>
-  j-list(j-req(unsafe/json(v), "files")).list/map(fn(x0) unsafe/t-json(x0))
-
-// The parameters sent in notifications/requests for user-initiated renames of files.
-pub fun rename-files-params(files: list<file-rename>): rename-files-params
-  unsafe/t-json(j-obj([Just(("files", JSList(files.list/map(fn(x0) unsafe/json(x0)))))]))
-
-// An array of all files/folders renamed in this operation. When a folder is renamed, only the folder will be included, and not its children.
-pub fun rename-files-params/files(v: rename-files-params): list<file-rename>
-  j-list(j-req(unsafe/json(v), "files")).list/map(fn(x0) unsafe/t-json(x0))
-
-// The parameters sent in notifications/requests for user-initiated deletes of files.
-pub fun delete-files-params(files: list<file-delete>): delete-files-params
-  unsafe/t-json(j-obj([Just(("files", JSList(files.list/map(fn(x0) unsafe/json(x0)))))]))
-
-// An array of all files/folders deleted in this operation.
-pub fun delete-files-params/files(v: delete-files-params): list<file-delete>
-  j-list(j-req(unsafe/json(v), "files")).list/map(fn(x0) unsafe/t-json(x0))
-
-// Represents information on a file/folder create.
-pub fun file-create(uri: string): file-create
-  unsafe/t-json(j-obj([Just(("uri", JSString(uri)))]))
-
-// A file:// URI for the location of the file/folder being created.
-pub fun file-create/uri(v: file-create): string
-  j-string(j-req(unsafe/json(v), "uri"))
-
-// Represents information on a file/folder rename.
-pub fun file-rename(old-uri: string, new-uri: string): file-rename
-  unsafe/t-json(j-obj([Just(("oldUri", JSString(old-uri))), Just(("newUri", JSString(new-uri)))]))
-
-// A file:// URI for the original location of the file/folder being renamed.
-pub fun file-rename/old-uri(v: file-rename): string
-  j-string(j-req(unsafe/json(v), "oldUri"))
-// A file:// URI for the new location of the file/folder being renamed.
-pub fun file-rename/new-uri(v: file-rename): string
-  j-string(j-req(unsafe/json(v), "newUri"))
-
-// Represents information on a file/folder delete.
-pub fun file-delete(uri: string): file-delete
-  unsafe/t-json(j-obj([Just(("uri", JSString(uri)))]))
-
-// A file:// URI for the location of the file/folder being deleted.
-pub fun file-delete/uri(v: file-delete): string
-  j-string(j-req(unsafe/json(v), "uri"))
+pub fun file-delete/encode(x: file-delete): div wire
+  lazy match x
+    FileDeleteWire(w) -> w
+    _ -> match x
+      FileDelete(f0) -> unsafe/wire(j-obj([Just(("uri", JSString(f0)))]))
 
 // The will create files request is sent from the client to the server before files are actually created as long as the creation is triggered from within the client.
 pub val workspace-will-create-files : request<create-files-params, maybe<workspace-edit>> =
   unsafe/request("workspace/willCreateFiles",
-    fn(j) if conforms(j, shape-create-files-params) then Just(unsafe/t-json(j)) else Nothing,
-    fn(x) unsafe/json(x),
-    fn(j) if conforms(j, SNullable(shape-workspace-edit)) then Just((if j-is-null(j) then Nothing else Just(unsafe/t-json(j)))) else Nothing,
-    fn(x) (match x { Just(x0) -> unsafe/json(x0); Nothing -> JSNull }))
+    fn(j) if conforms(j, shape-create-files-params) then Just(CreateFilesParamsWire(unsafe/wire(j))) else Nothing,
+    fn(x) pretend-no-div(fn() unsafe/wire-json(create-files-params/encode(x))),
+    fn(j) if conforms(j, SNullable(shape-workspace-edit)) then Just((if j-is-null(j) then Nothing else Just(WorkspaceEditWire(unsafe/wire(j))))) else Nothing,
+    fn(x) pretend-no-div(fn() (match x { Just(x0) -> unsafe/wire-json(workspace-edit/encode(x0)); Nothing -> JSNull })))
 
 // The will rename files request is sent from the client to the server before files are actually renamed as long as the rename is triggered from within the client.
 pub val workspace-will-rename-files : request<rename-files-params, maybe<workspace-edit>> =
   unsafe/request("workspace/willRenameFiles",
-    fn(j) if conforms(j, shape-rename-files-params) then Just(unsafe/t-json(j)) else Nothing,
-    fn(x) unsafe/json(x),
-    fn(j) if conforms(j, SNullable(shape-workspace-edit)) then Just((if j-is-null(j) then Nothing else Just(unsafe/t-json(j)))) else Nothing,
-    fn(x) (match x { Just(x0) -> unsafe/json(x0); Nothing -> JSNull }))
+    fn(j) if conforms(j, shape-rename-files-params) then Just(RenameFilesParamsWire(unsafe/wire(j))) else Nothing,
+    fn(x) pretend-no-div(fn() unsafe/wire-json(rename-files-params/encode(x))),
+    fn(j) if conforms(j, SNullable(shape-workspace-edit)) then Just((if j-is-null(j) then Nothing else Just(WorkspaceEditWire(unsafe/wire(j))))) else Nothing,
+    fn(x) pretend-no-div(fn() (match x { Just(x0) -> unsafe/wire-json(workspace-edit/encode(x0)); Nothing -> JSNull })))
 
 // The did delete files notification is sent from the client to the server when files were deleted from within the client.
 pub val workspace-will-delete-files : request<delete-files-params, maybe<workspace-edit>> =
   unsafe/request("workspace/willDeleteFiles",
-    fn(j) if conforms(j, shape-delete-files-params) then Just(unsafe/t-json(j)) else Nothing,
-    fn(x) unsafe/json(x),
-    fn(j) if conforms(j, SNullable(shape-workspace-edit)) then Just((if j-is-null(j) then Nothing else Just(unsafe/t-json(j)))) else Nothing,
-    fn(x) (match x { Just(x0) -> unsafe/json(x0); Nothing -> JSNull }))
+    fn(j) if conforms(j, shape-delete-files-params) then Just(DeleteFilesParamsWire(unsafe/wire(j))) else Nothing,
+    fn(x) pretend-no-div(fn() unsafe/wire-json(delete-files-params/encode(x))),
+    fn(j) if conforms(j, SNullable(shape-workspace-edit)) then Just((if j-is-null(j) then Nothing else Just(WorkspaceEditWire(unsafe/wire(j))))) else Nothing,
+    fn(x) pretend-no-div(fn() (match x { Just(x0) -> unsafe/wire-json(workspace-edit/encode(x0)); Nothing -> JSNull })))
 
 // The did create files notification is sent from the client to the server when files were created from within the client.
 pub val workspace-did-create-files : notification<create-files-params> =
   unsafe/notification("workspace/didCreateFiles",
-    fn(j) if conforms(j, shape-create-files-params) then Just(unsafe/t-json(j)) else Nothing,
-    fn(x) unsafe/json(x))
+    fn(j) if conforms(j, shape-create-files-params) then Just(CreateFilesParamsWire(unsafe/wire(j))) else Nothing,
+    fn(x) pretend-no-div(fn() unsafe/wire-json(create-files-params/encode(x))))
 
 // The did rename files notification is sent from the client to the server when files were renamed from within the client.
 pub val workspace-did-rename-files : notification<rename-files-params> =
   unsafe/notification("workspace/didRenameFiles",
-    fn(j) if conforms(j, shape-rename-files-params) then Just(unsafe/t-json(j)) else Nothing,
-    fn(x) unsafe/json(x))
+    fn(j) if conforms(j, shape-rename-files-params) then Just(RenameFilesParamsWire(unsafe/wire(j))) else Nothing,
+    fn(x) pretend-no-div(fn() unsafe/wire-json(rename-files-params/encode(x))))
 
 // The will delete files request is sent from the client to the server before files are actually deleted as long as the deletion is triggered from within the client.
 pub val workspace-did-delete-files : notification<delete-files-params> =
   unsafe/notification("workspace/didDeleteFiles",
-    fn(j) if conforms(j, shape-delete-files-params) then Just(unsafe/t-json(j)) else Nothing,
-    fn(x) unsafe/json(x))
+    fn(j) if conforms(j, shape-delete-files-params) then Just(DeleteFilesParamsWire(unsafe/wire(j))) else Nothing,
+    fn(x) pretend-no-div(fn() unsafe/wire-json(delete-files-params/encode(x))))
 

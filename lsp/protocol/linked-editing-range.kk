@@ -10,49 +10,32 @@
 
 module lsp/protocol/linked-editing-range
 
+pub import lsp/protocol/types/linked-editing-range
 pub import lsp/t-json
 pub import std/num/float64
 pub import lsp/message
 pub import lsp/protocol/basic
+import std/core/undiv
 import lsp/internal/codec
 import lsp/protocol/internal/validate
 
-pub type json-linked-editing-range-params
-pub alias linked-editing-range-params = t-json<json-linked-editing-range-params>
+pub fun linked-editing-range-params/encode(x: linked-editing-range-params): div wire
+  lazy match x
+    LinkedEditingRangeParamsWire(w) -> w
+    _ -> match x
+      LinkedEditingRangeParams(f0, f1, f2) -> unsafe/wire(j-obj([Just(("textDocument", unsafe/wire-json(text-document-identifier/encode(f0)))), Just(("position", unsafe/wire-json(position/encode(f1)))), f2.maybe/map(fn(y) ("workDoneToken", unsafe/wire-json(progress-token/encode(y))))]))
 
-// The result of a linked editing range request.
-pub type json-linked-editing-ranges
-pub alias linked-editing-ranges = t-json<json-linked-editing-ranges>
-
-pub fun linked-editing-range-params(text-document: text-document-identifier, position: position, work-done-token: maybe<progress-token> = Nothing): linked-editing-range-params
-  unsafe/t-json(j-obj([Just(("textDocument", unsafe/json(text-document))), Just(("position", unsafe/json(position))), work-done-token.maybe/map(fn(y) ("workDoneToken", unsafe/json(y)))]))
-
-// The text document.
-pub fun linked-editing-range-params/text-document(v: linked-editing-range-params): text-document-identifier
-  unsafe/t-json(j-req(unsafe/json(v), "textDocument"))
-// The position inside the text document.
-pub fun linked-editing-range-params/position(v: linked-editing-range-params): position
-  unsafe/t-json(j-req(unsafe/json(v), "position"))
-// An optional token that a server can use to report work done progress.
-pub fun linked-editing-range-params/work-done-token(v: linked-editing-range-params): maybe<progress-token>
-  j-opt(unsafe/json(v), "workDoneToken", fn(x0) conforms(x0, shape-progress-token), fn(y) unsafe/t-json(y))
-
-// The result of a linked editing range request.
-pub fun linked-editing-ranges(ranges: list<range>, word-pattern: maybe<string> = Nothing): linked-editing-ranges
-  unsafe/t-json(j-obj([Just(("ranges", JSList(ranges.list/map(fn(x0) unsafe/json(x0))))), word-pattern.maybe/map(fn(y) ("wordPattern", JSString(y)))]))
-
-// A list of ranges that can be edited together. The ranges must have identical length and contain identical text content. The ranges cannot overlap.
-pub fun linked-editing-ranges/ranges(v: linked-editing-ranges): list<range>
-  j-list(j-req(unsafe/json(v), "ranges")).list/map(fn(x0) unsafe/t-json(x0))
-// An optional word pattern (regular expression) that describes valid contents for the given ranges. If no pattern is provided, the client configuration's word pattern will be used.
-pub fun linked-editing-ranges/word-pattern(v: linked-editing-ranges): maybe<string>
-  j-opt(unsafe/json(v), "wordPattern", fn(x0) conforms(x0, SString), fn(y) j-string(y))
+pub fun linked-editing-ranges/encode(x: linked-editing-ranges): div wire
+  lazy match x
+    LinkedEditingRangesWire(w) -> w
+    _ -> match x
+      LinkedEditingRanges(f0, f1) -> unsafe/wire(j-obj([Just(("ranges", JSList(f0.list/map(fn(x0) unsafe/wire-json(range/encode(x0)))))), f1.maybe/map(fn(y) ("wordPattern", JSString(y)))]))
 
 // A request to provide ranges that can be edited together.
 pub val text-document-linked-editing-range : request<linked-editing-range-params, maybe<linked-editing-ranges>> =
   unsafe/request("textDocument/linkedEditingRange",
-    fn(j) if conforms(j, shape-linked-editing-range-params) then Just(unsafe/t-json(j)) else Nothing,
-    fn(x) unsafe/json(x),
-    fn(j) if conforms(j, SNullable(shape-linked-editing-ranges)) then Just((if j-is-null(j) then Nothing else Just(unsafe/t-json(j)))) else Nothing,
-    fn(x) (match x { Just(x0) -> unsafe/json(x0); Nothing -> JSNull }))
+    fn(j) if conforms(j, shape-linked-editing-range-params) then Just(LinkedEditingRangeParamsWire(unsafe/wire(j))) else Nothing,
+    fn(x) pretend-no-div(fn() unsafe/wire-json(linked-editing-range-params/encode(x))),
+    fn(j) if conforms(j, SNullable(shape-linked-editing-ranges)) then Just((if j-is-null(j) then Nothing else Just(LinkedEditingRangesWire(unsafe/wire(j))))) else Nothing,
+    fn(x) pretend-no-div(fn() (match x { Just(x0) -> unsafe/wire-json(linked-editing-ranges/encode(x0)); Nothing -> JSNull })))
 

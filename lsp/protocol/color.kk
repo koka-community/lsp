@@ -10,120 +10,58 @@
 
 module lsp/protocol/color
 
+pub import lsp/protocol/types/color
 pub import lsp/t-json
 pub import std/num/float64
 pub import lsp/message
 pub import lsp/protocol/basic
+import std/core/undiv
 import lsp/internal/codec
 import lsp/protocol/internal/validate
 
-// Parameters for a DocumentColorRequest.
-pub type json-document-color-params
-pub alias document-color-params = t-json<json-document-color-params>
+pub fun document-color-params/encode(x: document-color-params): div wire
+  lazy match x
+    DocumentColorParamsWire(w) -> w
+    _ -> match x
+      DocumentColorParams(f0, f1, f2) -> unsafe/wire(j-obj([f1.maybe/map(fn(y) ("workDoneToken", unsafe/wire-json(progress-token/encode(y)))), f2.maybe/map(fn(y) ("partialResultToken", unsafe/wire-json(progress-token/encode(y)))), Just(("textDocument", unsafe/wire-json(text-document-identifier/encode(f0))))]))
 
-// Represents a color range from a document.
-pub type json-color-information
-pub alias color-information = t-json<json-color-information>
+pub fun color-information/encode(x: color-information): div wire
+  lazy match x
+    ColorInformationWire(w) -> w
+    _ -> match x
+      ColorInformation(f0, f1) -> unsafe/wire(j-obj([Just(("range", unsafe/wire-json(range/encode(f0)))), Just(("color", unsafe/wire-json(color/encode(f1))))]))
 
-// Parameters for a ColorPresentationRequest.
-pub type json-color-presentation-params
-pub alias color-presentation-params = t-json<json-color-presentation-params>
+pub fun color-presentation-params/encode(x: color-presentation-params): div wire
+  lazy match x
+    ColorPresentationParamsWire(w) -> w
+    _ -> match x
+      ColorPresentationParams(f0, f1, f2, f3, f4) -> unsafe/wire(j-obj([f3.maybe/map(fn(y) ("workDoneToken", unsafe/wire-json(progress-token/encode(y)))), f4.maybe/map(fn(y) ("partialResultToken", unsafe/wire-json(progress-token/encode(y)))), Just(("textDocument", unsafe/wire-json(text-document-identifier/encode(f0)))), Just(("color", unsafe/wire-json(color/encode(f1)))), Just(("range", unsafe/wire-json(range/encode(f2))))]))
 
-pub type json-color-presentation
-pub alias color-presentation = t-json<json-color-presentation>
+pub fun color-presentation/encode(x: color-presentation): div wire
+  lazy match x
+    ColorPresentationWire(w) -> w
+    _ -> match x
+      ColorPresentation(f0, f1, f2) -> unsafe/wire(j-obj([Just(("label", JSString(f0))), f1.maybe/map(fn(y) ("textEdit", unsafe/wire-json(text-edit/encode(y)))), f2.maybe/map(fn(y) ("additionalTextEdits", JSList(y.list/map(fn(x0) unsafe/wire-json(text-edit/encode(x0))))))]))
 
-// Represents a color in RGBA space.
-pub type json-color
-pub alias color = t-json<json-color>
-
-// Parameters for a DocumentColorRequest.
-pub fun document-color-params(text-document: text-document-identifier, work-done-token: maybe<progress-token> = Nothing, partial-result-token: maybe<progress-token> = Nothing): document-color-params
-  unsafe/t-json(j-obj([work-done-token.maybe/map(fn(y) ("workDoneToken", unsafe/json(y))), partial-result-token.maybe/map(fn(y) ("partialResultToken", unsafe/json(y))), Just(("textDocument", unsafe/json(text-document)))]))
-
-// An optional token that a server can use to report work done progress.
-pub fun document-color-params/work-done-token(v: document-color-params): maybe<progress-token>
-  j-opt(unsafe/json(v), "workDoneToken", fn(x0) conforms(x0, shape-progress-token), fn(y) unsafe/t-json(y))
-// An optional token that a server can use to report partial results (e.g. streaming) to the client.
-pub fun document-color-params/partial-result-token(v: document-color-params): maybe<progress-token>
-  j-opt(unsafe/json(v), "partialResultToken", fn(x0) conforms(x0, shape-progress-token), fn(y) unsafe/t-json(y))
-// The text document.
-pub fun document-color-params/text-document(v: document-color-params): text-document-identifier
-  unsafe/t-json(j-req(unsafe/json(v), "textDocument"))
-
-// Represents a color range from a document.
-pub fun color-information(range: range, color: color): color-information
-  unsafe/t-json(j-obj([Just(("range", unsafe/json(range))), Just(("color", unsafe/json(color)))]))
-
-// The range in the document where this color appears.
-pub fun color-information/range(v: color-information): range
-  unsafe/t-json(j-req(unsafe/json(v), "range"))
-// The actual color value for this color range.
-pub fun color-information/color(v: color-information): color
-  unsafe/t-json(j-req(unsafe/json(v), "color"))
-
-// Parameters for a ColorPresentationRequest.
-pub fun color-presentation-params(text-document: text-document-identifier, color: color, range: range, work-done-token: maybe<progress-token> = Nothing, partial-result-token: maybe<progress-token> = Nothing): color-presentation-params
-  unsafe/t-json(j-obj([work-done-token.maybe/map(fn(y) ("workDoneToken", unsafe/json(y))), partial-result-token.maybe/map(fn(y) ("partialResultToken", unsafe/json(y))), Just(("textDocument", unsafe/json(text-document))), Just(("color", unsafe/json(color))), Just(("range", unsafe/json(range)))]))
-
-// An optional token that a server can use to report work done progress.
-pub fun color-presentation-params/work-done-token(v: color-presentation-params): maybe<progress-token>
-  j-opt(unsafe/json(v), "workDoneToken", fn(x0) conforms(x0, shape-progress-token), fn(y) unsafe/t-json(y))
-// An optional token that a server can use to report partial results (e.g. streaming) to the client.
-pub fun color-presentation-params/partial-result-token(v: color-presentation-params): maybe<progress-token>
-  j-opt(unsafe/json(v), "partialResultToken", fn(x0) conforms(x0, shape-progress-token), fn(y) unsafe/t-json(y))
-// The text document.
-pub fun color-presentation-params/text-document(v: color-presentation-params): text-document-identifier
-  unsafe/t-json(j-req(unsafe/json(v), "textDocument"))
-// The color to request presentations for.
-pub fun color-presentation-params/color(v: color-presentation-params): color
-  unsafe/t-json(j-req(unsafe/json(v), "color"))
-// The range where the color would be inserted. Serves as a context.
-pub fun color-presentation-params/range(v: color-presentation-params): range
-  unsafe/t-json(j-req(unsafe/json(v), "range"))
-
-pub fun color-presentation(label: string, text-edit: maybe<text-edit> = Nothing, additional-text-edits: maybe<list<text-edit>> = Nothing): color-presentation
-  unsafe/t-json(j-obj([Just(("label", JSString(label))), text-edit.maybe/map(fn(y) ("textEdit", unsafe/json(y))), additional-text-edits.maybe/map(fn(y) ("additionalTextEdits", JSList(y.list/map(fn(x0) unsafe/json(x0)))))]))
-
-// The label of this color presentation. It will be shown on the color picker header. By default this is also the text that is inserted when selecting this color presentation.
-pub fun color-presentation/label(v: color-presentation): string
-  j-string(j-req(unsafe/json(v), "label"))
-// An TextEdit edit which is applied to a document when selecting this presentation for the color.  When `falsy` the ColorPresentation.label label is used.
-pub fun color-presentation/text-edit(v: color-presentation): maybe<text-edit>
-  j-opt(unsafe/json(v), "textEdit", fn(x0) conforms(x0, shape-text-edit), fn(y) unsafe/t-json(y))
-// An optional array of additional TextEdit text edits that are applied when selecting this color presentation. Edits must not overlap with the main ColorPresentation.textEdit edit nor with themselves.
-pub fun color-presentation/additional-text-edits(v: color-presentation): maybe<list<text-edit>>
-  j-opt(unsafe/json(v), "additionalTextEdits", fn(x0) conforms(x0, SList(shape-text-edit)), fn(y) j-list(y).list/map(fn(x0) unsafe/t-json(x0)))
-
-// Represents a color in RGBA space.
-pub fun color(red: float64, green: float64, blue: float64, alpha: float64): color
-  unsafe/t-json(j-obj([Just(("red", JSNum(red))), Just(("green", JSNum(green))), Just(("blue", JSNum(blue))), Just(("alpha", JSNum(alpha)))]))
-
-// The red component of this color in the range [0-1].
-pub fun color/red(v: color): float64
-  j-num(j-req(unsafe/json(v), "red"))
-// The green component of this color in the range [0-1].
-pub fun color/green(v: color): float64
-  j-num(j-req(unsafe/json(v), "green"))
-// The blue component of this color in the range [0-1].
-pub fun color/blue(v: color): float64
-  j-num(j-req(unsafe/json(v), "blue"))
-// The alpha component of this color in the range [0-1].
-pub fun color/alpha(v: color): float64
-  j-num(j-req(unsafe/json(v), "alpha"))
+pub fun color/encode(x: color): div wire
+  lazy match x
+    ColorWire(w) -> w
+    _ -> match x
+      Color(f0, f1, f2, f3) -> unsafe/wire(j-obj([Just(("red", JSNum(f0))), Just(("green", JSNum(f1))), Just(("blue", JSNum(f2))), Just(("alpha", JSNum(f3)))]))
 
 // A request to list all color symbols found in a given text document. The request's parameter is of type DocumentColorParams the response is of type ColorInformation ColorInformation[] or a Thenable that resolves to such.
 pub val text-document-document-color : request<document-color-params, list<color-information>> =
   unsafe/request("textDocument/documentColor",
-    fn(j) if conforms(j, shape-document-color-params) then Just(unsafe/t-json(j)) else Nothing,
-    fn(x) unsafe/json(x),
-    fn(j) if conforms(j, SList(shape-color-information)) then Just(j-list(j).list/map(fn(x0) unsafe/t-json(x0))) else Nothing,
-    fn(x) JSList(x.list/map(fn(x0) unsafe/json(x0))))
+    fn(j) if conforms(j, shape-document-color-params) then Just(DocumentColorParamsWire(unsafe/wire(j))) else Nothing,
+    fn(x) pretend-no-div(fn() unsafe/wire-json(document-color-params/encode(x))),
+    fn(j) if conforms(j, SList(shape-color-information)) then Just(j-list(j).list/map(fn(x0) ColorInformationWire(unsafe/wire(x0)))) else Nothing,
+    fn(x) pretend-no-div(fn() JSList(x.list/map(fn(x0) unsafe/wire-json(color-information/encode(x0))))))
 
 // A request to list all presentation for a color. The request's parameter is of type ColorPresentationParams the response is of type ColorInformation ColorInformation[] or a Thenable that resolves to such.
 pub val text-document-color-presentation : request<color-presentation-params, list<color-presentation>> =
   unsafe/request("textDocument/colorPresentation",
-    fn(j) if conforms(j, shape-color-presentation-params) then Just(unsafe/t-json(j)) else Nothing,
-    fn(x) unsafe/json(x),
-    fn(j) if conforms(j, SList(shape-color-presentation)) then Just(j-list(j).list/map(fn(x0) unsafe/t-json(x0))) else Nothing,
-    fn(x) JSList(x.list/map(fn(x0) unsafe/json(x0))))
+    fn(j) if conforms(j, shape-color-presentation-params) then Just(ColorPresentationParamsWire(unsafe/wire(j))) else Nothing,
+    fn(x) pretend-no-div(fn() unsafe/wire-json(color-presentation-params/encode(x))),
+    fn(j) if conforms(j, SList(shape-color-presentation)) then Just(j-list(j).list/map(fn(x0) ColorPresentationWire(unsafe/wire(x0)))) else Nothing,
+    fn(x) pretend-no-div(fn() JSList(x.list/map(fn(x0) unsafe/wire-json(color-presentation/encode(x0))))))
 

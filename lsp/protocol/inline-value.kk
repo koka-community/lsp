@@ -10,141 +10,61 @@
 
 module lsp/protocol/inline-value
 
+pub import lsp/protocol/types/inline-value
 pub import lsp/t-json
 pub import std/num/float64
 pub import lsp/message
 pub import lsp/protocol/basic
+import std/core/undiv
 import lsp/internal/codec
 import lsp/protocol/internal/validate
 
-// Inline value information can be provided by different means: - directly as a text value (class InlineValueText). - as a name to use for a variable lookup (class InlineValueVariableLookup) - as an evaluatable expression (class InlineValueEvaluatableExpression) The InlineValue types combines all inline value types into one type.
-pub type json-inline-value
-pub alias inline-value = t-json<json-inline-value>
+pub fun inline-value/encode(x: inline-value): div wire
+  lazy match x
+    InlineValueWire(w) -> w
+    _ -> match x
+      inline-value/Text(y) -> inline-value-text/encode(y)
+      inline-value/VariableLookup(y) -> inline-value-variable-lookup/encode(y)
+      inline-value/EvaluatableExpression(y) -> inline-value-evaluatable-expression/encode(y)
+      inline-value/Unknown(y) -> unsafe/wire(unsafe/json(y))
 
-// A parameter literal used in inline value requests.
-pub type json-inline-value-params
-pub alias inline-value-params = t-json<json-inline-value-params>
+pub fun inline-value-params/encode(x: inline-value-params): div wire
+  lazy match x
+    InlineValueParamsWire(w) -> w
+    _ -> match x
+      InlineValueParams(f0, f1, f2, f3) -> unsafe/wire(j-obj([f3.maybe/map(fn(y) ("workDoneToken", unsafe/wire-json(progress-token/encode(y)))), Just(("textDocument", unsafe/wire-json(text-document-identifier/encode(f0)))), Just(("range", unsafe/wire-json(range/encode(f1)))), Just(("context", unsafe/wire-json(inline-value-context/encode(f2))))]))
 
-// @since 3.17.0
-pub type json-inline-value-context
-pub alias inline-value-context = t-json<json-inline-value-context>
+pub fun inline-value-context/encode(x: inline-value-context): div wire
+  lazy match x
+    InlineValueContextWire(w) -> w
+    _ -> match x
+      InlineValueContext(f0, f1) -> unsafe/wire(j-obj([Just(("frameId", JSInt(f0))), Just(("stoppedLocation", unsafe/wire-json(range/encode(f1))))]))
 
-// Provide inline value as text.
-pub type json-inline-value-text
-pub alias inline-value-text = t-json<json-inline-value-text>
+pub fun inline-value-text/encode(x: inline-value-text): div wire
+  lazy match x
+    InlineValueTextWire(w) -> w
+    _ -> match x
+      InlineValueText(f0, f1) -> unsafe/wire(j-obj([Just(("range", unsafe/wire-json(range/encode(f0)))), Just(("text", JSString(f1)))]))
 
-// Provide inline value through a variable lookup. If only a range is specified, the variable name will be extracted from the underlying document. An optional variable name can be used to override the extracted name.
-pub type json-inline-value-variable-lookup
-pub alias inline-value-variable-lookup = t-json<json-inline-value-variable-lookup>
+pub fun inline-value-variable-lookup/encode(x: inline-value-variable-lookup): div wire
+  lazy match x
+    InlineValueVariableLookupWire(w) -> w
+    _ -> match x
+      InlineValueVariableLookup(f0, f1, f2) -> unsafe/wire(j-obj([Just(("range", unsafe/wire-json(range/encode(f0)))), f2.maybe/map(fn(y) ("variableName", JSString(y))), Just(("caseSensitiveLookup", JSBool(f1)))]))
 
-// Provide an inline value through an expression evaluation. If only a range is specified, the expression will be extracted from the underlying document. An optional expression can be used to override the extracted expression.
-pub type json-inline-value-evaluatable-expression
-pub alias inline-value-evaluatable-expression = t-json<json-inline-value-evaluatable-expression>
-
-// Inline value information can be provided by different means: - directly as a text value (class InlineValueText). - as a name to use for a variable lookup (class InlineValueVariableLookup) - as an evaluatable expression (class InlineValueEvaluatableExpression) The InlineValue types combines all inline value types into one type.
-pub fun text/inline-value(x: inline-value-text): inline-value
-  unsafe/t-json(unsafe/json(x))
-pub fun variable-lookup/inline-value(x: inline-value-variable-lookup): inline-value
-  unsafe/t-json(unsafe/json(x))
-pub fun evaluatable-expression/inline-value(x: inline-value-evaluatable-expression): inline-value
-  unsafe/t-json(unsafe/json(x))
-
-// The alternative a `inline-value` holds.
-pub type inline-value-view
-  inline-value/Text(text: inline-value-text)
-  inline-value/VariableLookup(variable-lookup: inline-value-variable-lookup)
-  inline-value/EvaluatableExpression(evaluatable-expression: inline-value-evaluatable-expression)
-
-pub fun inline-value/view(v: inline-value): inline-value-view
-  val j = unsafe/json(v)
-  if conforms(j, shape-inline-value-text) then inline-value/Text(unsafe/t-json(j))
-  elif conforms(j, shape-inline-value-variable-lookup) then inline-value/VariableLookup(unsafe/t-json(j))
-  else inline-value/EvaluatableExpression(unsafe/t-json(j))
-
-pub fun inline-value/cases(v: inline-value, text: inline-value-text -> e a, variable-lookup: inline-value-variable-lookup -> e a, evaluatable-expression: inline-value-evaluatable-expression -> e a): e a
-  match v.view
-    inline-value/Text(x) -> text(x)
-    inline-value/VariableLookup(x) -> variable-lookup(x)
-    inline-value/EvaluatableExpression(x) -> evaluatable-expression(x)
-
-pub fun inline-value/as-text(v: inline-value): maybe<inline-value-text>
-  match v.view { inline-value/Text(x) -> Just(x); _ -> Nothing }
-pub fun inline-value/as-variable-lookup(v: inline-value): maybe<inline-value-variable-lookup>
-  match v.view { inline-value/VariableLookup(x) -> Just(x); _ -> Nothing }
-pub fun inline-value/as-evaluatable-expression(v: inline-value): maybe<inline-value-evaluatable-expression>
-  match v.view { inline-value/EvaluatableExpression(x) -> Just(x); _ -> Nothing }
-
-// A parameter literal used in inline value requests.
-pub fun inline-value-params(text-document: text-document-identifier, range: range, context': inline-value-context, work-done-token: maybe<progress-token> = Nothing): inline-value-params
-  unsafe/t-json(j-obj([work-done-token.maybe/map(fn(y) ("workDoneToken", unsafe/json(y))), Just(("textDocument", unsafe/json(text-document))), Just(("range", unsafe/json(range))), Just(("context", unsafe/json(context')))]))
-
-// An optional token that a server can use to report work done progress.
-pub fun inline-value-params/work-done-token(v: inline-value-params): maybe<progress-token>
-  j-opt(unsafe/json(v), "workDoneToken", fn(x0) conforms(x0, shape-progress-token), fn(y) unsafe/t-json(y))
-// The text document.
-pub fun inline-value-params/text-document(v: inline-value-params): text-document-identifier
-  unsafe/t-json(j-req(unsafe/json(v), "textDocument"))
-// The document range for which inline values should be computed.
-pub fun inline-value-params/range(v: inline-value-params): range
-  unsafe/t-json(j-req(unsafe/json(v), "range"))
-// Additional information about the context in which inline values were requested.
-pub fun inline-value-params/context'(v: inline-value-params): inline-value-context
-  unsafe/t-json(j-req(unsafe/json(v), "context"))
-
-// @since 3.17.0
-pub fun inline-value-context(frame-id: int, stopped-location: range): inline-value-context
-  unsafe/t-json(j-obj([Just(("frameId", JSInt(frame-id))), Just(("stoppedLocation", unsafe/json(stopped-location)))]))
-
-// The stack frame (as a DAP Id) where the execution has stopped.
-pub fun inline-value-context/frame-id(v: inline-value-context): int
-  j-int(j-req(unsafe/json(v), "frameId"))
-// The document range where execution has stopped. Typically the end position of the range denotes the line where the inline values are shown.
-pub fun inline-value-context/stopped-location(v: inline-value-context): range
-  unsafe/t-json(j-req(unsafe/json(v), "stoppedLocation"))
-
-// Provide inline value as text.
-pub fun inline-value-text(range: range, text: string): inline-value-text
-  unsafe/t-json(j-obj([Just(("range", unsafe/json(range))), Just(("text", JSString(text)))]))
-
-// The document range for which the inline value applies.
-pub fun inline-value-text/range(v: inline-value-text): range
-  unsafe/t-json(j-req(unsafe/json(v), "range"))
-// The text of the inline value.
-pub fun inline-value-text/text(v: inline-value-text): string
-  j-string(j-req(unsafe/json(v), "text"))
-
-// Provide inline value through a variable lookup. If only a range is specified, the variable name will be extracted from the underlying document. An optional variable name can be used to override the extracted name.
-pub fun inline-value-variable-lookup(range: range, case-sensitive-lookup: bool, variable-name: maybe<string> = Nothing): inline-value-variable-lookup
-  unsafe/t-json(j-obj([Just(("range", unsafe/json(range))), variable-name.maybe/map(fn(y) ("variableName", JSString(y))), Just(("caseSensitiveLookup", JSBool(case-sensitive-lookup)))]))
-
-// The document range for which the inline value applies. The range is used to extract the variable name from the underlying document.
-pub fun inline-value-variable-lookup/range(v: inline-value-variable-lookup): range
-  unsafe/t-json(j-req(unsafe/json(v), "range"))
-// If specified the name of the variable to look up.
-pub fun inline-value-variable-lookup/variable-name(v: inline-value-variable-lookup): maybe<string>
-  j-opt(unsafe/json(v), "variableName", fn(x0) conforms(x0, SString), fn(y) j-string(y))
-// How to perform the lookup.
-pub fun inline-value-variable-lookup/case-sensitive-lookup(v: inline-value-variable-lookup): bool
-  j-bool(j-req(unsafe/json(v), "caseSensitiveLookup"))
-
-// Provide an inline value through an expression evaluation. If only a range is specified, the expression will be extracted from the underlying document. An optional expression can be used to override the extracted expression.
-pub fun inline-value-evaluatable-expression(range: range, expression: maybe<string> = Nothing): inline-value-evaluatable-expression
-  unsafe/t-json(j-obj([Just(("range", unsafe/json(range))), expression.maybe/map(fn(y) ("expression", JSString(y)))]))
-
-// The document range for which the inline value applies. The range is used to extract the evaluatable expression from the underlying document.
-pub fun inline-value-evaluatable-expression/range(v: inline-value-evaluatable-expression): range
-  unsafe/t-json(j-req(unsafe/json(v), "range"))
-// If specified the expression overrides the extracted expression.
-pub fun inline-value-evaluatable-expression/expression(v: inline-value-evaluatable-expression): maybe<string>
-  j-opt(unsafe/json(v), "expression", fn(x0) conforms(x0, SString), fn(y) j-string(y))
+pub fun inline-value-evaluatable-expression/encode(x: inline-value-evaluatable-expression): div wire
+  lazy match x
+    InlineValueEvaluatableExpressionWire(w) -> w
+    _ -> match x
+      InlineValueEvaluatableExpression(f0, f1) -> unsafe/wire(j-obj([Just(("range", unsafe/wire-json(range/encode(f0)))), f1.maybe/map(fn(y) ("expression", JSString(y)))]))
 
 // A request to provide inline values in a document. The request's parameter is of type InlineValueParams, the response is of type InlineValue InlineValue[] or a Thenable that resolves to such.
 pub val text-document-inline-value : request<inline-value-params, maybe<list<inline-value>>> =
   unsafe/request("textDocument/inlineValue",
-    fn(j) if conforms(j, shape-inline-value-params) then Just(unsafe/t-json(j)) else Nothing,
-    fn(x) unsafe/json(x),
-    fn(j) if conforms(j, SNullable(SList(shape-inline-value))) then Just((if j-is-null(j) then Nothing else Just(j-list(j).list/map(fn(x0) unsafe/t-json(x0))))) else Nothing,
-    fn(x) (match x { Just(x0) -> JSList(x0.list/map(fn(x1) unsafe/json(x1))); Nothing -> JSNull }))
+    fn(j) if conforms(j, shape-inline-value-params) then Just(InlineValueParamsWire(unsafe/wire(j))) else Nothing,
+    fn(x) pretend-no-div(fn() unsafe/wire-json(inline-value-params/encode(x))),
+    fn(j) if conforms(j, SNullable(SList(shape-inline-value))) then Just((if j-is-null(j) then Nothing else Just(j-list(j).list/map(fn(x0) InlineValueWire(unsafe/wire(x0)))))) else Nothing,
+    fn(x) pretend-no-div(fn() (match x { Just(x0) -> JSList(x0.list/map(fn(x1) unsafe/wire-json(inline-value/encode(x1)))); Nothing -> JSNull })))
 
 // @since 3.17.0
 pub val workspace-inline-value-refresh : request<(), ()> =
@@ -152,5 +72,5 @@ pub val workspace-inline-value-refresh : request<(), ()> =
     fn(_) Just(()),
     fn(_) JSNull,
     fn(j) if conforms(j, SNull) then Just(()) else Nothing,
-    fn(x) JSNull)
+    fn(x) pretend-no-div(fn() JSNull))
 

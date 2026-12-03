@@ -19,6 +19,17 @@ import lsp/internal/json
 abstract type t-json<t>
   TJson(js: json)
 
+// The JSON a protocol value was received as, which its lazy constructor holds until the value is matched.
+// Only `unsafe/` functions make or read one, so the API does not depend on this JSON representation.
+abstract type wire
+  Wire(wjs: json)
+
+pub fun unsafe/wire(j: json): wire
+  Wire(j)
+
+pub fun unsafe/wire-json(w: wire): json
+  w.wjs
+
 // The protocol's `LSPAny`: any JSON value, with no shape promised.
 pub type json-any
 pub alias lsp-any = t-json<json-any>

@@ -10,50 +10,32 @@
 
 module lsp/protocol/execute-command
 
+pub import lsp/protocol/types/execute-command
 pub import lsp/t-json
 pub import std/num/float64
 pub import lsp/message
 pub import lsp/protocol/basic
+import std/core/undiv
 import lsp/internal/codec
 import lsp/protocol/internal/validate
 
-// The parameters of a ExecuteCommandRequest.
-pub type json-execute-command-params
-pub alias execute-command-params = t-json<json-execute-command-params>
+pub fun execute-command-params/encode(x: execute-command-params): div wire
+  lazy match x
+    ExecuteCommandParamsWire(w) -> w
+    _ -> match x
+      ExecuteCommandParams(f0, f1, f2) -> unsafe/wire(j-obj([f1.maybe/map(fn(y) ("workDoneToken", unsafe/wire-json(progress-token/encode(y)))), Just(("command", JSString(f0))), f2.maybe/map(fn(y) ("arguments", JSList(y.list/map(fn(x0) unsafe/json(x0)))))]))
 
-// Registration options for a ExecuteCommandRequest.
-pub type json-execute-command-registration-options
-pub alias execute-command-registration-options = t-json<json-execute-command-registration-options>
-
-// The parameters of a ExecuteCommandRequest.
-pub fun execute-command-params(command: string, work-done-token: maybe<progress-token> = Nothing, arguments: maybe<list<lsp-any>> = Nothing): execute-command-params
-  unsafe/t-json(j-obj([work-done-token.maybe/map(fn(y) ("workDoneToken", unsafe/json(y))), Just(("command", JSString(command))), arguments.maybe/map(fn(y) ("arguments", JSList(y.list/map(fn(x0) unsafe/json(x0)))))]))
-
-// An optional token that a server can use to report work done progress.
-pub fun execute-command-params/work-done-token(v: execute-command-params): maybe<progress-token>
-  j-opt(unsafe/json(v), "workDoneToken", fn(x0) conforms(x0, shape-progress-token), fn(y) unsafe/t-json(y))
-// The identifier of the actual command handler.
-pub fun execute-command-params/command(v: execute-command-params): string
-  j-string(j-req(unsafe/json(v), "command"))
-// Arguments that the command should be invoked with.
-pub fun execute-command-params/arguments(v: execute-command-params): maybe<list<lsp-any>>
-  j-opt(unsafe/json(v), "arguments", fn(x0) conforms(x0, SList(SAny)), fn(y) j-list(y).list/map(fn(x0) unsafe/t-json(x0)))
-
-// Registration options for a ExecuteCommandRequest.
-pub fun execute-command-registration-options(commands: list<string>, work-done-progress: maybe<bool> = Nothing): execute-command-registration-options
-  unsafe/t-json(j-obj([work-done-progress.maybe/map(fn(y) ("workDoneProgress", JSBool(y))), Just(("commands", JSList(commands.list/map(fn(x0) JSString(x0)))))]))
-
-pub fun execute-command-registration-options/work-done-progress(v: execute-command-registration-options): maybe<bool>
-  j-opt(unsafe/json(v), "workDoneProgress", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
-// The commands to be executed on the server
-pub fun execute-command-registration-options/commands(v: execute-command-registration-options): list<string>
-  j-list(j-req(unsafe/json(v), "commands")).list/map(fn(x0) j-string(x0))
+pub fun execute-command-registration-options/encode(x: execute-command-registration-options): div wire
+  lazy match x
+    ExecuteCommandRegistrationOptionsWire(w) -> w
+    _ -> match x
+      ExecuteCommandRegistrationOptions(f0, f1) -> unsafe/wire(j-obj([f1.maybe/map(fn(y) ("workDoneProgress", JSBool(y))), Just(("commands", JSList(f0.list/map(fn(x0) JSString(x0)))))]))
 
 // A request send from the client to the server to execute a command. The request might return a workspace edit which the client will apply to the workspace.
 pub val workspace-execute-command : request<execute-command-params, maybe<lsp-any>> =
   unsafe/request("workspace/executeCommand",
-    fn(j) if conforms(j, shape-execute-command-params) then Just(unsafe/t-json(j)) else Nothing,
-    fn(x) unsafe/json(x),
+    fn(j) if conforms(j, shape-execute-command-params) then Just(ExecuteCommandParamsWire(unsafe/wire(j))) else Nothing,
+    fn(x) pretend-no-div(fn() unsafe/wire-json(execute-command-params/encode(x))),
     fn(j) if conforms(j, SNullable(SAny)) then Just((if j-is-null(j) then Nothing else Just(unsafe/t-json(j)))) else Nothing,
-    fn(x) (match x { Just(x0) -> unsafe/json(x0); Nothing -> JSNull }))
+    fn(x) pretend-no-div(fn() (match x { Just(x0) -> unsafe/json(x0); Nothing -> JSNull })))
 

@@ -10,142 +10,80 @@
 
 module lsp/protocol/text-sync
 
+pub import lsp/protocol/types/text-sync
 pub import lsp/t-json
 pub import std/num/float64
 pub import lsp/message
 pub import lsp/protocol/basic
+import std/core/undiv
 import lsp/internal/codec
 import lsp/protocol/internal/validate
 
-// The parameters sent in an open text document notification
-pub type json-did-open-text-document-params
-pub alias did-open-text-document-params = t-json<json-did-open-text-document-params>
+pub fun did-open-text-document-params/encode(x: did-open-text-document-params): div wire
+  lazy match x
+    DidOpenTextDocumentParamsWire(w) -> w
+    _ -> match x
+      DidOpenTextDocumentParams(f0) -> unsafe/wire(j-obj([Just(("textDocument", unsafe/wire-json(text-document-item/encode(f0))))]))
 
-// The change text document notification's parameters.
-pub type json-did-change-text-document-params
-pub alias did-change-text-document-params = t-json<json-did-change-text-document-params>
+pub fun did-change-text-document-params/encode(x: did-change-text-document-params): div wire
+  lazy match x
+    DidChangeTextDocumentParamsWire(w) -> w
+    _ -> match x
+      DidChangeTextDocumentParams(f0, f1) -> unsafe/wire(j-obj([Just(("textDocument", unsafe/wire-json(versioned-text-document-identifier/encode(f0)))), Just(("contentChanges", JSList(f1.list/map(fn(x0) unsafe/wire-json(text-document-content-change-event/encode(x0))))))]))
 
-// The parameters sent in a close text document notification
-pub type json-did-close-text-document-params
-pub alias did-close-text-document-params = t-json<json-did-close-text-document-params>
+pub fun did-close-text-document-params/encode(x: did-close-text-document-params): div wire
+  lazy match x
+    DidCloseTextDocumentParamsWire(w) -> w
+    _ -> match x
+      DidCloseTextDocumentParams(f0) -> unsafe/wire(j-obj([Just(("textDocument", unsafe/wire-json(text-document-identifier/encode(f0))))]))
 
-// The parameters sent in a save text document notification
-pub type json-did-save-text-document-params
-pub alias did-save-text-document-params = t-json<json-did-save-text-document-params>
+pub fun did-save-text-document-params/encode(x: did-save-text-document-params): div wire
+  lazy match x
+    DidSaveTextDocumentParamsWire(w) -> w
+    _ -> match x
+      DidSaveTextDocumentParams(f0, f1) -> unsafe/wire(j-obj([Just(("textDocument", unsafe/wire-json(text-document-identifier/encode(f0)))), f1.maybe/map(fn(y) ("text", JSString(y)))]))
 
-// The parameters sent in a will save text document notification.
-pub type json-will-save-text-document-params
-pub alias will-save-text-document-params = t-json<json-will-save-text-document-params>
-
-// Represents reasons why a text document is saved.
-pub type json-text-document-save-reason
-pub alias text-document-save-reason = t-json<json-text-document-save-reason>
-
-// The parameters sent in an open text document notification
-pub fun did-open-text-document-params(text-document: text-document-item): did-open-text-document-params
-  unsafe/t-json(j-obj([Just(("textDocument", unsafe/json(text-document)))]))
-
-// The document that was opened.
-pub fun did-open-text-document-params/text-document(v: did-open-text-document-params): text-document-item
-  unsafe/t-json(j-req(unsafe/json(v), "textDocument"))
-
-// The change text document notification's parameters.
-pub fun did-change-text-document-params(text-document: versioned-text-document-identifier, content-changes: list<text-document-content-change-event>): did-change-text-document-params
-  unsafe/t-json(j-obj([Just(("textDocument", unsafe/json(text-document))), Just(("contentChanges", JSList(content-changes.list/map(fn(x0) unsafe/json(x0)))))]))
-
-// The document that did change. The version number points to the version after all provided content changes have been applied.
-pub fun did-change-text-document-params/text-document(v: did-change-text-document-params): versioned-text-document-identifier
-  unsafe/t-json(j-req(unsafe/json(v), "textDocument"))
-// The actual content changes. The content changes describe single state changes to the document. So if there are two content changes c1 (at array index 0) and c2 (at array index 1) for a document in state S then c1 moves the document from S to S' and c2 from S' to S''. So c1 is computed on the state S and c2 is computed on the state S'.
-pub fun did-change-text-document-params/content-changes(v: did-change-text-document-params): list<text-document-content-change-event>
-  j-list(j-req(unsafe/json(v), "contentChanges")).list/map(fn(x0) unsafe/t-json(x0))
-
-// The parameters sent in a close text document notification
-pub fun did-close-text-document-params(text-document: text-document-identifier): did-close-text-document-params
-  unsafe/t-json(j-obj([Just(("textDocument", unsafe/json(text-document)))]))
-
-// The document that was closed.
-pub fun did-close-text-document-params/text-document(v: did-close-text-document-params): text-document-identifier
-  unsafe/t-json(j-req(unsafe/json(v), "textDocument"))
-
-// The parameters sent in a save text document notification
-pub fun did-save-text-document-params(text-document: text-document-identifier, text: maybe<string> = Nothing): did-save-text-document-params
-  unsafe/t-json(j-obj([Just(("textDocument", unsafe/json(text-document))), text.maybe/map(fn(y) ("text", JSString(y)))]))
-
-// The document that was saved.
-pub fun did-save-text-document-params/text-document(v: did-save-text-document-params): text-document-identifier
-  unsafe/t-json(j-req(unsafe/json(v), "textDocument"))
-// Optional the content when saved. Depends on the includeText value when the save notification was requested.
-pub fun did-save-text-document-params/text(v: did-save-text-document-params): maybe<string>
-  j-opt(unsafe/json(v), "text", fn(x0) conforms(x0, SString), fn(y) j-string(y))
-
-// The parameters sent in a will save text document notification.
-pub fun will-save-text-document-params(text-document: text-document-identifier, reason: text-document-save-reason): will-save-text-document-params
-  unsafe/t-json(j-obj([Just(("textDocument", unsafe/json(text-document))), Just(("reason", unsafe/json(reason)))]))
-
-// The document that will be saved.
-pub fun will-save-text-document-params/text-document(v: will-save-text-document-params): text-document-identifier
-  unsafe/t-json(j-req(unsafe/json(v), "textDocument"))
-// The 'TextDocumentSaveReason'.
-pub fun will-save-text-document-params/reason(v: will-save-text-document-params): text-document-save-reason
-  unsafe/t-json(j-req(unsafe/json(v), "reason"))
-
-// Represents reasons why a text document is saved.
-// Manually triggered, e.g. by the user pressing save, by starting debugging, or by an API call.
-pub val text-document-save-reason/manual : text-document-save-reason = unsafe/t-json(JSInt(1))
-// Automatic after a delay.
-pub val text-document-save-reason/after-delay : text-document-save-reason = unsafe/t-json(JSInt(2))
-// When the editor lost focus.
-pub val text-document-save-reason/focus-out : text-document-save-reason = unsafe/t-json(JSInt(3))
-
-pub type text-document-save-reason-view
-  text-document-save-reason/Manual
-  text-document-save-reason/AfterDelay
-  text-document-save-reason/FocusOut
-
-pub fun text-document-save-reason/view(v: text-document-save-reason): text-document-save-reason-view
-  match unsafe/json(v)
-    JSInt(1) -> text-document-save-reason/Manual
-    JSInt(2) -> text-document-save-reason/AfterDelay
-    JSInt(3) -> text-document-save-reason/FocusOut
-    _ -> text-document-save-reason/Manual
-
+pub fun will-save-text-document-params/encode(x: will-save-text-document-params): div wire
+  lazy match x
+    WillSaveTextDocumentParamsWire(w) -> w
+    _ -> match x
+      WillSaveTextDocumentParams(f0, f1) -> unsafe/wire(j-obj([Just(("textDocument", unsafe/wire-json(text-document-identifier/encode(f0)))), Just(("reason", unsafe/wire-json(text-document-save-reason/encode(f1))))]))
 
 // A document will save request is sent from the client to the server before the document is actually saved. The request can return an array of TextEdits which will be applied to the text document before it is saved. Please note that clients might drop results if computing the text edits took too long or if a server constantly fails on this request. This is done to keep the save fast and reliable.
 pub val text-document-will-save-wait-until : request<will-save-text-document-params, maybe<list<text-edit>>> =
   unsafe/request("textDocument/willSaveWaitUntil",
-    fn(j) if conforms(j, shape-will-save-text-document-params) then Just(unsafe/t-json(j)) else Nothing,
-    fn(x) unsafe/json(x),
-    fn(j) if conforms(j, SNullable(SList(shape-text-edit))) then Just((if j-is-null(j) then Nothing else Just(j-list(j).list/map(fn(x0) unsafe/t-json(x0))))) else Nothing,
-    fn(x) (match x { Just(x0) -> JSList(x0.list/map(fn(x1) unsafe/json(x1))); Nothing -> JSNull }))
+    fn(j) if conforms(j, shape-will-save-text-document-params) then Just(WillSaveTextDocumentParamsWire(unsafe/wire(j))) else Nothing,
+    fn(x) pretend-no-div(fn() unsafe/wire-json(will-save-text-document-params/encode(x))),
+    fn(j) if conforms(j, SNullable(SList(shape-text-edit))) then Just((if j-is-null(j) then Nothing else Just(j-list(j).list/map(fn(x0) TextEditWire(unsafe/wire(x0)))))) else Nothing,
+    fn(x) pretend-no-div(fn() (match x { Just(x0) -> JSList(x0.list/map(fn(x1) unsafe/wire-json(text-edit/encode(x1)))); Nothing -> JSNull })))
 
 // The document open notification is sent from the client to the server to signal newly opened text documents. The document's truth is now managed by the client and the server must not try to read the document's truth using the document's uri. Open in this sense means it is managed by the client. It doesn't necessarily mean that its content is presented in an editor. An open notification must not be sent more than once without a corresponding close notification send before. This means open and close notification must be balanced and the max open count is one.
 pub val text-document-did-open : notification<did-open-text-document-params> =
   unsafe/notification("textDocument/didOpen",
-    fn(j) if conforms(j, shape-did-open-text-document-params) then Just(unsafe/t-json(j)) else Nothing,
-    fn(x) unsafe/json(x))
+    fn(j) if conforms(j, shape-did-open-text-document-params) then Just(DidOpenTextDocumentParamsWire(unsafe/wire(j))) else Nothing,
+    fn(x) pretend-no-div(fn() unsafe/wire-json(did-open-text-document-params/encode(x))))
 
 // The document change notification is sent from the client to the server to signal changes to a text document.
 pub val text-document-did-change : notification<did-change-text-document-params> =
   unsafe/notification("textDocument/didChange",
-    fn(j) if conforms(j, shape-did-change-text-document-params) then Just(unsafe/t-json(j)) else Nothing,
-    fn(x) unsafe/json(x))
+    fn(j) if conforms(j, shape-did-change-text-document-params) then Just(DidChangeTextDocumentParamsWire(unsafe/wire(j))) else Nothing,
+    fn(x) pretend-no-div(fn() unsafe/wire-json(did-change-text-document-params/encode(x))))
 
 // The document close notification is sent from the client to the server when the document got closed in the client. The document's truth now exists where the document's uri points to (e.g. if the document's uri is a file uri the truth now exists on disk). As with the open notification the close notification is about managing the document's content. Receiving a close notification doesn't mean that the document was open in an editor before. A close notification requires a previous open notification to be sent.
 pub val text-document-did-close : notification<did-close-text-document-params> =
   unsafe/notification("textDocument/didClose",
-    fn(j) if conforms(j, shape-did-close-text-document-params) then Just(unsafe/t-json(j)) else Nothing,
-    fn(x) unsafe/json(x))
+    fn(j) if conforms(j, shape-did-close-text-document-params) then Just(DidCloseTextDocumentParamsWire(unsafe/wire(j))) else Nothing,
+    fn(x) pretend-no-div(fn() unsafe/wire-json(did-close-text-document-params/encode(x))))
 
 // The document save notification is sent from the client to the server when the document got saved in the client.
 pub val text-document-did-save : notification<did-save-text-document-params> =
   unsafe/notification("textDocument/didSave",
-    fn(j) if conforms(j, shape-did-save-text-document-params) then Just(unsafe/t-json(j)) else Nothing,
-    fn(x) unsafe/json(x))
+    fn(j) if conforms(j, shape-did-save-text-document-params) then Just(DidSaveTextDocumentParamsWire(unsafe/wire(j))) else Nothing,
+    fn(x) pretend-no-div(fn() unsafe/wire-json(did-save-text-document-params/encode(x))))
 
 // A document will save notification is sent from the client to the server before the document is actually saved.
 pub val text-document-will-save : notification<will-save-text-document-params> =
   unsafe/notification("textDocument/willSave",
-    fn(j) if conforms(j, shape-will-save-text-document-params) then Just(unsafe/t-json(j)) else Nothing,
-    fn(x) unsafe/json(x))
+    fn(j) if conforms(j, shape-will-save-text-document-params) then Just(WillSaveTextDocumentParamsWire(unsafe/wire(j))) else Nothing,
+    fn(x) pretend-no-div(fn() unsafe/wire-json(will-save-text-document-params/encode(x))))
 

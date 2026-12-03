@@ -10,61 +10,44 @@
 
 module lsp/protocol/workspace-folders
 
+pub import lsp/protocol/types/workspace-folders
 pub import lsp/t-json
 pub import std/num/float64
 pub import lsp/message
 pub import lsp/protocol/basic
+import std/core/undiv
 import lsp/internal/codec
 import lsp/protocol/internal/validate
 
-// The parameters of a `workspace/didChangeWorkspaceFolders` notification.
-pub type json-did-change-workspace-folders-params
-pub alias did-change-workspace-folders-params = t-json<json-did-change-workspace-folders-params>
+pub fun did-change-workspace-folders-params/encode(x: did-change-workspace-folders-params): div wire
+  lazy match x
+    DidChangeWorkspaceFoldersParamsWire(w) -> w
+    _ -> match x
+      DidChangeWorkspaceFoldersParams(f0) -> unsafe/wire(j-obj([Just(("event", unsafe/wire-json(workspace-folders-change-event/encode(f0))))]))
 
-// The workspace folder change event.
-pub type json-workspace-folders-change-event
-pub alias workspace-folders-change-event = t-json<json-workspace-folders-change-event>
+pub fun workspace-folders-change-event/encode(x: workspace-folders-change-event): div wire
+  lazy match x
+    WorkspaceFoldersChangeEventWire(w) -> w
+    _ -> match x
+      WorkspaceFoldersChangeEvent(f0, f1) -> unsafe/wire(j-obj([Just(("added", JSList(f0.list/map(fn(x0) unsafe/wire-json(workspace-folder/encode(x0)))))), Just(("removed", JSList(f1.list/map(fn(x0) unsafe/wire-json(workspace-folder/encode(x0))))))]))
 
-pub type json-workspace-folders-initialize-params
-pub alias workspace-folders-initialize-params = t-json<json-workspace-folders-initialize-params>
-
-// The parameters of a `workspace/didChangeWorkspaceFolders` notification.
-pub fun did-change-workspace-folders-params(event: workspace-folders-change-event): did-change-workspace-folders-params
-  unsafe/t-json(j-obj([Just(("event", unsafe/json(event)))]))
-
-// The actual workspace folder change event.
-pub fun did-change-workspace-folders-params/event(v: did-change-workspace-folders-params): workspace-folders-change-event
-  unsafe/t-json(j-req(unsafe/json(v), "event"))
-
-// The workspace folder change event.
-pub fun workspace-folders-change-event(added: list<workspace-folder>, removed: list<workspace-folder>): workspace-folders-change-event
-  unsafe/t-json(j-obj([Just(("added", JSList(added.list/map(fn(x0) unsafe/json(x0))))), Just(("removed", JSList(removed.list/map(fn(x0) unsafe/json(x0)))))]))
-
-// The array of added workspace folders
-pub fun workspace-folders-change-event/added(v: workspace-folders-change-event): list<workspace-folder>
-  j-list(j-req(unsafe/json(v), "added")).list/map(fn(x0) unsafe/t-json(x0))
-// The array of the removed workspace folders
-pub fun workspace-folders-change-event/removed(v: workspace-folders-change-event): list<workspace-folder>
-  j-list(j-req(unsafe/json(v), "removed")).list/map(fn(x0) unsafe/t-json(x0))
-
-pub fun workspace-folders-initialize-params(workspace-folders: maybe<list<workspace-folder>> = Nothing): workspace-folders-initialize-params
-  unsafe/t-json(j-obj([workspace-folders.maybe/map(fn(y) ("workspaceFolders", JSList(y.list/map(fn(x0) unsafe/json(x0)))))]))
-
-// The workspace folders configured in the client when the server starts.
-pub fun workspace-folders-initialize-params/workspace-folders(v: workspace-folders-initialize-params): maybe<list<workspace-folder>>
-  j-opt(unsafe/json(v), "workspaceFolders", fn(x0) conforms(x0, SList(shape-workspace-folder)), fn(y) j-list(y).list/map(fn(x0) unsafe/t-json(x0)))
+pub fun workspace-folders-initialize-params/encode(x: workspace-folders-initialize-params): div wire
+  lazy match x
+    WorkspaceFoldersInitializeParamsWire(w) -> w
+    _ -> match x
+      WorkspaceFoldersInitializeParams(f0) -> unsafe/wire(j-obj([f0.maybe/map(fn(y) ("workspaceFolders", JSList(y.list/map(fn(x0) unsafe/wire-json(workspace-folder/encode(x0))))))]))
 
 // The `workspace/workspaceFolders` is sent from the server to the client to fetch the open workspace folders.
 pub val workspace-workspace-folders : request<(), maybe<list<workspace-folder>>> =
   unsafe/request("workspace/workspaceFolders",
     fn(_) Just(()),
     fn(_) JSNull,
-    fn(j) if conforms(j, SNullable(SList(shape-workspace-folder))) then Just((if j-is-null(j) then Nothing else Just(j-list(j).list/map(fn(x0) unsafe/t-json(x0))))) else Nothing,
-    fn(x) (match x { Just(x0) -> JSList(x0.list/map(fn(x1) unsafe/json(x1))); Nothing -> JSNull }))
+    fn(j) if conforms(j, SNullable(SList(shape-workspace-folder))) then Just((if j-is-null(j) then Nothing else Just(j-list(j).list/map(fn(x0) WorkspaceFolderWire(unsafe/wire(x0)))))) else Nothing,
+    fn(x) pretend-no-div(fn() (match x { Just(x0) -> JSList(x0.list/map(fn(x1) unsafe/wire-json(workspace-folder/encode(x1)))); Nothing -> JSNull })))
 
 // The `workspace/didChangeWorkspaceFolders` notification is sent from the client to the server when the workspace folder configuration changes.
 pub val workspace-did-change-workspace-folders : notification<did-change-workspace-folders-params> =
   unsafe/notification("workspace/didChangeWorkspaceFolders",
-    fn(j) if conforms(j, shape-did-change-workspace-folders-params) then Just(unsafe/t-json(j)) else Nothing,
-    fn(x) unsafe/json(x))
+    fn(j) if conforms(j, shape-did-change-workspace-folders-params) then Just(DidChangeWorkspaceFoldersParamsWire(unsafe/wire(j))) else Nothing,
+    fn(x) pretend-no-div(fn() unsafe/wire-json(did-change-workspace-folders-params/encode(x))))
 

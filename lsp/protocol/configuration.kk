@@ -10,60 +10,44 @@
 
 module lsp/protocol/configuration
 
+pub import lsp/protocol/types/configuration
 pub import lsp/t-json
 pub import std/num/float64
 pub import lsp/message
 pub import lsp/protocol/basic
+import std/core/undiv
 import lsp/internal/codec
 import lsp/protocol/internal/validate
 
-// The parameters of a configuration request.
-pub type json-configuration-params
-pub alias configuration-params = t-json<json-configuration-params>
+pub fun configuration-params/encode(x: configuration-params): div wire
+  lazy match x
+    ConfigurationParamsWire(w) -> w
+    _ -> match x
+      ConfigurationParams(f0) -> unsafe/wire(j-obj([Just(("items", JSList(f0.list/map(fn(x0) unsafe/wire-json(configuration-item/encode(x0))))))]))
 
-// The parameters of a change configuration notification.
-pub type json-did-change-configuration-params
-pub alias did-change-configuration-params = t-json<json-did-change-configuration-params>
+pub fun did-change-configuration-params/encode(x: did-change-configuration-params): div wire
+  lazy match x
+    DidChangeConfigurationParamsWire(w) -> w
+    _ -> match x
+      DidChangeConfigurationParams(f0) -> unsafe/wire(j-obj([Just(("settings", unsafe/json(f0)))]))
 
-pub type json-configuration-item
-pub alias configuration-item = t-json<json-configuration-item>
-
-// The parameters of a configuration request.
-pub fun configuration-params(items: list<configuration-item>): configuration-params
-  unsafe/t-json(j-obj([Just(("items", JSList(items.list/map(fn(x0) unsafe/json(x0)))))]))
-
-pub fun configuration-params/items(v: configuration-params): list<configuration-item>
-  j-list(j-req(unsafe/json(v), "items")).list/map(fn(x0) unsafe/t-json(x0))
-
-// The parameters of a change configuration notification.
-pub fun did-change-configuration-params(settings: lsp-any): did-change-configuration-params
-  unsafe/t-json(j-obj([Just(("settings", unsafe/json(settings)))]))
-
-// The actual changed settings
-pub fun did-change-configuration-params/settings(v: did-change-configuration-params): lsp-any
-  unsafe/t-json(j-req(unsafe/json(v), "settings"))
-
-pub fun configuration-item(scope-uri: maybe<string> = Nothing, section: maybe<string> = Nothing): configuration-item
-  unsafe/t-json(j-obj([scope-uri.maybe/map(fn(y) ("scopeUri", JSString(y))), section.maybe/map(fn(y) ("section", JSString(y)))]))
-
-// The scope to get the configuration section for.
-pub fun configuration-item/scope-uri(v: configuration-item): maybe<string>
-  j-opt(unsafe/json(v), "scopeUri", fn(x0) conforms(x0, SString), fn(y) j-string(y))
-// The configuration section asked for.
-pub fun configuration-item/section(v: configuration-item): maybe<string>
-  j-opt(unsafe/json(v), "section", fn(x0) conforms(x0, SString), fn(y) j-string(y))
+pub fun configuration-item/encode(x: configuration-item): div wire
+  lazy match x
+    ConfigurationItemWire(w) -> w
+    _ -> match x
+      ConfigurationItem(f0, f1) -> unsafe/wire(j-obj([f0.maybe/map(fn(y) ("scopeUri", JSString(y))), f1.maybe/map(fn(y) ("section", JSString(y)))]))
 
 // The 'workspace/configuration' request is sent from the server to the client to fetch a certain configuration setting.
 pub val workspace-configuration : request<configuration-params, list<lsp-any>> =
   unsafe/request("workspace/configuration",
-    fn(j) if conforms(j, shape-configuration-params) then Just(unsafe/t-json(j)) else Nothing,
-    fn(x) unsafe/json(x),
+    fn(j) if conforms(j, shape-configuration-params) then Just(ConfigurationParamsWire(unsafe/wire(j))) else Nothing,
+    fn(x) pretend-no-div(fn() unsafe/wire-json(configuration-params/encode(x))),
     fn(j) if conforms(j, SList(SAny)) then Just(j-list(j).list/map(fn(x0) unsafe/t-json(x0))) else Nothing,
-    fn(x) JSList(x.list/map(fn(x0) unsafe/json(x0))))
+    fn(x) pretend-no-div(fn() JSList(x.list/map(fn(x0) unsafe/json(x0)))))
 
 // The configuration change notification is sent from the client to the server when the client's configuration has changed. The notification contains the changed configuration as defined by the language client.
 pub val workspace-did-change-configuration : notification<did-change-configuration-params> =
   unsafe/notification("workspace/didChangeConfiguration",
-    fn(j) if conforms(j, shape-did-change-configuration-params) then Just(unsafe/t-json(j)) else Nothing,
-    fn(x) unsafe/json(x))
+    fn(j) if conforms(j, shape-did-change-configuration-params) then Just(DidChangeConfigurationParamsWire(unsafe/wire(j))) else Nothing,
+    fn(x) pretend-no-div(fn() unsafe/wire-json(did-change-configuration-params/encode(x))))
 

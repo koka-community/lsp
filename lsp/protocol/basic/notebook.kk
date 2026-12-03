@@ -10,137 +10,52 @@
 
 module lsp/protocol/basic/notebook
 
+pub import lsp/protocol/types/basic/notebook
 pub import lsp/t-json
 pub import std/num/float64
 pub import lsp/message
+import std/core/undiv
 import lsp/internal/codec
 import lsp/protocol/internal/validate
 
-pub type json-notebook-type
-pub alias notebook-type = t-json<json-notebook-type>
+pub fun notebook-type/encode(x: notebook-type): div wire
+  lazy match x
+    NotebookTypeWire(w) -> w
+    _ -> match x
+      NotebookType(f0, f1, f2) -> unsafe/wire(j-obj([Just(("notebookType", JSString(f0))), f1.maybe/map(fn(y) ("scheme", JSString(y))), f2.maybe/map(fn(y) ("pattern", JSString(y)))]))
 
-pub type json-notebook-document-filter-scheme
-pub alias notebook-document-filter-scheme = t-json<json-notebook-document-filter-scheme>
+pub fun notebook-document-filter-scheme/encode(x: notebook-document-filter-scheme): div wire
+  lazy match x
+    NotebookDocumentFilterSchemeWire(w) -> w
+    _ -> match x
+      NotebookDocumentFilterScheme(f0, f1, f2) -> unsafe/wire(j-obj([f1.maybe/map(fn(y) ("notebookType", JSString(y))), Just(("scheme", JSString(f0))), f2.maybe/map(fn(y) ("pattern", JSString(y)))]))
 
-pub type json-notebook-document-filter-pattern
-pub alias notebook-document-filter-pattern = t-json<json-notebook-document-filter-pattern>
+pub fun notebook-document-filter-pattern/encode(x: notebook-document-filter-pattern): div wire
+  lazy match x
+    NotebookDocumentFilterPatternWire(w) -> w
+    _ -> match x
+      NotebookDocumentFilterPattern(f0, f1, f2) -> unsafe/wire(j-obj([f1.maybe/map(fn(y) ("notebookType", JSString(y))), f2.maybe/map(fn(y) ("scheme", JSString(y))), Just(("pattern", JSString(f0)))]))
 
-// A notebook document filter denotes a notebook document by different properties. The properties will be match against the notebook's URI (same as with documents)
-pub type json-notebook-document-filter
-pub alias notebook-document-filter = t-json<json-notebook-document-filter>
+pub fun notebook-document-filter/encode(x: notebook-document-filter): div wire
+  lazy match x
+    NotebookDocumentFilterWire(w) -> w
+    _ -> match x
+      notebook-document-filter/NotebookType(y) -> notebook-type/encode(y)
+      notebook-document-filter/Scheme(y) -> notebook-document-filter-scheme/encode(y)
+      notebook-document-filter/Pattern(y) -> notebook-document-filter-pattern/encode(y)
+      notebook-document-filter/Unknown(y) -> unsafe/wire(unsafe/json(y))
 
-pub type json-notebook-cell-text-document-filter-notebook
-pub alias notebook-cell-text-document-filter-notebook = t-json<json-notebook-cell-text-document-filter-notebook>
+pub fun notebook-cell-text-document-filter-notebook/encode(x: notebook-cell-text-document-filter-notebook): div wire
+  lazy match x
+    NotebookCellTextDocumentFilterNotebookWire(w) -> w
+    _ -> match x
+      notebook-cell-text-document-filter-notebook/String(y) -> unsafe/wire(JSString(y))
+      notebook-cell-text-document-filter-notebook/NotebookDocumentFilter(y) -> notebook-document-filter/encode(y)
+      notebook-cell-text-document-filter-notebook/Unknown(y) -> unsafe/wire(unsafe/json(y))
 
-// A notebook cell text document filter denotes a cell text document by different properties.
-pub type json-notebook-cell-text-document-filter
-pub alias notebook-cell-text-document-filter = t-json<json-notebook-cell-text-document-filter>
-
-pub fun notebook-type(notebook-type: string, scheme: maybe<string> = Nothing, pattern: maybe<string> = Nothing): notebook-type
-  unsafe/t-json(j-obj([Just(("notebookType", JSString(notebook-type))), scheme.maybe/map(fn(y) ("scheme", JSString(y))), pattern.maybe/map(fn(y) ("pattern", JSString(y)))]))
-
-// The type of the enclosing notebook.
-pub fun notebook-type/notebook-type(v: notebook-type): string
-  j-string(j-req(unsafe/json(v), "notebookType"))
-// A Uri Uri.scheme scheme, like `file` or `untitled`.
-pub fun notebook-type/scheme(v: notebook-type): maybe<string>
-  j-opt(unsafe/json(v), "scheme", fn(x0) conforms(x0, SString), fn(y) j-string(y))
-// A glob pattern.
-pub fun notebook-type/pattern(v: notebook-type): maybe<string>
-  j-opt(unsafe/json(v), "pattern", fn(x0) conforms(x0, SString), fn(y) j-string(y))
-
-pub fun notebook-document-filter-scheme(scheme: string, notebook-type: maybe<string> = Nothing, pattern: maybe<string> = Nothing): notebook-document-filter-scheme
-  unsafe/t-json(j-obj([notebook-type.maybe/map(fn(y) ("notebookType", JSString(y))), Just(("scheme", JSString(scheme))), pattern.maybe/map(fn(y) ("pattern", JSString(y)))]))
-
-// The type of the enclosing notebook.
-pub fun notebook-document-filter-scheme/notebook-type(v: notebook-document-filter-scheme): maybe<string>
-  j-opt(unsafe/json(v), "notebookType", fn(x0) conforms(x0, SString), fn(y) j-string(y))
-// A Uri Uri.scheme scheme, like `file` or `untitled`.
-pub fun notebook-document-filter-scheme/scheme(v: notebook-document-filter-scheme): string
-  j-string(j-req(unsafe/json(v), "scheme"))
-// A glob pattern.
-pub fun notebook-document-filter-scheme/pattern(v: notebook-document-filter-scheme): maybe<string>
-  j-opt(unsafe/json(v), "pattern", fn(x0) conforms(x0, SString), fn(y) j-string(y))
-
-pub fun notebook-document-filter-pattern(pattern: string, notebook-type: maybe<string> = Nothing, scheme: maybe<string> = Nothing): notebook-document-filter-pattern
-  unsafe/t-json(j-obj([notebook-type.maybe/map(fn(y) ("notebookType", JSString(y))), scheme.maybe/map(fn(y) ("scheme", JSString(y))), Just(("pattern", JSString(pattern)))]))
-
-// The type of the enclosing notebook.
-pub fun notebook-document-filter-pattern/notebook-type(v: notebook-document-filter-pattern): maybe<string>
-  j-opt(unsafe/json(v), "notebookType", fn(x0) conforms(x0, SString), fn(y) j-string(y))
-// A Uri Uri.scheme scheme, like `file` or `untitled`.
-pub fun notebook-document-filter-pattern/scheme(v: notebook-document-filter-pattern): maybe<string>
-  j-opt(unsafe/json(v), "scheme", fn(x0) conforms(x0, SString), fn(y) j-string(y))
-// A glob pattern.
-pub fun notebook-document-filter-pattern/pattern(v: notebook-document-filter-pattern): string
-  j-string(j-req(unsafe/json(v), "pattern"))
-
-// A notebook document filter denotes a notebook document by different properties. The properties will be match against the notebook's URI (same as with documents)
-pub fun notebook-type/notebook-document-filter(x: notebook-type): notebook-document-filter
-  unsafe/t-json(unsafe/json(x))
-pub fun scheme/notebook-document-filter(x: notebook-document-filter-scheme): notebook-document-filter
-  unsafe/t-json(unsafe/json(x))
-pub fun pattern/notebook-document-filter(x: notebook-document-filter-pattern): notebook-document-filter
-  unsafe/t-json(unsafe/json(x))
-
-// The alternative a `notebook-document-filter` holds.
-pub type notebook-document-filter-view
-  notebook-document-filter/NotebookType(notebook-type: notebook-type)
-  notebook-document-filter/Scheme(scheme: notebook-document-filter-scheme)
-  notebook-document-filter/Pattern(pattern: notebook-document-filter-pattern)
-
-pub fun notebook-document-filter/view(v: notebook-document-filter): notebook-document-filter-view
-  val j = unsafe/json(v)
-  if conforms(j, shape-notebook-type) then notebook-document-filter/NotebookType(unsafe/t-json(j))
-  elif conforms(j, shape-notebook-document-filter-scheme) then notebook-document-filter/Scheme(unsafe/t-json(j))
-  else notebook-document-filter/Pattern(unsafe/t-json(j))
-
-pub fun notebook-document-filter/cases(v: notebook-document-filter, notebook-type: notebook-type -> e a, scheme: notebook-document-filter-scheme -> e a, pattern: notebook-document-filter-pattern -> e a): e a
-  match v.view
-    notebook-document-filter/NotebookType(x) -> notebook-type(x)
-    notebook-document-filter/Scheme(x) -> scheme(x)
-    notebook-document-filter/Pattern(x) -> pattern(x)
-
-pub fun notebook-document-filter/as-notebook-type(v: notebook-document-filter): maybe<notebook-type>
-  match v.view { notebook-document-filter/NotebookType(x) -> Just(x); _ -> Nothing }
-pub fun notebook-document-filter/as-scheme(v: notebook-document-filter): maybe<notebook-document-filter-scheme>
-  match v.view { notebook-document-filter/Scheme(x) -> Just(x); _ -> Nothing }
-pub fun notebook-document-filter/as-pattern(v: notebook-document-filter): maybe<notebook-document-filter-pattern>
-  match v.view { notebook-document-filter/Pattern(x) -> Just(x); _ -> Nothing }
-
-pub fun string/notebook-cell-text-document-filter-notebook(x: string): notebook-cell-text-document-filter-notebook
-  unsafe/t-json(JSString(x))
-pub fun notebook-document-filter/notebook-cell-text-document-filter-notebook(x: notebook-document-filter): notebook-cell-text-document-filter-notebook
-  unsafe/t-json(unsafe/json(x))
-
-// The alternative a `notebook-cell-text-document-filter-notebook` holds.
-pub type notebook-cell-text-document-filter-notebook-view
-  notebook-cell-text-document-filter-notebook/String(string: string)
-  notebook-cell-text-document-filter-notebook/NotebookDocumentFilter(notebook-document-filter: notebook-document-filter)
-
-pub fun notebook-cell-text-document-filter-notebook/view(v: notebook-cell-text-document-filter-notebook): notebook-cell-text-document-filter-notebook-view
-  val j = unsafe/json(v)
-  if conforms(j, SString) then notebook-cell-text-document-filter-notebook/String(j-string(j))
-  else notebook-cell-text-document-filter-notebook/NotebookDocumentFilter(unsafe/t-json(j))
-
-pub fun notebook-cell-text-document-filter-notebook/cases(v: notebook-cell-text-document-filter-notebook, string: string -> e a, notebook-document-filter: notebook-document-filter -> e a): e a
-  match v.view
-    notebook-cell-text-document-filter-notebook/String(x) -> string(x)
-    notebook-cell-text-document-filter-notebook/NotebookDocumentFilter(x) -> notebook-document-filter(x)
-
-pub fun notebook-cell-text-document-filter-notebook/as-string(v: notebook-cell-text-document-filter-notebook): maybe<string>
-  match v.view { notebook-cell-text-document-filter-notebook/String(x) -> Just(x); _ -> Nothing }
-pub fun notebook-cell-text-document-filter-notebook/as-notebook-document-filter(v: notebook-cell-text-document-filter-notebook): maybe<notebook-document-filter>
-  match v.view { notebook-cell-text-document-filter-notebook/NotebookDocumentFilter(x) -> Just(x); _ -> Nothing }
-
-// A notebook cell text document filter denotes a cell text document by different properties.
-pub fun notebook-cell-text-document-filter(notebook: notebook-cell-text-document-filter-notebook, language: maybe<string> = Nothing): notebook-cell-text-document-filter
-  unsafe/t-json(j-obj([Just(("notebook", unsafe/json(notebook))), language.maybe/map(fn(y) ("language", JSString(y)))]))
-
-// A filter that matches against the notebook containing the notebook cell. If a string value is provided it matches against the notebook type. '*' matches every notebook.
-pub fun notebook-cell-text-document-filter/notebook(v: notebook-cell-text-document-filter): notebook-cell-text-document-filter-notebook
-  unsafe/t-json(j-req(unsafe/json(v), "notebook"))
-// A language id like `python`.
-pub fun notebook-cell-text-document-filter/language(v: notebook-cell-text-document-filter): maybe<string>
-  j-opt(unsafe/json(v), "language", fn(x0) conforms(x0, SString), fn(y) j-string(y))
+pub fun notebook-cell-text-document-filter/encode(x: notebook-cell-text-document-filter): div wire
+  lazy match x
+    NotebookCellTextDocumentFilterWire(w) -> w
+    _ -> match x
+      NotebookCellTextDocumentFilter(f0, f1) -> unsafe/wire(j-obj([Just(("notebook", unsafe/wire-json(notebook-cell-text-document-filter-notebook/encode(f0)))), f1.maybe/map(fn(y) ("language", JSString(y)))]))
 

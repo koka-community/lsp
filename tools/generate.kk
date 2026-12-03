@@ -316,7 +316,9 @@ fun trim-left-dashes(s: string): string
     Cons('-', rest) -> rest.string.pretend-decreasing.trim-left-dashes
     _ -> s
 
-val keywords = ["type", "alias", "struct", "effect", "handler", "fun", "fn", "val", "var", "if", "then", "else", "elif",
+// Words a generated name may not be. `recursive` is no Koka keyword, but Koka 3.2.9 writes a parameter named `recursive` bare into an inline section of a `.kki` interface,
+// whose parser then reads it as the `recursive` marker of a definition and rejects the file, so a module that imports one fails to build warm.
+val keywords = ["recursive", "type", "alias", "struct", "effect", "handler", "fun", "fn", "val", "var", "if", "then", "else", "elif",
                 "match", "return", "with", "import", "module", "pub", "abstract", "extern", "inline", "noinline", "ctl",
                 "final", "raw", "mask", "override", "named", "scoped", "linear", "rec", "co", "con", "in", "infix",
                 "infixl", "infixr", "forall", "exists", "some", "open", "extend", "interface", "value", "reference",
@@ -356,16 +358,40 @@ fun write-basic(mine: list<entity>, ents: list<entity>, origin: string -> string
     Cons(g, _) -> throw("generate: the basic groups import each other in a cycle through " ++ g)
     Nil -> ()
   groups.foreach fn(g)
-    val es = mine.filter(fn(e) e.name.group == g)
-    write-module("lsp/protocol/basic/" ++ g ++ ".kk",
-      header ++ ["", "module lsp/protocol/basic/" ++ g, "",
-                 "pub import lsp/t-json", "pub import std/num/float64", "pub import lsp/message"] ++
-      imports.lookup(fn(x) x == g).default([]).map(fn(h) "pub import lsp/protocol/basic/" ++ h) ++
-      ["import lsp/internal/codec", "import lsp/protocol/internal/validate", ""] ++
-      es.flatmap(fn(e) e.emit-type ++ [""]) ++ es.flatmap(fn(e) e.emit-entity(ents) ++ [""]))
+    write-pair("basic/" ++ g, imports.lookup(fn(x) x == g).default([]).map(fn(h) "basic/" ++ h), mine.filter(fn(e) e.name.group == g), [], ents)
   write-module("lsp/protocol/basic.kk",
     header ++ ["", "// The types that several areas share, grouped by topic.", "module lsp/protocol/basic", ""] ++
     groups.map(fn(g) "pub import lsp/protocol/basic/" ++ g))
+  write-module("lsp/protocol/types/basic.kk",
+    header ++ ["", "module lsp/protocol/types/basic", ""] ++
+    groups.map(fn(g) "pub import lsp/protocol/types/basic/" ++ g))
+
+// Writes module `lsp/protocol/<name>` and the module of its types, `lsp/protocol/types/<name>`, which it re-exports; `deps` names the modules it refers to.
+// Koka 3.2.9 can fail to find a lazy type's generated `lazy-force` ("identifier ...lazy-force cannot be found") when functions matching it share its module,
+// so the types module holds the declarations and enumeration codecs, which match no lazy type, and every `encode` lives in the public module.
+fun write-pair(name: string, deps: list<string>, es: list<entity>, msgs: list<string>, ents: list<entity>): <io> ()
+  val parts = es.map(fn(e) e.entity-parts(ents))
+  write-module("lsp/protocol/types/" ++ name ++ ".kk",
+    header ++ ["", "// The types of `lsp/protocol/" ++ name ++ "`, which re-exports them.", "module lsp/protocol/types/" ++ name, "",
+               "pub import lsp/t-json", "pub import std/num/float64"] ++
+    deps.map(fn(d) "pub import lsp/protocol/types/" ++ d) ++
+    ["import lsp/internal/codec", "import lsp/protocol/internal/validate", ""] ++
+    parts.flatmap(fn(pt) if pt.fst.is-nil then [] else pt.fst ++ [""]))
+  write-module("lsp/protocol/" ++ name ++ ".kk",
+    header ++ ["", "module lsp/protocol/" ++ name, "",
+               "pub import lsp/protocol/types/" ++ name, "pub import lsp/t-json", "pub import std/num/float64", "pub import lsp/message"] ++
+    deps.map(fn(d) "pub import lsp/protocol/" ++ d) ++
+    ["import std/core/undiv", "import lsp/internal/codec", "import lsp/protocol/internal/validate", ""] ++
+    parts.flatmap(fn(pt) if pt.snd.is-nil then [] else pt.snd ++ [""]) ++ msgs)
+
+// An entity's code for its types module, and for its public module.
+fun entity-parts(e: entity, ents: list<entity>): div (list<string>, list<string>)
+  val is-encode = fn(l: string) l.starts-with("pub fun ").bool && l.contains("/encode(")
+  match e
+    EStruct(n, ps, doc) -> { val ls = emit-struct(n, ps, doc, ents); (ls.take-while(fn(l) !l.is-encode), ls.drop-while(fn(l) !l.is-encode)) }
+    EUnion(n, alts, doc) -> { val ls = emit-union(n, alts, doc, ents); (ls.take-while(fn(l) !l.is-encode), ls.drop-while(fn(l) !l.is-encode)) }
+    EEnum(n, str, vals, _, doc) -> (emit-enum(n, str, vals, doc), [])
+    EAlias -> (e.emit-type, [])
 
 // A constructor name: `hover-contents-markup-content` becomes `HoverContentsMarkupContent`.
 fun pascal(s: string): string
@@ -483,7 +509,12 @@ fun shape(k: kty, ref: string -> string)
     KIntLit(i) -> "SIntV(" ++ i.show ++ ")"
     KBoolLit(b) -> "SBoolV(" ++ (if b then "True" else "False") ++ ")"
 
-fun dec(k: kty, x: string, d: int)
+// What kind of entity a name is: decoding and encoding differ for lazy types (structures, unions) and enumerations.
+fun is-enum(n: string, ents: list<entity>): bool
+  match ents.find(fn(e) e.name == n) { Just(EEnum) -> True; _ -> False }
+
+// Decodes JSON `x` as type `k`; total, so a lazy body can call it.
+fun dec(k: kty, x: string, d: int, ents: list<entity>): div string
   match k
     KInt -> "j-int(" ++ x ++ ")"
     KFloat -> "j-num(" ++ x ++ ")"
@@ -491,17 +522,18 @@ fun dec(k: kty, x: string, d: int)
     KBool -> "j-bool(" ++ x ++ ")"
     KNull -> "()"
     KAny -> "unsafe/t-json(" ++ x ++ ")"
-    KNamed -> "unsafe/t-json(" ++ x ++ ")"
-    KAlias(_, t) -> dec(t, x, d)
-    KList(t) -> "j-list(" ++ x ++ ").list/map(fn(" ++ v(d) ++ ") " ++ dec(t, v(d), d + 1) ++ ")"
-    KMap(t) -> "j-fields(" ++ x ++ ").list/map(fn((k" ++ d.show ++ ", " ++ v(d) ++ ")) (k" ++ d.show ++ ", " ++ dec(t, v(d), d + 1) ++ "))"
-    KTuple(ts) -> "(" ++ ts.map-indexed(fn(i, t) dec(t, "j-at(" ++ x ++ ", " ++ i.show ++ ")", d)).join(", ") ++ ")"
-    KMaybe(t) -> "(if j-is-null(" ++ x ++ ") then Nothing else Just(" ++ dec(t, x, d) ++ "))"
+    KNamed(n) -> if n.is-enum(ents) then n ++ "/decode(unsafe/wire(" ++ x ++ "))" else n.pascal ++ "Wire(unsafe/wire(" ++ x ++ "))"
+    KAlias(_, t) -> dec(t, x, d, ents)
+    KList(t) -> "j-list(" ++ x ++ ").list/map(fn(" ++ v(d) ++ ") " ++ dec(t, v(d), d + 1, ents) ++ ")"
+    KMap(t) -> "j-fields(" ++ x ++ ").list/map(fn((k" ++ d.show ++ ", " ++ v(d) ++ ")) (k" ++ d.show ++ ", " ++ dec(t, v(d), d + 1, ents) ++ "))"
+    KTuple(ts) -> "(" ++ ts.map-indexed(fn(i, t) dec(t, "j-at(" ++ x ++ ", " ++ i.show ++ ")", d, ents)).join(", ") ++ ")"
+    KMaybe(t) -> "(if j-is-null(" ++ x ++ ") then Nothing else Just(" ++ dec(t, x, d, ents) ++ "))"
     KStrLit -> "j-string(" ++ x ++ ")"
     KIntLit -> "j-int(" ++ x ++ ")"
     KBoolLit -> "j-bool(" ++ x ++ ")"
 
-fun enc(k: kty, x: string, d: int)
+// Encodes `x` of type `k` as JSON.
+fun enc(k: kty, x: string, d: int, ents: list<entity>): div string
   match k
     KInt -> "JSInt(" ++ x ++ ")"
     KFloat -> "JSNum(" ++ x ++ ")"
@@ -509,17 +541,33 @@ fun enc(k: kty, x: string, d: int)
     KBool -> "JSBool(" ++ x ++ ")"
     KNull -> "JSNull"
     KAny -> "unsafe/json(" ++ x ++ ")"
-    KNamed -> "unsafe/json(" ++ x ++ ")"
-    KAlias(_, t) -> enc(t, x, d)
-    KList(t) -> "JSList(" ++ x ++ ".list/map(fn(" ++ v(d) ++ ") " ++ enc(t, v(d), d + 1) ++ "))"
-    KMap(t) -> "JSObj(" ++ x ++ ".list/map(fn((k" ++ d.show ++ ", " ++ v(d) ++ ")) (k" ++ d.show ++ ", " ++ enc(t, v(d), d + 1) ++ ")))"
+    KNamed(n) -> "unsafe/wire-json(" ++ n ++ "/encode(" ++ x ++ "))"
+    KAlias(_, t) -> enc(t, x, d, ents)
+    KList(t) -> "JSList(" ++ x ++ ".list/map(fn(" ++ v(d) ++ ") " ++ enc(t, v(d), d + 1, ents) ++ "))"
+    KMap(t) -> "JSObj(" ++ x ++ ".list/map(fn((k" ++ d.show ++ ", " ++ v(d) ++ ")) (k" ++ d.show ++ ", " ++ enc(t, v(d), d + 1, ents) ++ ")))"
     KTuple(ts) ->
       val vs = ts.map-indexed(fn(i, _) v(d) ++ "_" ++ i.show)
-      "(match " ++ x ++ " { (" ++ vs.join(", ") ++ ") -> JSList([" ++ zipwith(ts, vs, fn(t, y) enc(t, y, d + 1)).join(", ") ++ "]) })"
-    KMaybe(t) -> "(match " ++ x ++ " { Just(" ++ v(d) ++ ") -> " ++ enc(t, v(d), d + 1) ++ "; Nothing -> JSNull })"
-    KStrLit(s) -> "JSString(" ++ s.show ++ ")"
+      "(match " ++ x ++ " { (" ++ vs.join(", ") ++ ") -> JSList([" ++ zipwith(ts, vs, fn(t, y) enc(t, y, d + 1, ents)).join(", ") ++ "]) })"
+    KMaybe(t) -> "(match " ++ x ++ " { Just(" ++ v(d) ++ ") -> " ++ enc(t, v(d), d + 1, ents) ++ "; Nothing -> JSNull })"
+    KStrLit(str) -> "JSString(" ++ str.show ++ ")"
     KIntLit(i) -> "JSInt(" ++ i.show ++ ")"
     KBoolLit(b) -> "JSBool(" ++ (if b then "True" else "False") ++ ")"
+
+// Encodes `x` of type `k` as a `wire`; a named type's `encode` already gives one.
+fun enc-wire(k: kty, x: string, ents: list<entity>): div string
+  match k
+    KNamed(n) -> n ++ "/encode(" ++ x ++ ")"
+    KAlias(_, t) -> enc-wire(t, x, ents)
+    _ -> "unsafe/wire(" ++ enc(k, x, 0, ents) ++ ")"
+
+// The machine words a constructor field of type `k` takes: `maybe` and tuples are unboxed.
+// A lazy constructor is padded to the size of its result, so that a match overwrites it in place instead of allocating an indirection.
+fun words(k: kty): div int
+  match k
+    KMaybe(t) -> 1 + t.words
+    KTuple(ts) -> ts.foldl(0, fn(n, t) n + t.words)
+    KAlias(_, t) -> t.words
+    _ -> 1
 
 fun strip-maybe(k: kty): kty
   match k { KMaybe(t) -> t; _ -> k }
@@ -541,9 +589,7 @@ val header = ["/*---------------------------------------------------------------
 fun emit-type(e: entity)
   match e
     EAlias(n, t, doc) -> doc-lines(doc) ++ ["pub alias " ++ n ++ " = " ++ t.kt]
-    _ ->
-      val doc = match e { EStruct(_, _, d) -> d; EUnion(_, _, d) -> d; EEnum(_, _, _, _, d) -> d; _ -> "" }
-      doc-lines(doc) ++ ["pub type json-" ++ e.name, "pub alias " ++ e.name ++ " = t-json<json-" ++ e.name ++ ">"]
+    _ -> []
 
 fun entity-shape(e: entity, ref: string -> string)
   match e
@@ -554,33 +600,38 @@ fun entity-shape(e: entity, ref: string -> string)
       "SEnum(" ++ (if is-string then "True" else "False") ++ ", [" ++ lits.join(", ") ++ "])"
     EAlias(_, t) -> shape(t, ref)
 
-fun emit-struct(n: string, ps: list<kprop>, doc: string)
-  val fixed = ps.filter(fn(p) !p.optional && p.typ.is-literal)
+// A structure is a lazy type: its constructor builds a value, and its `Wire` constructor holds received JSON until a match decodes it.
+// Required fields come first; optional fields are `maybe` parameters defaulting to `Nothing`; literal fields are fixed and not parameters.
+fun emit-struct(n: string, ps: list<kprop>, doc: string, ents: list<entity>): div list<string>
   val req = ps.filter(fn(p) !p.optional && !p.typ.is-literal)
   val opt = ps.filter(fn(p) p.optional)
-  val params = req.map(fn(p) p.name.ident ++ ": " ++ p.typ.kt) ++
-               opt.map(fn(p) p.name.ident ++ ": maybe<" ++ p.typ.strip-maybe.kt ++ "> = Nothing")
-  val fields = ps.map fn(p)
-    val x = p.name.ident
-    if p.optional then x ++ ".maybe/map(fn(y) (" ++ p.name.show ++ ", " ++ enc(p.typ.strip-maybe, "y", 0) ++ "))"
-    elif p.typ.is-literal then "Just((" ++ p.name.show ++ ", " ++ enc(p.typ, "", 0) ++ "))"
-    else "Just((" ++ p.name.show ++ ", " ++ enc(p.typ, x, 0) ++ "))"
-  val ctor = doc-lines(doc) ++
-             ["pub fun " ++ n ++ "(" ++ params.join(", ") ++ "): " ++ n,
-              "  unsafe/t-json(j-obj([" ++ fields.join(", ") ++ "]))"]
-  val accessors = ps.filter(fn(p) !(p.typ.is-literal && !p.optional)).flatmap fn(p)
-    doc-lines(p.documentation) ++ accessor(n, n ++ "/" ++ p.name.ident, p)
-  ctor ++ [""] ++ accessors
-
-fun accessor(n: string, fname: string, p: kprop)
-  val j = "unsafe/json(v)"
-  if p.optional then
-    val t = p.typ.strip-maybe
-    ["pub fun " ++ fname ++ "(v: " ++ n ++ "): maybe<" ++ t.kt ++ ">",
-     "  j-opt(" ++ j ++ ", " ++ p.name.show ++ ", " ++ valid-fn(t, 0) ++ ", fn(y) " ++ dec(t, "y", 0) ++ ")"]
-  else
-    ["pub fun " ++ fname ++ "(v: " ++ n ++ "): " ++ p.typ.kt,
-     "  " ++ dec(p.typ, "j-req(" ++ j ++ ", " ++ p.name.show ++ ")", 0)]
+  val params = req ++ opt
+  val cn = n.pascal
+  val ftype = fn(p: kprop) if p.optional then "maybe<" ++ p.typ.strip-maybe.kt ++ ">" else p.typ.kt
+  val fields = params.map(fn(p) p.name.ident ++ ": " ++ p.ftype ++ (if p.optional then " = Nothing" else ""))
+  val nwords = params.foldl(0, fn(acc, p) acc + (if p.optional then 1 + p.typ.strip-maybe.words else p.typ.words))
+  val pads = list(1, nwords - 1).map(fn(i) ", pad" ++ i.show ++ ": pad = Pad")
+  val decs = params.map fn(p)
+    if p.optional then "j-opt(j, " ++ p.name.show ++ ", fn(_) True, fn(y) " ++ dec(p.typ.strip-maybe, "y", 0, ents) ++ ")"
+    else dec(p.typ, "j-req(j, " ++ p.name.show ++ ")", 0, ents)
+  val app = fn(args: list<string>) if args.is-nil then cn else cn ++ "(" ++ args.join(", ") ++ ")"
+  val vars = params.map-indexed(fn(i, _) "f" ++ i.show)
+  val var-of = fn(p: kprop) params.map-indexed(fn(i, q) (q.name, "f" ++ i.show)).lookup(fn(x) x == p.name).default("")
+  val out = ps.map fn(p)
+    if p.optional then p.var-of ++ ".maybe/map(fn(y) (" ++ p.name.show ++ ", " ++ enc(p.typ.strip-maybe, "y", 0, ents) ++ "))"
+    elif p.typ.is-literal then "Just((" ++ p.name.show ++ ", " ++ enc(p.typ, "", 0, ents) ++ "))"
+    else "Just((" ++ p.name.show ++ ", " ++ enc(p.typ, p.var-of, 0, ents) ++ "))"
+  doc-lines(doc) ++
+  ["pub lazy type " ++ n] ++
+  ["  pub " ++ app(fields),
+   "  lazy " ++ cn ++ "Wire(wire: wire" ++ pads.join ++ ") ->",
+   "    val j = unsafe/wire-json(wire)",
+   "    " ++ app(decs), "",
+   "pub fun " ++ n ++ "/encode(x: " ++ n ++ "): div wire",
+   "  lazy match x",
+   "    " ++ cn ++ "Wire(w) -> w",
+   "    _ -> match x",
+   "      " ++ app(vars) ++ " -> unsafe/wire(j-obj([" ++ out.join(", ") ++ "]))"]
 
 // A structure alternative that requires more fields, or fixes a literal field, is tested first:
 // a value that has the fields of the more specific alternative also has those of the less specific one.
@@ -596,55 +647,61 @@ fun by-specificity(x: (int, kty), y: (int, kty), ents: list<entity>): div order
   val sb = specificity(y.snd, ents)
   if sa == sb then cmp(x.fst, y.fst) else cmp(sb, sa)
 
-fun emit-union(n: string, alts0: list<kty>, doc: string, ents: list<entity>)
+// A union is a lazy type with one constructor per alternative, and `Unknown` for an alternative this model lacks (a newer protocol version's).
+// Its `Wire` constructor tells the alternatives apart when matched, most specific first, by their top two levels.
+fun emit-union(n: string, alts0: list<kty>, doc: string, ents: list<entity>): div list<string>
   val alts = alts0.map-indexed(fn(i, k) (i, k)).isort(fn(x, y) by-specificity(x, y, ents)).map(snd)
   val labels = alts.map(fn(k) k.alt-name.strip-prefix(n ++ "-")).distinct-labels
   val names = labels.map-indexed fn(i, a)
     if labels.take(i).any(fn(o) o == a) then a ++ "-n" ++ i.show else a
-  val view = n ++ "-view"
   val cname = fn(a) n ++ "/" ++ a.pascal
-  val inj = zipwith(alts, names, fn(k, a) ["pub fun " ++ a.ident ++ "/" ++ n ++ "(x: " ++ k.kt ++ "): " ++ n, "  unsafe/t-json(" ++ enc(k, "x", 0) ++ ")"]).concat
-  val vtype = ["// The alternative a `" ++ n ++ "` holds.", "pub type " ++ view] ++
-              zipwith(alts, names, fn(k, a) "  " ++ cname(a) ++ "(" ++ a.ident ++ ": " ++ k.kt ++ ")")
-  val last = alts.length - 1
+  val unknown = n ++ "/Unknown"
   val tests = zipwith(alts, names, fn(k, a) (k, a)).map-indexed fn(i, (k, a))
-    val kw = if i == 0 then "  if " else "  elif "
-    if i == last then (if i == 0 then "  " else "  else ") ++ cname(a) ++ "(" ++ dec(k, "j", 0) ++ ")"
-    else kw ++ valid(k, "j", 0) ++ " then " ++ cname(a) ++ "(" ++ dec(k, "j", 0) ++ ")"
-  val viewf = ["pub fun " ++ n ++ "/view(v: " ++ n ++ "): " ++ view, "  val j = unsafe/json(v)"] ++ tests
-  val cases = ["pub fun " ++ n ++ "/cases(v: " ++ n ++ ", " ++ zipwith(alts, names, fn(k, a) a.ident ++ ": " ++ (match k { KTuple -> "(" ++ k.kt ++ ")"; _ -> k.kt }) ++ " -> e a").join(", ") ++ "): e a",
-               "  match v.view"] ++ names.map(fn(a) "    " ++ cname(a) ++ "(x) -> " ++ a.ident ++ "(x)")
-  val asf = zipwith(alts, names, fn(k, a) ["pub fun " ++ n ++ "/as-" ++ a ++ "(v: " ++ n ++ "): maybe<" ++ k.kt ++ ">", "  match v.view { " ++ cname(a) ++ "(x) -> Just(x); " ++ (if alts.length > 1 then "_ -> Nothing }" else "}")]).concat
-  doc-lines(doc) ++ inj ++ [""] ++ vtype ++ [""] ++ viewf ++ [""] ++ cases ++ [""] ++ asf
+    (if i == 0 then "    if " else "    elif ") ++ "conforms-shallow(j, " ++ shape(k, fn(r) "shape-" ++ r) ++ ") then " ++ cname(a) ++ "(" ++ dec(k, "j", 0, ents) ++ ")"
+  doc-lines(doc) ++
+  ["pub lazy type " ++ n] ++
+  zipwith(alts, names, fn(k, a) "  pub " ++ cname(a) ++ "(" ++ a.ident ++ ": " ++ k.kt ++ ")") ++
+  ["  pub " ++ unknown ++ "(unknown: lsp-any)",
+   "  lazy " ++ n.pascal ++ "Wire(wire: wire) ->",
+   "    val j = unsafe/wire-json(wire)"] ++ tests ++
+  ["    else " ++ unknown ++ "(unsafe/t-json(j))", "",
+   "pub fun " ++ n ++ "/encode(x: " ++ n ++ "): div wire",
+   "  lazy match x",
+   "    " ++ n.pascal ++ "Wire(w) -> w",
+   "    _ -> match x"] ++
+  zipwith(alts, names, fn(k, a) "      " ++ cname(a) ++ "(y) -> " ++ enc-wire(k, "y", ents)) ++
+  ["      " ++ unknown ++ "(y) -> unsafe/wire(unsafe/json(y))"]
 
-fun emit-enum(n: string, is-string: bool, vals: list<(string, json, string)>, custom: bool, doc: string)
-  val view = n ++ "-view"
+// An enumeration is an ordinary datatype with one constructor per value, and `Other` for a value this model lacks (a custom value, or a newer protocol version's).
+fun emit-enum(n: string, is-string: bool, vals: list<(string, json, string)>, doc: string): list<string>
   val cname = fn(a) n ++ "/" ++ a.kebab.pascal
+  val other = n ++ "/Other"
+  val otype = if is-string then "string" else "int"
   val lit = fn(x: json) match x { JSString(s) -> "JSString(" ++ s.show ++ ")"; JSInt(i) -> "JSInt(" ++ i.show ++ ")"; _ -> "JSNull" }
-  val pat = fn(x: json) match x { JSString(s) -> "JSString(" ++ s.show ++ ")"; JSInt(i) -> "JSInt(" ++ i.show ++ ")"; _ -> "_" }
-  val consts = vals.flatmap fn((a, x, d))
-    doc-lines(d) ++ ["pub val " ++ n ++ "/" ++ a.ident ++ " : " ++ n ++ " = unsafe/t-json(" ++ lit(x) ++ ")"]
-  val other = if is-string then "string" else "int"
-  val vtype = ["pub type " ++ view] ++ vals.map(fn((a, _, _)) "  " ++ cname(a)) ++
-              (if custom then ["  " ++ n ++ "/Other" ++ "(value: " ++ other ++ ")"] else [])
-  val first = vals.head.map(fn((a, _, _)) cname(a)).default("")
-  val fallback = if custom then (if is-string then "    j -> " ++ n ++ "/Other" ++ "(j-string(j))" else "    j -> " ++ n ++ "/Other" ++ "(j-int(j))")
-                 else "    _ -> " ++ first
-  val viewf = ["pub fun " ++ n ++ "/view(v: " ++ n ++ "): " ++ view, "  match unsafe/json(v)"] ++
-              vals.map(fn((a, x, _)) "    " ++ pat(x) ++ " -> " ++ cname(a)) ++ [fallback]
-  val customf = if !custom then [] else
-    ["pub fun " ++ n ++ "/custom(x: " ++ other ++ "): " ++ n, "  unsafe/t-json(" ++ (if is-string then "JSString(x)" else "JSInt(x)") ++ ")"]
-  doc-lines(doc) ++ consts ++ [""] ++ vtype ++ [""] ++ viewf ++ [""] ++ customf
+  doc-lines(doc) ++
+  ["pub type " ++ n] ++
+  vals.flatmap(fn((a, _, d)) doc-lines(d, "  ") ++ ["  " ++ cname(a)]) ++
+  ["  " ++ other ++ "(value: " ++ otype ++ ")", "",
+   "pub fun " ++ n ++ "/decode(w: wire): " ++ n,
+   "  match unsafe/wire-json(w)"] ++
+  vals.map(fn((a, x, _)) "    " ++ lit(x) ++ " -> " ++ cname(a)) ++
+  ["    j -> " ++ other ++ "(" ++ (if is-string then "j-string(j)" else "j-int(j)") ++ ")", "",
+   "pub fun " ++ n ++ "/encode(x: " ++ n ++ "): wire",
+   "  val j = match x"] ++
+  vals.map(fn((a, x, _)) "    " ++ cname(a) ++ " -> " ++ lit(x)) ++
+  ["    " ++ other ++ "(v) -> " ++ (if is-string then "JSString(v)" else "JSInt(v)"),
+   "  unsafe/wire(j)"]
 
-fun emit-msg(msg: mmsg, p: maybe<kty>, res: maybe<kty>, taken: list<string>): div list<string>
+// A message's encoders are total: an `encode` is `div` only because a match on a lazy type is, and it terminates on the finite value it encodes.
+fun emit-msg(msg: mmsg, p: maybe<kty>, res: maybe<kty>, taken: list<string>, ents: list<entity>): div list<string>
   val base = msg.method.method-name
   val name = if taken.any(fn(t) t == base) then base ++ (if msg.is-request then "-request" else "-notification") else base
   val ptype = p.map(kt).default("()")
   val pdec = match p
-    Just(k) -> "fn(j) if " ++ valid(k, "j", 0) ++ " then Just(" ++ dec(k, "j", 0) ++ ") else Nothing"
+    Just(k) -> "fn(j) if " ++ valid(k, "j", 0) ++ " then Just(" ++ dec(k, "j", 0, ents) ++ ") else Nothing"
     Nothing -> "fn(_) Just(())"
   val penc = match p
-    Just(k) -> "fn(x) " ++ enc(k, "x", 0)
+    Just(k) -> "fn(x) pretend-no-div(fn() " ++ enc(k, "x", 0, ents) ++ ")"
     Nothing -> "fn(_) JSNull"
   if msg.is-request then
     val r = res.default(KNull)
@@ -652,19 +709,12 @@ fun emit-msg(msg: mmsg, p: maybe<kty>, res: maybe<kty>, taken: list<string>): di
     ["pub val " ++ name ++ " : request<" ++ ptype ++ ", " ++ r.kt ++ "> =",
      "  unsafe/request(" ++ msg.method.show ++ ",",
      "    " ++ pdec ++ ",", "    " ++ penc ++ ",",
-     "    fn(j) if " ++ valid(r, "j", 0) ++ " then Just(" ++ dec(r, "j", 0) ++ ") else Nothing,",
-     "    fn(x) " ++ enc(r, "x", 0) ++ ")", ""]
+     "    fn(j) if " ++ valid(r, "j", 0) ++ " then Just(" ++ dec(r, "j", 0, ents) ++ ") else Nothing,",
+     "    fn(x) pretend-no-div(fn() " ++ enc(r, "x", 0, ents) ++ "))", ""]
   else
     doc-lines(msg.documentation) ++
     ["pub val " ++ name ++ " : notification<" ++ ptype ++ "> =",
      "  unsafe/notification(" ++ msg.method.show ++ ",", "    " ++ pdec ++ ",", "    " ++ penc ++ ")", ""]
-
-fun emit-entity(e: entity, ents: list<entity>)
-  match e
-    EStruct(n, ps, doc) -> emit-struct(n, ps, doc)
-    EUnion(n, alts, doc) -> emit-union(n, alts, doc, ents)
-    EEnum(n, s, vals, custom, doc) -> emit-enum(n, s, vals, custom, doc)
-    EAlias -> []
 
 //----------------------------------------------------------------------
 // main
@@ -858,6 +908,7 @@ pub fun main()
 
   ensure-dir("lsp/protocol/internal".path)
   ensure-dir("lsp/protocol/basic".path)
+  ensure-dir("lsp/protocol/types/basic".path)
   val shaped = ents.filter(fn(e) match e { EAlias -> False; _ -> True })
   val index = shaped.map-indexed(fn(i, e) (e.name, i))
   val ref = fn(n: string) "SRef(" ++ index.lookup(fn(x) x == n).default(-1).show ++ ")"
@@ -865,6 +916,7 @@ pub fun main()
     header ++ ["", "// The shape of every protocol type: required fields present and of their declared shape.",
                "module lsp/protocol/internal/validate", "", "pub import lsp/internal/schema", "import lsp/internal/json", "",
                "pub fun conforms(j: json, s: shape): bool", "  schema/conforms(j, s, table)", "",
+               "pub fun conforms-shallow(j: json, s: shape): bool", "  schema/conforms-shallow(j, s, table)", "",
                "// Each type's shape is a value of its own: as one vector literal, clang took 12.8 s on this module, and 4.9 s as one value per shape (debug build, Koka 3.2.9).",
                "val table : list<shape> = ["] ++
     shaped.map-indexed(fn(i, e) "  shape-" ++ e.name ++ (if i + 1 < shaped.length then "," else "")) ++
@@ -873,13 +925,9 @@ pub fun main()
   val (_, _) = collect
     all-areas.foreach fn(area)
       val mine = placed.filter(fn((_, a)) a == area).map(fst)
-      val body = mine.flatmap(fn(e) e.emit-type ++ [""]) ++ mine.flatmap(fn(e) e.emit-entity(ents) ++ [""])
-      val msgs = msgk.filter(fn((msg, _)) msg.method.msg-area == area).flatmap(fn((msg, _)) { val (p, r) = msgio.lookup(fn(x) x == msg.method).default((Nothing, Nothing)); emit-msg(msg, p, r, taken) })
-      if area == "basic" then write-basic(mine, ents, origin) else write-module("lsp/protocol/" ++ area ++ ".kk",
-        header ++ ["", "module lsp/protocol/" ++ area, "",
-                   "pub import lsp/t-json", "pub import std/num/float64", "pub import lsp/message"] ++
-                   ["pub import lsp/protocol/basic"] ++ area-imports.lookup(fn(x) x == area).default([]).map(fn(b) "pub import lsp/protocol/" ++ b) ++
-                  ["import lsp/internal/codec", "import lsp/protocol/internal/validate", ""] ++ body ++ msgs)
+      val msgs = msgk.filter(fn((msg, _)) msg.method.msg-area == area).flatmap(fn((msg, _)) { val (p, r) = msgio.lookup(fn(x) x == msg.method).default((Nothing, Nothing)); emit-msg(msg, p, r, taken, ents) })
+      if area == "basic" then write-basic(mine, ents, origin)
+      else write-pair(area, Cons("basic", area-imports.lookup(fn(x) x == area).default([])), mine, msgs, ents)
     ()
   write-module("lsp/protocol.kk",
     header ++ ["", "// The whole protocol. Importing a single area module compiles less.", "module lsp/protocol", ""] ++

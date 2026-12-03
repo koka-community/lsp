@@ -10,308 +10,126 @@
 
 module lsp/protocol/navigation
 
+pub import lsp/protocol/types/navigation
 pub import lsp/t-json
 pub import std/num/float64
 pub import lsp/message
 pub import lsp/protocol/basic
+import std/core/undiv
 import lsp/internal/codec
 import lsp/protocol/internal/validate
 
-// The definition of a symbol represented as one or many Location locations. For most programming languages there is only one location at which a symbol is defined.
-pub type json-definition
-pub alias definition = t-json<json-definition>
+pub fun definition/encode(x: definition): div wire
+  lazy match x
+    DefinitionWire(w) -> w
+    _ -> match x
+      definition/Location(y) -> location/encode(y)
+      definition/LocationList(y) -> unsafe/wire(JSList(y.list/map(fn(x0) unsafe/wire-json(location/encode(x0)))))
+      definition/Unknown(y) -> unsafe/wire(unsafe/json(y))
 
-// Information about where a symbol is defined.
-pub alias definition-link = location-link
+pub fun declaration/encode(x: declaration): div wire
+  lazy match x
+    DeclarationWire(w) -> w
+    _ -> match x
+      declaration/Location(y) -> location/encode(y)
+      declaration/LocationList(y) -> unsafe/wire(JSList(y.list/map(fn(x0) unsafe/wire-json(location/encode(x0)))))
+      declaration/Unknown(y) -> unsafe/wire(unsafe/json(y))
 
-// The declaration of a symbol representation as one or many Location locations.
-pub type json-declaration
-pub alias declaration = t-json<json-declaration>
+pub fun text-document-declaration-result/encode(x: text-document-declaration-result): div wire
+  lazy match x
+    TextDocumentDeclarationResultWire(w) -> w
+    _ -> match x
+      text-document-declaration-result/Declaration(y) -> declaration/encode(y)
+      text-document-declaration-result/DeclarationLinkList(y) -> unsafe/wire(JSList(y.list/map(fn(x0) unsafe/wire-json(location-link/encode(x0)))))
+      text-document-declaration-result/Unknown(y) -> unsafe/wire(unsafe/json(y))
 
-// Information about where a symbol is declared.
-pub alias declaration-link = location-link
+pub fun text-document-definition-result/encode(x: text-document-definition-result): div wire
+  lazy match x
+    TextDocumentDefinitionResultWire(w) -> w
+    _ -> match x
+      text-document-definition-result/Definition(y) -> definition/encode(y)
+      text-document-definition-result/DefinitionLinkList(y) -> unsafe/wire(JSList(y.list/map(fn(x0) unsafe/wire-json(location-link/encode(x0)))))
+      text-document-definition-result/Unknown(y) -> unsafe/wire(unsafe/json(y))
 
-pub type json-text-document-declaration-result
-pub alias text-document-declaration-result = t-json<json-text-document-declaration-result>
+pub fun implementation-params/encode(x: implementation-params): div wire
+  lazy match x
+    ImplementationParamsWire(w) -> w
+    _ -> match x
+      ImplementationParams(f0, f1, f2, f3) -> unsafe/wire(j-obj([Just(("textDocument", unsafe/wire-json(text-document-identifier/encode(f0)))), Just(("position", unsafe/wire-json(position/encode(f1)))), f2.maybe/map(fn(y) ("workDoneToken", unsafe/wire-json(progress-token/encode(y)))), f3.maybe/map(fn(y) ("partialResultToken", unsafe/wire-json(progress-token/encode(y))))]))
 
-pub type json-text-document-definition-result
-pub alias text-document-definition-result = t-json<json-text-document-definition-result>
+pub fun type-definition-params/encode(x: type-definition-params): div wire
+  lazy match x
+    TypeDefinitionParamsWire(w) -> w
+    _ -> match x
+      TypeDefinitionParams(f0, f1, f2, f3) -> unsafe/wire(j-obj([Just(("textDocument", unsafe/wire-json(text-document-identifier/encode(f0)))), Just(("position", unsafe/wire-json(position/encode(f1)))), f2.maybe/map(fn(y) ("workDoneToken", unsafe/wire-json(progress-token/encode(y)))), f3.maybe/map(fn(y) ("partialResultToken", unsafe/wire-json(progress-token/encode(y))))]))
 
-pub type json-implementation-params
-pub alias implementation-params = t-json<json-implementation-params>
+pub fun declaration-params/encode(x: declaration-params): div wire
+  lazy match x
+    DeclarationParamsWire(w) -> w
+    _ -> match x
+      DeclarationParams(f0, f1, f2, f3) -> unsafe/wire(j-obj([Just(("textDocument", unsafe/wire-json(text-document-identifier/encode(f0)))), Just(("position", unsafe/wire-json(position/encode(f1)))), f2.maybe/map(fn(y) ("workDoneToken", unsafe/wire-json(progress-token/encode(y)))), f3.maybe/map(fn(y) ("partialResultToken", unsafe/wire-json(progress-token/encode(y))))]))
 
-pub type json-type-definition-params
-pub alias type-definition-params = t-json<json-type-definition-params>
+pub fun definition-params/encode(x: definition-params): div wire
+  lazy match x
+    DefinitionParamsWire(w) -> w
+    _ -> match x
+      DefinitionParams(f0, f1, f2, f3) -> unsafe/wire(j-obj([Just(("textDocument", unsafe/wire-json(text-document-identifier/encode(f0)))), Just(("position", unsafe/wire-json(position/encode(f1)))), f2.maybe/map(fn(y) ("workDoneToken", unsafe/wire-json(progress-token/encode(y)))), f3.maybe/map(fn(y) ("partialResultToken", unsafe/wire-json(progress-token/encode(y))))]))
 
-pub type json-declaration-params
-pub alias declaration-params = t-json<json-declaration-params>
+pub fun reference-params/encode(x: reference-params): div wire
+  lazy match x
+    ReferenceParamsWire(w) -> w
+    _ -> match x
+      ReferenceParams(f0, f1, f2, f3, f4) -> unsafe/wire(j-obj([Just(("textDocument", unsafe/wire-json(text-document-identifier/encode(f0)))), Just(("position", unsafe/wire-json(position/encode(f1)))), f3.maybe/map(fn(y) ("workDoneToken", unsafe/wire-json(progress-token/encode(y)))), f4.maybe/map(fn(y) ("partialResultToken", unsafe/wire-json(progress-token/encode(y)))), Just(("context", unsafe/wire-json(reference-context/encode(f2))))]))
 
-// Parameters for a DefinitionRequest.
-pub type json-definition-params
-pub alias definition-params = t-json<json-definition-params>
+pub fun location-link/encode(x: location-link): div wire
+  lazy match x
+    LocationLinkWire(w) -> w
+    _ -> match x
+      LocationLink(f0, f1, f2, f3) -> unsafe/wire(j-obj([f3.maybe/map(fn(y) ("originSelectionRange", unsafe/wire-json(range/encode(y)))), Just(("targetUri", JSString(f0))), Just(("targetRange", unsafe/wire-json(range/encode(f1)))), Just(("targetSelectionRange", unsafe/wire-json(range/encode(f2))))]))
 
-// Parameters for a ReferencesRequest.
-pub type json-reference-params
-pub alias reference-params = t-json<json-reference-params>
-
-// Represents the connection of two locations. Provides additional metadata over normal Location locations, including an origin range.
-pub type json-location-link
-pub alias location-link = t-json<json-location-link>
-
-// Value-object that contains additional information when requesting references.
-pub type json-reference-context
-pub alias reference-context = t-json<json-reference-context>
-
-// The definition of a symbol represented as one or many Location locations. For most programming languages there is only one location at which a symbol is defined.
-pub fun location/definition(x: location): definition
-  unsafe/t-json(unsafe/json(x))
-pub fun location-list/definition(x: list<location>): definition
-  unsafe/t-json(JSList(x.list/map(fn(x0) unsafe/json(x0))))
-
-// The alternative a `definition` holds.
-pub type definition-view
-  definition/Location(location: location)
-  definition/LocationList(location-list: list<location>)
-
-pub fun definition/view(v: definition): definition-view
-  val j = unsafe/json(v)
-  if conforms(j, shape-location) then definition/Location(unsafe/t-json(j))
-  else definition/LocationList(j-list(j).list/map(fn(x0) unsafe/t-json(x0)))
-
-pub fun definition/cases(v: definition, location: location -> e a, location-list: list<location> -> e a): e a
-  match v.view
-    definition/Location(x) -> location(x)
-    definition/LocationList(x) -> location-list(x)
-
-pub fun definition/as-location(v: definition): maybe<location>
-  match v.view { definition/Location(x) -> Just(x); _ -> Nothing }
-pub fun definition/as-location-list(v: definition): maybe<list<location>>
-  match v.view { definition/LocationList(x) -> Just(x); _ -> Nothing }
-
-
-// The declaration of a symbol representation as one or many Location locations.
-pub fun location/declaration(x: location): declaration
-  unsafe/t-json(unsafe/json(x))
-pub fun location-list/declaration(x: list<location>): declaration
-  unsafe/t-json(JSList(x.list/map(fn(x0) unsafe/json(x0))))
-
-// The alternative a `declaration` holds.
-pub type declaration-view
-  declaration/Location(location: location)
-  declaration/LocationList(location-list: list<location>)
-
-pub fun declaration/view(v: declaration): declaration-view
-  val j = unsafe/json(v)
-  if conforms(j, shape-location) then declaration/Location(unsafe/t-json(j))
-  else declaration/LocationList(j-list(j).list/map(fn(x0) unsafe/t-json(x0)))
-
-pub fun declaration/cases(v: declaration, location: location -> e a, location-list: list<location> -> e a): e a
-  match v.view
-    declaration/Location(x) -> location(x)
-    declaration/LocationList(x) -> location-list(x)
-
-pub fun declaration/as-location(v: declaration): maybe<location>
-  match v.view { declaration/Location(x) -> Just(x); _ -> Nothing }
-pub fun declaration/as-location-list(v: declaration): maybe<list<location>>
-  match v.view { declaration/LocationList(x) -> Just(x); _ -> Nothing }
-
-
-pub fun declaration/text-document-declaration-result(x: declaration): text-document-declaration-result
-  unsafe/t-json(unsafe/json(x))
-pub fun declaration-link-list/text-document-declaration-result(x: list<declaration-link>): text-document-declaration-result
-  unsafe/t-json(JSList(x.list/map(fn(x0) unsafe/json(x0))))
-
-// The alternative a `text-document-declaration-result` holds.
-pub type text-document-declaration-result-view
-  text-document-declaration-result/Declaration(declaration: declaration)
-  text-document-declaration-result/DeclarationLinkList(declaration-link-list: list<declaration-link>)
-
-pub fun text-document-declaration-result/view(v: text-document-declaration-result): text-document-declaration-result-view
-  val j = unsafe/json(v)
-  if conforms(j, shape-declaration) then text-document-declaration-result/Declaration(unsafe/t-json(j))
-  else text-document-declaration-result/DeclarationLinkList(j-list(j).list/map(fn(x0) unsafe/t-json(x0)))
-
-pub fun text-document-declaration-result/cases(v: text-document-declaration-result, declaration: declaration -> e a, declaration-link-list: list<declaration-link> -> e a): e a
-  match v.view
-    text-document-declaration-result/Declaration(x) -> declaration(x)
-    text-document-declaration-result/DeclarationLinkList(x) -> declaration-link-list(x)
-
-pub fun text-document-declaration-result/as-declaration(v: text-document-declaration-result): maybe<declaration>
-  match v.view { text-document-declaration-result/Declaration(x) -> Just(x); _ -> Nothing }
-pub fun text-document-declaration-result/as-declaration-link-list(v: text-document-declaration-result): maybe<list<declaration-link>>
-  match v.view { text-document-declaration-result/DeclarationLinkList(x) -> Just(x); _ -> Nothing }
-
-pub fun definition/text-document-definition-result(x: definition): text-document-definition-result
-  unsafe/t-json(unsafe/json(x))
-pub fun definition-link-list/text-document-definition-result(x: list<definition-link>): text-document-definition-result
-  unsafe/t-json(JSList(x.list/map(fn(x0) unsafe/json(x0))))
-
-// The alternative a `text-document-definition-result` holds.
-pub type text-document-definition-result-view
-  text-document-definition-result/Definition(definition: definition)
-  text-document-definition-result/DefinitionLinkList(definition-link-list: list<definition-link>)
-
-pub fun text-document-definition-result/view(v: text-document-definition-result): text-document-definition-result-view
-  val j = unsafe/json(v)
-  if conforms(j, shape-definition) then text-document-definition-result/Definition(unsafe/t-json(j))
-  else text-document-definition-result/DefinitionLinkList(j-list(j).list/map(fn(x0) unsafe/t-json(x0)))
-
-pub fun text-document-definition-result/cases(v: text-document-definition-result, definition: definition -> e a, definition-link-list: list<definition-link> -> e a): e a
-  match v.view
-    text-document-definition-result/Definition(x) -> definition(x)
-    text-document-definition-result/DefinitionLinkList(x) -> definition-link-list(x)
-
-pub fun text-document-definition-result/as-definition(v: text-document-definition-result): maybe<definition>
-  match v.view { text-document-definition-result/Definition(x) -> Just(x); _ -> Nothing }
-pub fun text-document-definition-result/as-definition-link-list(v: text-document-definition-result): maybe<list<definition-link>>
-  match v.view { text-document-definition-result/DefinitionLinkList(x) -> Just(x); _ -> Nothing }
-
-pub fun implementation-params(text-document: text-document-identifier, position: position, work-done-token: maybe<progress-token> = Nothing, partial-result-token: maybe<progress-token> = Nothing): implementation-params
-  unsafe/t-json(j-obj([Just(("textDocument", unsafe/json(text-document))), Just(("position", unsafe/json(position))), work-done-token.maybe/map(fn(y) ("workDoneToken", unsafe/json(y))), partial-result-token.maybe/map(fn(y) ("partialResultToken", unsafe/json(y)))]))
-
-// The text document.
-pub fun implementation-params/text-document(v: implementation-params): text-document-identifier
-  unsafe/t-json(j-req(unsafe/json(v), "textDocument"))
-// The position inside the text document.
-pub fun implementation-params/position(v: implementation-params): position
-  unsafe/t-json(j-req(unsafe/json(v), "position"))
-// An optional token that a server can use to report work done progress.
-pub fun implementation-params/work-done-token(v: implementation-params): maybe<progress-token>
-  j-opt(unsafe/json(v), "workDoneToken", fn(x0) conforms(x0, shape-progress-token), fn(y) unsafe/t-json(y))
-// An optional token that a server can use to report partial results (e.g. streaming) to the client.
-pub fun implementation-params/partial-result-token(v: implementation-params): maybe<progress-token>
-  j-opt(unsafe/json(v), "partialResultToken", fn(x0) conforms(x0, shape-progress-token), fn(y) unsafe/t-json(y))
-
-pub fun type-definition-params(text-document: text-document-identifier, position: position, work-done-token: maybe<progress-token> = Nothing, partial-result-token: maybe<progress-token> = Nothing): type-definition-params
-  unsafe/t-json(j-obj([Just(("textDocument", unsafe/json(text-document))), Just(("position", unsafe/json(position))), work-done-token.maybe/map(fn(y) ("workDoneToken", unsafe/json(y))), partial-result-token.maybe/map(fn(y) ("partialResultToken", unsafe/json(y)))]))
-
-// The text document.
-pub fun type-definition-params/text-document(v: type-definition-params): text-document-identifier
-  unsafe/t-json(j-req(unsafe/json(v), "textDocument"))
-// The position inside the text document.
-pub fun type-definition-params/position(v: type-definition-params): position
-  unsafe/t-json(j-req(unsafe/json(v), "position"))
-// An optional token that a server can use to report work done progress.
-pub fun type-definition-params/work-done-token(v: type-definition-params): maybe<progress-token>
-  j-opt(unsafe/json(v), "workDoneToken", fn(x0) conforms(x0, shape-progress-token), fn(y) unsafe/t-json(y))
-// An optional token that a server can use to report partial results (e.g. streaming) to the client.
-pub fun type-definition-params/partial-result-token(v: type-definition-params): maybe<progress-token>
-  j-opt(unsafe/json(v), "partialResultToken", fn(x0) conforms(x0, shape-progress-token), fn(y) unsafe/t-json(y))
-
-pub fun declaration-params(text-document: text-document-identifier, position: position, work-done-token: maybe<progress-token> = Nothing, partial-result-token: maybe<progress-token> = Nothing): declaration-params
-  unsafe/t-json(j-obj([Just(("textDocument", unsafe/json(text-document))), Just(("position", unsafe/json(position))), work-done-token.maybe/map(fn(y) ("workDoneToken", unsafe/json(y))), partial-result-token.maybe/map(fn(y) ("partialResultToken", unsafe/json(y)))]))
-
-// The text document.
-pub fun declaration-params/text-document(v: declaration-params): text-document-identifier
-  unsafe/t-json(j-req(unsafe/json(v), "textDocument"))
-// The position inside the text document.
-pub fun declaration-params/position(v: declaration-params): position
-  unsafe/t-json(j-req(unsafe/json(v), "position"))
-// An optional token that a server can use to report work done progress.
-pub fun declaration-params/work-done-token(v: declaration-params): maybe<progress-token>
-  j-opt(unsafe/json(v), "workDoneToken", fn(x0) conforms(x0, shape-progress-token), fn(y) unsafe/t-json(y))
-// An optional token that a server can use to report partial results (e.g. streaming) to the client.
-pub fun declaration-params/partial-result-token(v: declaration-params): maybe<progress-token>
-  j-opt(unsafe/json(v), "partialResultToken", fn(x0) conforms(x0, shape-progress-token), fn(y) unsafe/t-json(y))
-
-// Parameters for a DefinitionRequest.
-pub fun definition-params(text-document: text-document-identifier, position: position, work-done-token: maybe<progress-token> = Nothing, partial-result-token: maybe<progress-token> = Nothing): definition-params
-  unsafe/t-json(j-obj([Just(("textDocument", unsafe/json(text-document))), Just(("position", unsafe/json(position))), work-done-token.maybe/map(fn(y) ("workDoneToken", unsafe/json(y))), partial-result-token.maybe/map(fn(y) ("partialResultToken", unsafe/json(y)))]))
-
-// The text document.
-pub fun definition-params/text-document(v: definition-params): text-document-identifier
-  unsafe/t-json(j-req(unsafe/json(v), "textDocument"))
-// The position inside the text document.
-pub fun definition-params/position(v: definition-params): position
-  unsafe/t-json(j-req(unsafe/json(v), "position"))
-// An optional token that a server can use to report work done progress.
-pub fun definition-params/work-done-token(v: definition-params): maybe<progress-token>
-  j-opt(unsafe/json(v), "workDoneToken", fn(x0) conforms(x0, shape-progress-token), fn(y) unsafe/t-json(y))
-// An optional token that a server can use to report partial results (e.g. streaming) to the client.
-pub fun definition-params/partial-result-token(v: definition-params): maybe<progress-token>
-  j-opt(unsafe/json(v), "partialResultToken", fn(x0) conforms(x0, shape-progress-token), fn(y) unsafe/t-json(y))
-
-// Parameters for a ReferencesRequest.
-pub fun reference-params(text-document: text-document-identifier, position: position, context': reference-context, work-done-token: maybe<progress-token> = Nothing, partial-result-token: maybe<progress-token> = Nothing): reference-params
-  unsafe/t-json(j-obj([Just(("textDocument", unsafe/json(text-document))), Just(("position", unsafe/json(position))), work-done-token.maybe/map(fn(y) ("workDoneToken", unsafe/json(y))), partial-result-token.maybe/map(fn(y) ("partialResultToken", unsafe/json(y))), Just(("context", unsafe/json(context')))]))
-
-// The text document.
-pub fun reference-params/text-document(v: reference-params): text-document-identifier
-  unsafe/t-json(j-req(unsafe/json(v), "textDocument"))
-// The position inside the text document.
-pub fun reference-params/position(v: reference-params): position
-  unsafe/t-json(j-req(unsafe/json(v), "position"))
-// An optional token that a server can use to report work done progress.
-pub fun reference-params/work-done-token(v: reference-params): maybe<progress-token>
-  j-opt(unsafe/json(v), "workDoneToken", fn(x0) conforms(x0, shape-progress-token), fn(y) unsafe/t-json(y))
-// An optional token that a server can use to report partial results (e.g. streaming) to the client.
-pub fun reference-params/partial-result-token(v: reference-params): maybe<progress-token>
-  j-opt(unsafe/json(v), "partialResultToken", fn(x0) conforms(x0, shape-progress-token), fn(y) unsafe/t-json(y))
-pub fun reference-params/context'(v: reference-params): reference-context
-  unsafe/t-json(j-req(unsafe/json(v), "context"))
-
-// Represents the connection of two locations. Provides additional metadata over normal Location locations, including an origin range.
-pub fun location-link(target-uri: string, target-range: range, target-selection-range: range, origin-selection-range: maybe<range> = Nothing): location-link
-  unsafe/t-json(j-obj([origin-selection-range.maybe/map(fn(y) ("originSelectionRange", unsafe/json(y))), Just(("targetUri", JSString(target-uri))), Just(("targetRange", unsafe/json(target-range))), Just(("targetSelectionRange", unsafe/json(target-selection-range)))]))
-
-// Span of the origin of this link.
-pub fun location-link/origin-selection-range(v: location-link): maybe<range>
-  j-opt(unsafe/json(v), "originSelectionRange", fn(x0) conforms(x0, shape-range), fn(y) unsafe/t-json(y))
-// The target resource identifier of this link.
-pub fun location-link/target-uri(v: location-link): string
-  j-string(j-req(unsafe/json(v), "targetUri"))
-// The full target range of this link. If the target for example is a symbol then target range is the range enclosing this symbol not including leading/trailing whitespace but everything else like comments. This information is typically used to highlight the range in the editor.
-pub fun location-link/target-range(v: location-link): range
-  unsafe/t-json(j-req(unsafe/json(v), "targetRange"))
-// The range that should be selected and revealed when this link is being followed, e.g the name of a function. Must be contained by the `targetRange`. See also `DocumentSymbol#range`
-pub fun location-link/target-selection-range(v: location-link): range
-  unsafe/t-json(j-req(unsafe/json(v), "targetSelectionRange"))
-
-// Value-object that contains additional information when requesting references.
-pub fun reference-context(include-declaration: bool): reference-context
-  unsafe/t-json(j-obj([Just(("includeDeclaration", JSBool(include-declaration)))]))
-
-// Include the declaration of the current symbol.
-pub fun reference-context/include-declaration(v: reference-context): bool
-  j-bool(j-req(unsafe/json(v), "includeDeclaration"))
+pub fun reference-context/encode(x: reference-context): div wire
+  lazy match x
+    ReferenceContextWire(w) -> w
+    _ -> match x
+      ReferenceContext(f0) -> unsafe/wire(j-obj([Just(("includeDeclaration", JSBool(f0)))]))
 
 // A request to resolve the implementation locations of a symbol at a given text document position. The request's parameter is of type TextDocumentPositionParams the response is of type Definition or a Thenable that resolves to such.
 pub val text-document-implementation : request<implementation-params, maybe<text-document-definition-result>> =
   unsafe/request("textDocument/implementation",
-    fn(j) if conforms(j, shape-implementation-params) then Just(unsafe/t-json(j)) else Nothing,
-    fn(x) unsafe/json(x),
-    fn(j) if conforms(j, SNullable(shape-text-document-definition-result)) then Just((if j-is-null(j) then Nothing else Just(unsafe/t-json(j)))) else Nothing,
-    fn(x) (match x { Just(x0) -> unsafe/json(x0); Nothing -> JSNull }))
+    fn(j) if conforms(j, shape-implementation-params) then Just(ImplementationParamsWire(unsafe/wire(j))) else Nothing,
+    fn(x) pretend-no-div(fn() unsafe/wire-json(implementation-params/encode(x))),
+    fn(j) if conforms(j, SNullable(shape-text-document-definition-result)) then Just((if j-is-null(j) then Nothing else Just(TextDocumentDefinitionResultWire(unsafe/wire(j))))) else Nothing,
+    fn(x) pretend-no-div(fn() (match x { Just(x0) -> unsafe/wire-json(text-document-definition-result/encode(x0)); Nothing -> JSNull })))
 
 // A request to resolve the type definition locations of a symbol at a given text document position. The request's parameter is of type TextDocumentPositionParams the response is of type Definition or a Thenable that resolves to such.
 pub val text-document-type-definition : request<type-definition-params, maybe<text-document-definition-result>> =
   unsafe/request("textDocument/typeDefinition",
-    fn(j) if conforms(j, shape-type-definition-params) then Just(unsafe/t-json(j)) else Nothing,
-    fn(x) unsafe/json(x),
-    fn(j) if conforms(j, SNullable(shape-text-document-definition-result)) then Just((if j-is-null(j) then Nothing else Just(unsafe/t-json(j)))) else Nothing,
-    fn(x) (match x { Just(x0) -> unsafe/json(x0); Nothing -> JSNull }))
+    fn(j) if conforms(j, shape-type-definition-params) then Just(TypeDefinitionParamsWire(unsafe/wire(j))) else Nothing,
+    fn(x) pretend-no-div(fn() unsafe/wire-json(type-definition-params/encode(x))),
+    fn(j) if conforms(j, SNullable(shape-text-document-definition-result)) then Just((if j-is-null(j) then Nothing else Just(TextDocumentDefinitionResultWire(unsafe/wire(j))))) else Nothing,
+    fn(x) pretend-no-div(fn() (match x { Just(x0) -> unsafe/wire-json(text-document-definition-result/encode(x0)); Nothing -> JSNull })))
 
 // A request to resolve the type definition locations of a symbol at a given text document position. The request's parameter is of type TextDocumentPositionParams the response is of type Declaration or a typed array of DeclarationLink or a Thenable that resolves to such.
 pub val text-document-declaration : request<declaration-params, maybe<text-document-declaration-result>> =
   unsafe/request("textDocument/declaration",
-    fn(j) if conforms(j, shape-declaration-params) then Just(unsafe/t-json(j)) else Nothing,
-    fn(x) unsafe/json(x),
-    fn(j) if conforms(j, SNullable(shape-text-document-declaration-result)) then Just((if j-is-null(j) then Nothing else Just(unsafe/t-json(j)))) else Nothing,
-    fn(x) (match x { Just(x0) -> unsafe/json(x0); Nothing -> JSNull }))
+    fn(j) if conforms(j, shape-declaration-params) then Just(DeclarationParamsWire(unsafe/wire(j))) else Nothing,
+    fn(x) pretend-no-div(fn() unsafe/wire-json(declaration-params/encode(x))),
+    fn(j) if conforms(j, SNullable(shape-text-document-declaration-result)) then Just((if j-is-null(j) then Nothing else Just(TextDocumentDeclarationResultWire(unsafe/wire(j))))) else Nothing,
+    fn(x) pretend-no-div(fn() (match x { Just(x0) -> unsafe/wire-json(text-document-declaration-result/encode(x0)); Nothing -> JSNull })))
 
 // A request to resolve the definition location of a symbol at a given text document position. The request's parameter is of type TextDocumentPosition the response is of either type Definition or a typed array of DefinitionLink or a Thenable that resolves to such.
 pub val text-document-definition : request<definition-params, maybe<text-document-definition-result>> =
   unsafe/request("textDocument/definition",
-    fn(j) if conforms(j, shape-definition-params) then Just(unsafe/t-json(j)) else Nothing,
-    fn(x) unsafe/json(x),
-    fn(j) if conforms(j, SNullable(shape-text-document-definition-result)) then Just((if j-is-null(j) then Nothing else Just(unsafe/t-json(j)))) else Nothing,
-    fn(x) (match x { Just(x0) -> unsafe/json(x0); Nothing -> JSNull }))
+    fn(j) if conforms(j, shape-definition-params) then Just(DefinitionParamsWire(unsafe/wire(j))) else Nothing,
+    fn(x) pretend-no-div(fn() unsafe/wire-json(definition-params/encode(x))),
+    fn(j) if conforms(j, SNullable(shape-text-document-definition-result)) then Just((if j-is-null(j) then Nothing else Just(TextDocumentDefinitionResultWire(unsafe/wire(j))))) else Nothing,
+    fn(x) pretend-no-div(fn() (match x { Just(x0) -> unsafe/wire-json(text-document-definition-result/encode(x0)); Nothing -> JSNull })))
 
 // A request to resolve project-wide references for the symbol denoted by the given text document position. The request's parameter is of type ReferenceParams the response is of type Location Location[] or a Thenable that resolves to such.
 pub val text-document-references : request<reference-params, maybe<list<location>>> =
   unsafe/request("textDocument/references",
-    fn(j) if conforms(j, shape-reference-params) then Just(unsafe/t-json(j)) else Nothing,
-    fn(x) unsafe/json(x),
-    fn(j) if conforms(j, SNullable(SList(shape-location))) then Just((if j-is-null(j) then Nothing else Just(j-list(j).list/map(fn(x0) unsafe/t-json(x0))))) else Nothing,
-    fn(x) (match x { Just(x0) -> JSList(x0.list/map(fn(x1) unsafe/json(x1))); Nothing -> JSNull }))
+    fn(j) if conforms(j, shape-reference-params) then Just(ReferenceParamsWire(unsafe/wire(j))) else Nothing,
+    fn(x) pretend-no-div(fn() unsafe/wire-json(reference-params/encode(x))),
+    fn(j) if conforms(j, SNullable(SList(shape-location))) then Just((if j-is-null(j) then Nothing else Just(j-list(j).list/map(fn(x0) LocationWire(unsafe/wire(x0)))))) else Nothing,
+    fn(x) pretend-no-div(fn() (match x { Just(x0) -> JSList(x0.list/map(fn(x1) unsafe/wire-json(location/encode(x1)))); Nothing -> JSNull })))
 

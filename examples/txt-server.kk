@@ -29,25 +29,28 @@ import lsp/protocol/document-symbol
 alias docs = list<(string, string)>
 
 fun capabilities(): server-capabilities
-  server-capabilities(
-    text-document-sync = Just(text-document-sync-kind/full.text-document-sync),
-    hover-provider = Just(True.hover-provider),
-    completion-provider = Just(completion-options()),
-    document-symbol-provider = Just(True.document-symbol-provider))
+  ServerCapabilities(
+    text-document-sync = Just(text-document-sync/Kind(text-document-sync-kind/Full)),
+    hover-provider = Just(hover-provider/Bool(True)),
+    completion-provider = Just(CompletionOptions()),
+    document-symbol-provider = Just(document-symbol-provider/Bool(True)))
+
+fun span(line: int, from: int, to: int): range
+  Range(Position(line, from), Position(line, to))
 
 fun diagnostics(text: string): list<diagnostic>
   text.lines.map-indexed(fn(i, line) (i, line)).flatmap fn((i, line))
     val n = line.count
-    val long = if n > 80 then [diagnostic(range(position(i, 80), position(i, n)), "line is longer than 80 characters", severity = Just(diagnostic-severity/warning), source = Just("txt"))] else []
+    val long = if n > 80 then [Diagnostic(span(i, 80, n), "line is longer than 80 characters", severity = Just(diagnostic-severity/Warning), source = Just("txt"))] else []
     val todo = match line.find("TODO")
       Just(s) ->
         val col = s.before.count
-        [diagnostic(range(position(i, col), position(i, col + 4)), "TODO", severity = Just(diagnostic-severity/hint), source = Just("txt"))]
+        [Diagnostic(span(i, col, col + 4), "TODO", severity = Just(diagnostic-severity/Hint), source = Just("txt"))]
       Nothing -> []
     long ++ todo
 
 fun publish(uri: string, text: string): lsp-client ()
-  notify(text-document-publish-diagnostics, publish-diagnostics-params(uri, diagnostics(text)))
+  notify(text-document-publish-diagnostics, PublishDiagnosticsParams(uri, diagnostics(text)))
 
 fun is-word-char(c: char): bool
   c.is-alpha-num || c == '_' || c == '-'
@@ -77,9 +80,14 @@ fun word-at(text: string, line: int, col: int): maybe<string>
 fun headings(text: string): list<document-symbol>
   text.lines.map-indexed(fn(i, line) (i, line)).flatmap fn((i, line))
     if line.starts-with("# ").bool then
-      val r = range(position(i, 0), position(i, line.count))
-      [document-symbol(line.list.drop(2).string, symbol-kind/namespace, r, r)]
+      val r = span(i, 0, line.count)
+      [DocumentSymbol(line.list.drop(2).string, symbol-kind/Namespace, r, r)]
     else []
+
+// Protocol values are lazy types: matching one decodes it from the JSON it arrived as, and a field is read by matching.
+fun uri-of(d: text-document-identifier): div string
+  match d
+    TextDocumentIdentifier(uri) -> uri
 
 pub fun main()
   var open-docs : docs := []
@@ -88,34 +96,46 @@ pub fun main()
   fun set-text(uri: string, text: string)
     open-docs := Cons((uri, text), open-docs.filter(fn((u, _)) u != uri))
   fun on-change(p: did-change-text-document-params)
-    val uri = p.text-document.uri
-    // Full sync: the last change holds the whole text.
-    match p.content-changes.last
-      Just(change) ->
-        val text = change.cases(range-text = fn(c) c.text, text = fn(c) c.text)
-        set-text(uri, text)
-        publish(uri, text)
-      Nothing -> ()
+    match p
+      DidChangeTextDocumentParams(d, changes) ->
+        val uri = match d { VersionedTextDocumentIdentifier(u, _) -> u }
+        // Full sync: the last change holds the whole text.
+        match changes.last
+          Just(change) ->
+            val text = match change
+              text-document-content-change-event/RangeText(c) -> match c { RangeText(_, t) -> t }
+              text-document-content-change-event/Text(c) -> match c { Text(t) -> t }
+              text-document-content-change-event/Unknown -> ""
+            set-text(uri, text)
+            publish(uri, text)
+          Nothing -> ()
   val on-initialize = initialize.on fn(_)
-    initialize-result(capabilities())
+    InitializeResult(capabilities())
   val on-open = text-document-did-open.on fn(p)
-    val d = p.text-document
-    set-text(d.uri, d.text)
-    publish(d.uri, d.text)
+    match p
+      DidOpenTextDocumentParams(d) -> match d
+        TextDocumentItem(uri, _, _, text) ->
+          set-text(uri, text)
+          publish(uri, text)
   val on-close = text-document-did-close.on fn(p)
-    val uri = p.text-document.uri
+    val uri = match p { DidCloseTextDocumentParams(d) -> d.uri-of }
     open-docs := open-docs.filter(fn((u, _)) u != uri)
-    notify(text-document-publish-diagnostics, publish-diagnostics-params(uri, []))
+    notify(text-document-publish-diagnostics, PublishDiagnosticsParams(uri, []))
   val on-hover = text-document-hover.on fn(p)
-    val text = text-of(p.text-document.uri)
-    val pos = p.position
-    word-at(text, pos.line, pos.character).map fn(w)
-      val n = text.words.filter(fn(x) x == w).length
-      val msg = "**" ++ w ++ "** occurs " ++ n.show ++ " time" ++ (if n == 1 then "" else "s")
-      hover(markup-content(markup-kind/markdown, msg).contents)
+    match p
+      HoverParams(d, pos) ->
+        val text = text-of(d.uri-of)
+        match pos
+          Position(line, character) -> word-at(text, line, character).map fn(w)
+            val n = text.words.filter(fn(x) x == w).length
+            val msg = "**" ++ w ++ "** occurs " ++ n.show ++ " time" ++ (if n == 1 then "" else "s")
+            Hover(contents/MarkupContent(MarkupContent(markup-kind/Markdown, msg)))
   val on-completion = text-document-completion.on fn(p)
-    val items = text-of(p.text-document.uri).words.distinct.map(fn(w) completion-item(w, kind = Just(completion-item-kind/text)))
-    Just(items.text-document-completion-result)
+    match p
+      CompletionParams(d) ->
+        val items = text-of(d.uri-of).words.distinct.map(fn(w) CompletionItem(w, kind = Just(completion-item-kind/Text)))
+        Just(text-document-completion-result/ItemList(items))
   val on-symbols = text-document-document-symbol.on fn(p)
-    Just(headings(text-of(p.text-document.uri)).text-document-document-symbol-result)
+    match p
+      DocumentSymbolParams(d) -> Just(text-document-document-symbol-result/DocumentSymbol(headings(text-of(d.uri-of))))
   serve-stdio([on-initialize, on-open, text-document-did-change.on(on-change), on-close, on-hover, on-completion, on-symbols])

@@ -10,160 +10,76 @@
 
 module lsp/protocol/window
 
+pub import lsp/protocol/types/window
 pub import lsp/t-json
 pub import std/num/float64
 pub import lsp/message
 pub import lsp/protocol/basic
+import std/core/undiv
 import lsp/internal/codec
 import lsp/protocol/internal/validate
 
-// Params to show a resource in the UI.
-pub type json-show-document-params
-pub alias show-document-params = t-json<json-show-document-params>
+pub fun show-document-params/encode(x: show-document-params): div wire
+  lazy match x
+    ShowDocumentParamsWire(w) -> w
+    _ -> match x
+      ShowDocumentParams(f0, f1, f2, f3) -> unsafe/wire(j-obj([Just(("uri", JSString(f0))), f1.maybe/map(fn(y) ("external", JSBool(y))), f2.maybe/map(fn(y) ("takeFocus", JSBool(y))), f3.maybe/map(fn(y) ("selection", unsafe/wire-json(range/encode(y))))]))
 
-// The result of a showDocument request.
-pub type json-show-document-result
-pub alias show-document-result = t-json<json-show-document-result>
+pub fun show-document-result/encode(x: show-document-result): div wire
+  lazy match x
+    ShowDocumentResultWire(w) -> w
+    _ -> match x
+      ShowDocumentResult(f0) -> unsafe/wire(j-obj([Just(("success", JSBool(f0)))]))
 
-// The parameters of a notification message.
-pub type json-show-message-params
-pub alias show-message-params = t-json<json-show-message-params>
+pub fun show-message-params/encode(x: show-message-params): div wire
+  lazy match x
+    ShowMessageParamsWire(w) -> w
+    _ -> match x
+      ShowMessageParams(f0, f1) -> unsafe/wire(j-obj([Just(("type", unsafe/wire-json(message-type/encode(f0)))), Just(("message", JSString(f1)))]))
 
-pub type json-show-message-request-params
-pub alias show-message-request-params = t-json<json-show-message-request-params>
+pub fun show-message-request-params/encode(x: show-message-request-params): div wire
+  lazy match x
+    ShowMessageRequestParamsWire(w) -> w
+    _ -> match x
+      ShowMessageRequestParams(f0, f1, f2) -> unsafe/wire(j-obj([Just(("type", unsafe/wire-json(message-type/encode(f0)))), Just(("message", JSString(f1))), f2.maybe/map(fn(y) ("actions", JSList(y.list/map(fn(x0) unsafe/wire-json(message-action-item/encode(x0))))))]))
 
-pub type json-message-action-item
-pub alias message-action-item = t-json<json-message-action-item>
+pub fun message-action-item/encode(x: message-action-item): div wire
+  lazy match x
+    MessageActionItemWire(w) -> w
+    _ -> match x
+      MessageActionItem(f0) -> unsafe/wire(j-obj([Just(("title", JSString(f0)))]))
 
-// The log message parameters.
-pub type json-log-message-params
-pub alias log-message-params = t-json<json-log-message-params>
-
-// The message type
-pub type json-message-type
-pub alias message-type = t-json<json-message-type>
-
-// Params to show a resource in the UI.
-pub fun show-document-params(uri: string, external: maybe<bool> = Nothing, take-focus: maybe<bool> = Nothing, selection: maybe<range> = Nothing): show-document-params
-  unsafe/t-json(j-obj([Just(("uri", JSString(uri))), external.maybe/map(fn(y) ("external", JSBool(y))), take-focus.maybe/map(fn(y) ("takeFocus", JSBool(y))), selection.maybe/map(fn(y) ("selection", unsafe/json(y)))]))
-
-// The uri to show.
-pub fun show-document-params/uri(v: show-document-params): string
-  j-string(j-req(unsafe/json(v), "uri"))
-// Indicates to show the resource in an external program. To show, for example, `https://code.visualstudio.com/` in the default WEB browser set `external` to `true`.
-pub fun show-document-params/external(v: show-document-params): maybe<bool>
-  j-opt(unsafe/json(v), "external", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
-// An optional property to indicate whether the editor showing the document should take focus or not. Clients might ignore this property if an external program is started.
-pub fun show-document-params/take-focus(v: show-document-params): maybe<bool>
-  j-opt(unsafe/json(v), "takeFocus", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
-// An optional selection range if the document is a text document. Clients might ignore the property if an external program is started or the file is not a text file.
-pub fun show-document-params/selection(v: show-document-params): maybe<range>
-  j-opt(unsafe/json(v), "selection", fn(x0) conforms(x0, shape-range), fn(y) unsafe/t-json(y))
-
-// The result of a showDocument request.
-pub fun show-document-result(success: bool): show-document-result
-  unsafe/t-json(j-obj([Just(("success", JSBool(success)))]))
-
-// A boolean indicating if the show was successful.
-pub fun show-document-result/success(v: show-document-result): bool
-  j-bool(j-req(unsafe/json(v), "success"))
-
-// The parameters of a notification message.
-pub fun show-message-params(type': message-type, message: string): show-message-params
-  unsafe/t-json(j-obj([Just(("type", unsafe/json(type'))), Just(("message", JSString(message)))]))
-
-// The message type. See MessageType
-pub fun show-message-params/type'(v: show-message-params): message-type
-  unsafe/t-json(j-req(unsafe/json(v), "type"))
-// The actual message.
-pub fun show-message-params/message(v: show-message-params): string
-  j-string(j-req(unsafe/json(v), "message"))
-
-pub fun show-message-request-params(type': message-type, message: string, actions: maybe<list<message-action-item>> = Nothing): show-message-request-params
-  unsafe/t-json(j-obj([Just(("type", unsafe/json(type'))), Just(("message", JSString(message))), actions.maybe/map(fn(y) ("actions", JSList(y.list/map(fn(x0) unsafe/json(x0)))))]))
-
-// The message type. See MessageType
-pub fun show-message-request-params/type'(v: show-message-request-params): message-type
-  unsafe/t-json(j-req(unsafe/json(v), "type"))
-// The actual message.
-pub fun show-message-request-params/message(v: show-message-request-params): string
-  j-string(j-req(unsafe/json(v), "message"))
-// The message action items to present.
-pub fun show-message-request-params/actions(v: show-message-request-params): maybe<list<message-action-item>>
-  j-opt(unsafe/json(v), "actions", fn(x0) conforms(x0, SList(shape-message-action-item)), fn(y) j-list(y).list/map(fn(x0) unsafe/t-json(x0)))
-
-pub fun message-action-item(title: string): message-action-item
-  unsafe/t-json(j-obj([Just(("title", JSString(title)))]))
-
-// A short title like 'Retry', 'Open Log' etc.
-pub fun message-action-item/title(v: message-action-item): string
-  j-string(j-req(unsafe/json(v), "title"))
-
-// The log message parameters.
-pub fun log-message-params(type': message-type, message: string): log-message-params
-  unsafe/t-json(j-obj([Just(("type", unsafe/json(type'))), Just(("message", JSString(message)))]))
-
-// The message type. See MessageType
-pub fun log-message-params/type'(v: log-message-params): message-type
-  unsafe/t-json(j-req(unsafe/json(v), "type"))
-// The actual message.
-pub fun log-message-params/message(v: log-message-params): string
-  j-string(j-req(unsafe/json(v), "message"))
-
-// The message type
-// An error message.
-pub val message-type/error : message-type = unsafe/t-json(JSInt(1))
-// A warning message.
-pub val message-type/warning : message-type = unsafe/t-json(JSInt(2))
-// An information message.
-pub val message-type/info : message-type = unsafe/t-json(JSInt(3))
-// A log message.
-pub val message-type/log : message-type = unsafe/t-json(JSInt(4))
-// A debug message.
-pub val message-type/debug : message-type = unsafe/t-json(JSInt(5))
-
-pub type message-type-view
-  message-type/Error
-  message-type/Warning
-  message-type/Info
-  message-type/Log
-  message-type/Debug
-
-pub fun message-type/view(v: message-type): message-type-view
-  match unsafe/json(v)
-    JSInt(1) -> message-type/Error
-    JSInt(2) -> message-type/Warning
-    JSInt(3) -> message-type/Info
-    JSInt(4) -> message-type/Log
-    JSInt(5) -> message-type/Debug
-    _ -> message-type/Error
-
+pub fun log-message-params/encode(x: log-message-params): div wire
+  lazy match x
+    LogMessageParamsWire(w) -> w
+    _ -> match x
+      LogMessageParams(f0, f1) -> unsafe/wire(j-obj([Just(("type", unsafe/wire-json(message-type/encode(f0)))), Just(("message", JSString(f1)))]))
 
 // A request to show a document. This request might open an external program depending on the value of the URI to open. For example a request to open `https://code.visualstudio.com/` will very likely open the URI in a WEB browser.
 pub val window-show-document : request<show-document-params, show-document-result> =
   unsafe/request("window/showDocument",
-    fn(j) if conforms(j, shape-show-document-params) then Just(unsafe/t-json(j)) else Nothing,
-    fn(x) unsafe/json(x),
-    fn(j) if conforms(j, shape-show-document-result) then Just(unsafe/t-json(j)) else Nothing,
-    fn(x) unsafe/json(x))
+    fn(j) if conforms(j, shape-show-document-params) then Just(ShowDocumentParamsWire(unsafe/wire(j))) else Nothing,
+    fn(x) pretend-no-div(fn() unsafe/wire-json(show-document-params/encode(x))),
+    fn(j) if conforms(j, shape-show-document-result) then Just(ShowDocumentResultWire(unsafe/wire(j))) else Nothing,
+    fn(x) pretend-no-div(fn() unsafe/wire-json(show-document-result/encode(x))))
 
 // The show message request is sent from the server to the client to show a message and a set of options actions to the user.
 pub val window-show-message-request : request<show-message-request-params, maybe<message-action-item>> =
   unsafe/request("window/showMessageRequest",
-    fn(j) if conforms(j, shape-show-message-request-params) then Just(unsafe/t-json(j)) else Nothing,
-    fn(x) unsafe/json(x),
-    fn(j) if conforms(j, SNullable(shape-message-action-item)) then Just((if j-is-null(j) then Nothing else Just(unsafe/t-json(j)))) else Nothing,
-    fn(x) (match x { Just(x0) -> unsafe/json(x0); Nothing -> JSNull }))
+    fn(j) if conforms(j, shape-show-message-request-params) then Just(ShowMessageRequestParamsWire(unsafe/wire(j))) else Nothing,
+    fn(x) pretend-no-div(fn() unsafe/wire-json(show-message-request-params/encode(x))),
+    fn(j) if conforms(j, SNullable(shape-message-action-item)) then Just((if j-is-null(j) then Nothing else Just(MessageActionItemWire(unsafe/wire(j))))) else Nothing,
+    fn(x) pretend-no-div(fn() (match x { Just(x0) -> unsafe/wire-json(message-action-item/encode(x0)); Nothing -> JSNull })))
 
 // The show message notification is sent from a server to a client to ask the client to display a particular message in the user interface.
 pub val window-show-message : notification<show-message-params> =
   unsafe/notification("window/showMessage",
-    fn(j) if conforms(j, shape-show-message-params) then Just(unsafe/t-json(j)) else Nothing,
-    fn(x) unsafe/json(x))
+    fn(j) if conforms(j, shape-show-message-params) then Just(ShowMessageParamsWire(unsafe/wire(j))) else Nothing,
+    fn(x) pretend-no-div(fn() unsafe/wire-json(show-message-params/encode(x))))
 
 // The log message notification is sent from the server to the client to ask the client to log a particular message.
 pub val window-log-message : notification<log-message-params> =
   unsafe/notification("window/logMessage",
-    fn(j) if conforms(j, shape-log-message-params) then Just(unsafe/t-json(j)) else Nothing,
-    fn(x) unsafe/json(x))
+    fn(j) if conforms(j, shape-log-message-params) then Just(LogMessageParamsWire(unsafe/wire(j))) else Nothing,
+    fn(x) pretend-no-div(fn() unsafe/wire-json(log-message-params/encode(x))))
 

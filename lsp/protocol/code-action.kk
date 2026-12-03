@@ -10,180 +10,66 @@
 
 module lsp/protocol/code-action
 
+pub import lsp/protocol/types/code-action
 pub import lsp/t-json
 pub import std/num/float64
 pub import lsp/message
 pub import lsp/protocol/basic
+import std/core/undiv
 import lsp/internal/codec
 import lsp/protocol/internal/validate
 
-pub type json-text-document-code-action-result
-pub alias text-document-code-action-result = t-json<json-text-document-code-action-result>
+pub fun text-document-code-action-result/encode(x: text-document-code-action-result): div wire
+  lazy match x
+    TextDocumentCodeActionResultWire(w) -> w
+    _ -> match x
+      text-document-code-action-result/Command(y) -> command/encode(y)
+      text-document-code-action-result/CodeAction(y) -> code-action/encode(y)
+      text-document-code-action-result/Unknown(y) -> unsafe/wire(unsafe/json(y))
 
-// The parameters of a CodeActionRequest.
-pub type json-code-action-params
-pub alias code-action-params = t-json<json-code-action-params>
+pub fun code-action-params/encode(x: code-action-params): div wire
+  lazy match x
+    CodeActionParamsWire(w) -> w
+    _ -> match x
+      CodeActionParams(f0, f1, f2, f3, f4) -> unsafe/wire(j-obj([f3.maybe/map(fn(y) ("workDoneToken", unsafe/wire-json(progress-token/encode(y)))), f4.maybe/map(fn(y) ("partialResultToken", unsafe/wire-json(progress-token/encode(y)))), Just(("textDocument", unsafe/wire-json(text-document-identifier/encode(f0)))), Just(("range", unsafe/wire-json(range/encode(f1)))), Just(("context", unsafe/wire-json(code-action-context/encode(f2))))]))
 
-pub type json-disabled
-pub alias disabled = t-json<json-disabled>
+pub fun disabled/encode(x: disabled): div wire
+  lazy match x
+    DisabledWire(w) -> w
+    _ -> match x
+      Disabled(f0) -> unsafe/wire(j-obj([Just(("reason", JSString(f0)))]))
 
-// A code action represents a change that can be performed in code, e.g. to fix a problem or to refactor code.
-pub type json-code-action
-pub alias code-action = t-json<json-code-action>
+pub fun code-action/encode(x: code-action): div wire
+  lazy match x
+    CodeActionWire(w) -> w
+    _ -> match x
+      CodeAction(f0, f1, f2, f3, f4, f5, f6, f7) -> unsafe/wire(j-obj([Just(("title", JSString(f0))), f1.maybe/map(fn(y) ("kind", unsafe/wire-json(code-action-kind/encode(y)))), f2.maybe/map(fn(y) ("diagnostics", JSList(y.list/map(fn(x0) unsafe/wire-json(diagnostic/encode(x0)))))), f3.maybe/map(fn(y) ("isPreferred", JSBool(y))), f4.maybe/map(fn(y) ("disabled", unsafe/wire-json(disabled/encode(y)))), f5.maybe/map(fn(y) ("edit", unsafe/wire-json(workspace-edit/encode(y)))), f6.maybe/map(fn(y) ("command", unsafe/wire-json(command/encode(y)))), f7.maybe/map(fn(y) ("data", unsafe/json(y)))]))
 
-// Registration options for a CodeActionRequest.
-pub type json-code-action-registration-options
-pub alias code-action-registration-options = t-json<json-code-action-registration-options>
+pub fun code-action-registration-options/encode(x: code-action-registration-options): div wire
+  lazy match x
+    CodeActionRegistrationOptionsWire(w) -> w
+    _ -> match x
+      CodeActionRegistrationOptions(f0, f1, f2, f3) -> unsafe/wire(j-obj([Just(("documentSelector", (match f0 { Just(x0) -> JSList(x0.list/map(fn(x1) unsafe/wire-json(document-filter/encode(x1)))); Nothing -> JSNull }))), f1.maybe/map(fn(y) ("workDoneProgress", JSBool(y))), f2.maybe/map(fn(y) ("codeActionKinds", JSList(y.list/map(fn(x0) unsafe/wire-json(code-action-kind/encode(x0)))))), f3.maybe/map(fn(y) ("resolveProvider", JSBool(y)))]))
 
-// Contains additional diagnostic information about the context in which a CodeActionProvider.provideCodeActions code action is run.
-pub type json-code-action-context
-pub alias code-action-context = t-json<json-code-action-context>
-
-// The reason why code actions were requested.
-pub type json-code-action-trigger-kind
-pub alias code-action-trigger-kind = t-json<json-code-action-trigger-kind>
-
-pub fun command/text-document-code-action-result(x: command): text-document-code-action-result
-  unsafe/t-json(unsafe/json(x))
-pub fun code-action/text-document-code-action-result(x: code-action): text-document-code-action-result
-  unsafe/t-json(unsafe/json(x))
-
-// The alternative a `text-document-code-action-result` holds.
-pub type text-document-code-action-result-view
-  text-document-code-action-result/Command(command: command)
-  text-document-code-action-result/CodeAction(code-action: code-action)
-
-pub fun text-document-code-action-result/view(v: text-document-code-action-result): text-document-code-action-result-view
-  val j = unsafe/json(v)
-  if conforms(j, shape-command) then text-document-code-action-result/Command(unsafe/t-json(j))
-  else text-document-code-action-result/CodeAction(unsafe/t-json(j))
-
-pub fun text-document-code-action-result/cases(v: text-document-code-action-result, command: command -> e a, code-action: code-action -> e a): e a
-  match v.view
-    text-document-code-action-result/Command(x) -> command(x)
-    text-document-code-action-result/CodeAction(x) -> code-action(x)
-
-pub fun text-document-code-action-result/as-command(v: text-document-code-action-result): maybe<command>
-  match v.view { text-document-code-action-result/Command(x) -> Just(x); _ -> Nothing }
-pub fun text-document-code-action-result/as-code-action(v: text-document-code-action-result): maybe<code-action>
-  match v.view { text-document-code-action-result/CodeAction(x) -> Just(x); _ -> Nothing }
-
-// The parameters of a CodeActionRequest.
-pub fun code-action-params(text-document: text-document-identifier, range: range, context': code-action-context, work-done-token: maybe<progress-token> = Nothing, partial-result-token: maybe<progress-token> = Nothing): code-action-params
-  unsafe/t-json(j-obj([work-done-token.maybe/map(fn(y) ("workDoneToken", unsafe/json(y))), partial-result-token.maybe/map(fn(y) ("partialResultToken", unsafe/json(y))), Just(("textDocument", unsafe/json(text-document))), Just(("range", unsafe/json(range))), Just(("context", unsafe/json(context')))]))
-
-// An optional token that a server can use to report work done progress.
-pub fun code-action-params/work-done-token(v: code-action-params): maybe<progress-token>
-  j-opt(unsafe/json(v), "workDoneToken", fn(x0) conforms(x0, shape-progress-token), fn(y) unsafe/t-json(y))
-// An optional token that a server can use to report partial results (e.g. streaming) to the client.
-pub fun code-action-params/partial-result-token(v: code-action-params): maybe<progress-token>
-  j-opt(unsafe/json(v), "partialResultToken", fn(x0) conforms(x0, shape-progress-token), fn(y) unsafe/t-json(y))
-// The document in which the command was invoked.
-pub fun code-action-params/text-document(v: code-action-params): text-document-identifier
-  unsafe/t-json(j-req(unsafe/json(v), "textDocument"))
-// The range for which the command was invoked.
-pub fun code-action-params/range(v: code-action-params): range
-  unsafe/t-json(j-req(unsafe/json(v), "range"))
-// Context carrying additional information.
-pub fun code-action-params/context'(v: code-action-params): code-action-context
-  unsafe/t-json(j-req(unsafe/json(v), "context"))
-
-pub fun disabled(reason: string): disabled
-  unsafe/t-json(j-obj([Just(("reason", JSString(reason)))]))
-
-// Human readable description of why the code action is currently disabled.
-pub fun disabled/reason(v: disabled): string
-  j-string(j-req(unsafe/json(v), "reason"))
-
-// A code action represents a change that can be performed in code, e.g. to fix a problem or to refactor code.
-pub fun code-action(title: string, kind: maybe<code-action-kind> = Nothing, diagnostics: maybe<list<diagnostic>> = Nothing, is-preferred: maybe<bool> = Nothing, disabled: maybe<disabled> = Nothing, edit: maybe<workspace-edit> = Nothing, command: maybe<command> = Nothing, data: maybe<lsp-any> = Nothing): code-action
-  unsafe/t-json(j-obj([Just(("title", JSString(title))), kind.maybe/map(fn(y) ("kind", unsafe/json(y))), diagnostics.maybe/map(fn(y) ("diagnostics", JSList(y.list/map(fn(x0) unsafe/json(x0))))), is-preferred.maybe/map(fn(y) ("isPreferred", JSBool(y))), disabled.maybe/map(fn(y) ("disabled", unsafe/json(y))), edit.maybe/map(fn(y) ("edit", unsafe/json(y))), command.maybe/map(fn(y) ("command", unsafe/json(y))), data.maybe/map(fn(y) ("data", unsafe/json(y)))]))
-
-// A short, human-readable, title for this code action.
-pub fun code-action/title(v: code-action): string
-  j-string(j-req(unsafe/json(v), "title"))
-// The kind of the code action.
-pub fun code-action/kind(v: code-action): maybe<code-action-kind>
-  j-opt(unsafe/json(v), "kind", fn(x0) conforms(x0, shape-code-action-kind), fn(y) unsafe/t-json(y))
-// The diagnostics that this code action resolves.
-pub fun code-action/diagnostics(v: code-action): maybe<list<diagnostic>>
-  j-opt(unsafe/json(v), "diagnostics", fn(x0) conforms(x0, SList(shape-diagnostic)), fn(y) j-list(y).list/map(fn(x0) unsafe/t-json(x0)))
-// Marks this as a preferred action. Preferred actions are used by the `auto fix` command and can be targeted by keybindings.
-pub fun code-action/is-preferred(v: code-action): maybe<bool>
-  j-opt(unsafe/json(v), "isPreferred", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
-// Marks that the code action cannot currently be applied.
-pub fun code-action/disabled(v: code-action): maybe<disabled>
-  j-opt(unsafe/json(v), "disabled", fn(x0) conforms(x0, shape-disabled), fn(y) unsafe/t-json(y))
-// The workspace edit this code action performs.
-pub fun code-action/edit(v: code-action): maybe<workspace-edit>
-  j-opt(unsafe/json(v), "edit", fn(x0) conforms(x0, shape-workspace-edit), fn(y) unsafe/t-json(y))
-// A command this code action executes. If a code action provides an edit and a command, first the edit is executed and then the command.
-pub fun code-action/command(v: code-action): maybe<command>
-  j-opt(unsafe/json(v), "command", fn(x0) conforms(x0, shape-command), fn(y) unsafe/t-json(y))
-// A data entry field that is preserved on a code action between a `textDocument/codeAction` and a `codeAction/resolve` request.
-pub fun code-action/data(v: code-action): maybe<lsp-any>
-  j-opt(unsafe/json(v), "data", fn(x0) conforms(x0, SAny), fn(y) unsafe/t-json(y))
-
-// Registration options for a CodeActionRequest.
-pub fun code-action-registration-options(document-selector: maybe<document-selector>, work-done-progress: maybe<bool> = Nothing, code-action-kinds: maybe<list<code-action-kind>> = Nothing, resolve-provider: maybe<bool> = Nothing): code-action-registration-options
-  unsafe/t-json(j-obj([Just(("documentSelector", (match document-selector { Just(x0) -> JSList(x0.list/map(fn(x1) unsafe/json(x1))); Nothing -> JSNull }))), work-done-progress.maybe/map(fn(y) ("workDoneProgress", JSBool(y))), code-action-kinds.maybe/map(fn(y) ("codeActionKinds", JSList(y.list/map(fn(x0) unsafe/json(x0))))), resolve-provider.maybe/map(fn(y) ("resolveProvider", JSBool(y)))]))
-
-// A document selector to identify the scope of the registration. If set to null the document selector provided on the client side will be used.
-pub fun code-action-registration-options/document-selector(v: code-action-registration-options): maybe<document-selector>
-  (if j-is-null(j-req(unsafe/json(v), "documentSelector")) then Nothing else Just(j-list(j-req(unsafe/json(v), "documentSelector")).list/map(fn(x0) unsafe/t-json(x0))))
-pub fun code-action-registration-options/work-done-progress(v: code-action-registration-options): maybe<bool>
-  j-opt(unsafe/json(v), "workDoneProgress", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
-// CodeActionKinds that this server may return.
-pub fun code-action-registration-options/code-action-kinds(v: code-action-registration-options): maybe<list<code-action-kind>>
-  j-opt(unsafe/json(v), "codeActionKinds", fn(x0) conforms(x0, SList(shape-code-action-kind)), fn(y) j-list(y).list/map(fn(x0) unsafe/t-json(x0)))
-// The server provides support to resolve additional information for a code action.
-pub fun code-action-registration-options/resolve-provider(v: code-action-registration-options): maybe<bool>
-  j-opt(unsafe/json(v), "resolveProvider", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
-
-// Contains additional diagnostic information about the context in which a CodeActionProvider.provideCodeActions code action is run.
-pub fun code-action-context(diagnostics: list<diagnostic>, only: maybe<list<code-action-kind>> = Nothing, trigger-kind: maybe<code-action-trigger-kind> = Nothing): code-action-context
-  unsafe/t-json(j-obj([Just(("diagnostics", JSList(diagnostics.list/map(fn(x0) unsafe/json(x0))))), only.maybe/map(fn(y) ("only", JSList(y.list/map(fn(x0) unsafe/json(x0))))), trigger-kind.maybe/map(fn(y) ("triggerKind", unsafe/json(y)))]))
-
-// An array of diagnostics known on the client side overlapping the range provided to the `textDocument/codeAction` request. They are provided so that the server knows which errors are currently presented to the user for the given range. There is no guarantee that these accurately reflect the error state of the resource. The primary parameter to compute code actions is the provided range.
-pub fun code-action-context/diagnostics(v: code-action-context): list<diagnostic>
-  j-list(j-req(unsafe/json(v), "diagnostics")).list/map(fn(x0) unsafe/t-json(x0))
-// Requested kind of actions to return.
-pub fun code-action-context/only(v: code-action-context): maybe<list<code-action-kind>>
-  j-opt(unsafe/json(v), "only", fn(x0) conforms(x0, SList(shape-code-action-kind)), fn(y) j-list(y).list/map(fn(x0) unsafe/t-json(x0)))
-// The reason why code actions were requested.
-pub fun code-action-context/trigger-kind(v: code-action-context): maybe<code-action-trigger-kind>
-  j-opt(unsafe/json(v), "triggerKind", fn(x0) conforms(x0, shape-code-action-trigger-kind), fn(y) unsafe/t-json(y))
-
-// The reason why code actions were requested.
-// Code actions were explicitly requested by the user or by an extension.
-pub val code-action-trigger-kind/invoked : code-action-trigger-kind = unsafe/t-json(JSInt(1))
-// Code actions were requested automatically.
-pub val code-action-trigger-kind/automatic : code-action-trigger-kind = unsafe/t-json(JSInt(2))
-
-pub type code-action-trigger-kind-view
-  code-action-trigger-kind/Invoked
-  code-action-trigger-kind/Automatic
-
-pub fun code-action-trigger-kind/view(v: code-action-trigger-kind): code-action-trigger-kind-view
-  match unsafe/json(v)
-    JSInt(1) -> code-action-trigger-kind/Invoked
-    JSInt(2) -> code-action-trigger-kind/Automatic
-    _ -> code-action-trigger-kind/Invoked
-
+pub fun code-action-context/encode(x: code-action-context): div wire
+  lazy match x
+    CodeActionContextWire(w) -> w
+    _ -> match x
+      CodeActionContext(f0, f1, f2) -> unsafe/wire(j-obj([Just(("diagnostics", JSList(f0.list/map(fn(x0) unsafe/wire-json(diagnostic/encode(x0)))))), f1.maybe/map(fn(y) ("only", JSList(y.list/map(fn(x0) unsafe/wire-json(code-action-kind/encode(x0)))))), f2.maybe/map(fn(y) ("triggerKind", unsafe/wire-json(code-action-trigger-kind/encode(y))))]))
 
 // A request to provide commands for the given text document and range.
 pub val text-document-code-action : request<code-action-params, maybe<list<text-document-code-action-result>>> =
   unsafe/request("textDocument/codeAction",
-    fn(j) if conforms(j, shape-code-action-params) then Just(unsafe/t-json(j)) else Nothing,
-    fn(x) unsafe/json(x),
-    fn(j) if conforms(j, SNullable(SList(shape-text-document-code-action-result))) then Just((if j-is-null(j) then Nothing else Just(j-list(j).list/map(fn(x0) unsafe/t-json(x0))))) else Nothing,
-    fn(x) (match x { Just(x0) -> JSList(x0.list/map(fn(x1) unsafe/json(x1))); Nothing -> JSNull }))
+    fn(j) if conforms(j, shape-code-action-params) then Just(CodeActionParamsWire(unsafe/wire(j))) else Nothing,
+    fn(x) pretend-no-div(fn() unsafe/wire-json(code-action-params/encode(x))),
+    fn(j) if conforms(j, SNullable(SList(shape-text-document-code-action-result))) then Just((if j-is-null(j) then Nothing else Just(j-list(j).list/map(fn(x0) TextDocumentCodeActionResultWire(unsafe/wire(x0)))))) else Nothing,
+    fn(x) pretend-no-div(fn() (match x { Just(x0) -> JSList(x0.list/map(fn(x1) unsafe/wire-json(text-document-code-action-result/encode(x1)))); Nothing -> JSNull })))
 
 // Request to resolve additional information for a given code action.The request's parameter is of type CodeAction the response is of type CodeAction or a Thenable that resolves to such.
 pub val code-action-resolve : request<code-action, code-action> =
   unsafe/request("codeAction/resolve",
-    fn(j) if conforms(j, shape-code-action) then Just(unsafe/t-json(j)) else Nothing,
-    fn(x) unsafe/json(x),
-    fn(j) if conforms(j, shape-code-action) then Just(unsafe/t-json(j)) else Nothing,
-    fn(x) unsafe/json(x))
+    fn(j) if conforms(j, shape-code-action) then Just(CodeActionWire(unsafe/wire(j))) else Nothing,
+    fn(x) pretend-no-div(fn() unsafe/wire-json(code-action/encode(x))),
+    fn(j) if conforms(j, shape-code-action) then Just(CodeActionWire(unsafe/wire(j))) else Nothing,
+    fn(x) pretend-no-div(fn() unsafe/wire-json(code-action/encode(x))))
 

@@ -10,81 +10,48 @@
 
 module lsp/protocol/code-lens
 
+pub import lsp/protocol/types/code-lens
 pub import lsp/t-json
 pub import std/num/float64
 pub import lsp/message
 pub import lsp/protocol/basic
+import std/core/undiv
 import lsp/internal/codec
 import lsp/protocol/internal/validate
 
-// The parameters of a CodeLensRequest.
-pub type json-code-lens-params
-pub alias code-lens-params = t-json<json-code-lens-params>
+pub fun code-lens-params/encode(x: code-lens-params): div wire
+  lazy match x
+    CodeLensParamsWire(w) -> w
+    _ -> match x
+      CodeLensParams(f0, f1, f2) -> unsafe/wire(j-obj([f1.maybe/map(fn(y) ("workDoneToken", unsafe/wire-json(progress-token/encode(y)))), f2.maybe/map(fn(y) ("partialResultToken", unsafe/wire-json(progress-token/encode(y)))), Just(("textDocument", unsafe/wire-json(text-document-identifier/encode(f0))))]))
 
-// A code lens represents a Command command that should be shown along with source text, like the number of references, a way to run tests, etc.
-pub type json-code-lens
-pub alias code-lens = t-json<json-code-lens>
+pub fun code-lens/encode(x: code-lens): div wire
+  lazy match x
+    CodeLensWire(w) -> w
+    _ -> match x
+      CodeLens(f0, f1, f2) -> unsafe/wire(j-obj([Just(("range", unsafe/wire-json(range/encode(f0)))), f1.maybe/map(fn(y) ("command", unsafe/wire-json(command/encode(y)))), f2.maybe/map(fn(y) ("data", unsafe/json(y)))]))
 
-// Registration options for a CodeLensRequest.
-pub type json-code-lens-registration-options
-pub alias code-lens-registration-options = t-json<json-code-lens-registration-options>
-
-// The parameters of a CodeLensRequest.
-pub fun code-lens-params(text-document: text-document-identifier, work-done-token: maybe<progress-token> = Nothing, partial-result-token: maybe<progress-token> = Nothing): code-lens-params
-  unsafe/t-json(j-obj([work-done-token.maybe/map(fn(y) ("workDoneToken", unsafe/json(y))), partial-result-token.maybe/map(fn(y) ("partialResultToken", unsafe/json(y))), Just(("textDocument", unsafe/json(text-document)))]))
-
-// An optional token that a server can use to report work done progress.
-pub fun code-lens-params/work-done-token(v: code-lens-params): maybe<progress-token>
-  j-opt(unsafe/json(v), "workDoneToken", fn(x0) conforms(x0, shape-progress-token), fn(y) unsafe/t-json(y))
-// An optional token that a server can use to report partial results (e.g. streaming) to the client.
-pub fun code-lens-params/partial-result-token(v: code-lens-params): maybe<progress-token>
-  j-opt(unsafe/json(v), "partialResultToken", fn(x0) conforms(x0, shape-progress-token), fn(y) unsafe/t-json(y))
-// The document to request code lens for.
-pub fun code-lens-params/text-document(v: code-lens-params): text-document-identifier
-  unsafe/t-json(j-req(unsafe/json(v), "textDocument"))
-
-// A code lens represents a Command command that should be shown along with source text, like the number of references, a way to run tests, etc.
-pub fun code-lens(range: range, command: maybe<command> = Nothing, data: maybe<lsp-any> = Nothing): code-lens
-  unsafe/t-json(j-obj([Just(("range", unsafe/json(range))), command.maybe/map(fn(y) ("command", unsafe/json(y))), data.maybe/map(fn(y) ("data", unsafe/json(y)))]))
-
-// The range in which this code lens is valid. Should only span a single line.
-pub fun code-lens/range(v: code-lens): range
-  unsafe/t-json(j-req(unsafe/json(v), "range"))
-// The command this code lens represents.
-pub fun code-lens/command(v: code-lens): maybe<command>
-  j-opt(unsafe/json(v), "command", fn(x0) conforms(x0, shape-command), fn(y) unsafe/t-json(y))
-// A data entry field that is preserved on a code lens item between a CodeLensRequest and a CodeLensResolveRequest
-pub fun code-lens/data(v: code-lens): maybe<lsp-any>
-  j-opt(unsafe/json(v), "data", fn(x0) conforms(x0, SAny), fn(y) unsafe/t-json(y))
-
-// Registration options for a CodeLensRequest.
-pub fun code-lens-registration-options(document-selector: maybe<document-selector>, work-done-progress: maybe<bool> = Nothing, resolve-provider: maybe<bool> = Nothing): code-lens-registration-options
-  unsafe/t-json(j-obj([Just(("documentSelector", (match document-selector { Just(x0) -> JSList(x0.list/map(fn(x1) unsafe/json(x1))); Nothing -> JSNull }))), work-done-progress.maybe/map(fn(y) ("workDoneProgress", JSBool(y))), resolve-provider.maybe/map(fn(y) ("resolveProvider", JSBool(y)))]))
-
-// A document selector to identify the scope of the registration. If set to null the document selector provided on the client side will be used.
-pub fun code-lens-registration-options/document-selector(v: code-lens-registration-options): maybe<document-selector>
-  (if j-is-null(j-req(unsafe/json(v), "documentSelector")) then Nothing else Just(j-list(j-req(unsafe/json(v), "documentSelector")).list/map(fn(x0) unsafe/t-json(x0))))
-pub fun code-lens-registration-options/work-done-progress(v: code-lens-registration-options): maybe<bool>
-  j-opt(unsafe/json(v), "workDoneProgress", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
-// Code lens has a resolve provider as well.
-pub fun code-lens-registration-options/resolve-provider(v: code-lens-registration-options): maybe<bool>
-  j-opt(unsafe/json(v), "resolveProvider", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
+pub fun code-lens-registration-options/encode(x: code-lens-registration-options): div wire
+  lazy match x
+    CodeLensRegistrationOptionsWire(w) -> w
+    _ -> match x
+      CodeLensRegistrationOptions(f0, f1, f2) -> unsafe/wire(j-obj([Just(("documentSelector", (match f0 { Just(x0) -> JSList(x0.list/map(fn(x1) unsafe/wire-json(document-filter/encode(x1)))); Nothing -> JSNull }))), f1.maybe/map(fn(y) ("workDoneProgress", JSBool(y))), f2.maybe/map(fn(y) ("resolveProvider", JSBool(y)))]))
 
 // A request to provide code lens for the given text document.
 pub val text-document-code-lens : request<code-lens-params, maybe<list<code-lens>>> =
   unsafe/request("textDocument/codeLens",
-    fn(j) if conforms(j, shape-code-lens-params) then Just(unsafe/t-json(j)) else Nothing,
-    fn(x) unsafe/json(x),
-    fn(j) if conforms(j, SNullable(SList(shape-code-lens))) then Just((if j-is-null(j) then Nothing else Just(j-list(j).list/map(fn(x0) unsafe/t-json(x0))))) else Nothing,
-    fn(x) (match x { Just(x0) -> JSList(x0.list/map(fn(x1) unsafe/json(x1))); Nothing -> JSNull }))
+    fn(j) if conforms(j, shape-code-lens-params) then Just(CodeLensParamsWire(unsafe/wire(j))) else Nothing,
+    fn(x) pretend-no-div(fn() unsafe/wire-json(code-lens-params/encode(x))),
+    fn(j) if conforms(j, SNullable(SList(shape-code-lens))) then Just((if j-is-null(j) then Nothing else Just(j-list(j).list/map(fn(x0) CodeLensWire(unsafe/wire(x0)))))) else Nothing,
+    fn(x) pretend-no-div(fn() (match x { Just(x0) -> JSList(x0.list/map(fn(x1) unsafe/wire-json(code-lens/encode(x1)))); Nothing -> JSNull })))
 
 // A request to resolve a command for a given code lens.
 pub val code-lens-resolve : request<code-lens, code-lens> =
   unsafe/request("codeLens/resolve",
-    fn(j) if conforms(j, shape-code-lens) then Just(unsafe/t-json(j)) else Nothing,
-    fn(x) unsafe/json(x),
-    fn(j) if conforms(j, shape-code-lens) then Just(unsafe/t-json(j)) else Nothing,
-    fn(x) unsafe/json(x))
+    fn(j) if conforms(j, shape-code-lens) then Just(CodeLensWire(unsafe/wire(j))) else Nothing,
+    fn(x) pretend-no-div(fn() unsafe/wire-json(code-lens/encode(x))),
+    fn(j) if conforms(j, shape-code-lens) then Just(CodeLensWire(unsafe/wire(j))) else Nothing,
+    fn(x) pretend-no-div(fn() unsafe/wire-json(code-lens/encode(x))))
 
 // A request to refresh all code actions
 pub val workspace-code-lens-refresh : request<(), ()> =
@@ -92,5 +59,5 @@ pub val workspace-code-lens-refresh : request<(), ()> =
     fn(_) Just(()),
     fn(_) JSNull,
     fn(j) if conforms(j, SNull) then Just(()) else Nothing,
-    fn(x) JSNull)
+    fn(x) pretend-no-div(fn() JSNull))
 

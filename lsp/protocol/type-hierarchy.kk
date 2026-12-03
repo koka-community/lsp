@@ -10,119 +10,60 @@
 
 module lsp/protocol/type-hierarchy
 
+pub import lsp/protocol/types/type-hierarchy
 pub import lsp/t-json
 pub import std/num/float64
 pub import lsp/message
 pub import lsp/protocol/basic
+import std/core/undiv
 import lsp/internal/codec
 import lsp/protocol/internal/validate
 
-// The parameter of a `textDocument/prepareTypeHierarchy` request.
-pub type json-type-hierarchy-prepare-params
-pub alias type-hierarchy-prepare-params = t-json<json-type-hierarchy-prepare-params>
+pub fun type-hierarchy-prepare-params/encode(x: type-hierarchy-prepare-params): div wire
+  lazy match x
+    TypeHierarchyPrepareParamsWire(w) -> w
+    _ -> match x
+      TypeHierarchyPrepareParams(f0, f1, f2) -> unsafe/wire(j-obj([Just(("textDocument", unsafe/wire-json(text-document-identifier/encode(f0)))), Just(("position", unsafe/wire-json(position/encode(f1)))), f2.maybe/map(fn(y) ("workDoneToken", unsafe/wire-json(progress-token/encode(y))))]))
 
-// @since 3.17.0
-pub type json-type-hierarchy-item
-pub alias type-hierarchy-item = t-json<json-type-hierarchy-item>
+pub fun type-hierarchy-item/encode(x: type-hierarchy-item): div wire
+  lazy match x
+    TypeHierarchyItemWire(w) -> w
+    _ -> match x
+      TypeHierarchyItem(f0, f1, f2, f3, f4, f5, f6, f7) -> unsafe/wire(j-obj([Just(("name", JSString(f0))), Just(("kind", unsafe/wire-json(symbol-kind/encode(f1)))), f5.maybe/map(fn(y) ("tags", JSList(y.list/map(fn(x0) unsafe/wire-json(symbol-tag/encode(x0)))))), f6.maybe/map(fn(y) ("detail", JSString(y))), Just(("uri", JSString(f2))), Just(("range", unsafe/wire-json(range/encode(f3)))), Just(("selectionRange", unsafe/wire-json(range/encode(f4)))), f7.maybe/map(fn(y) ("data", unsafe/json(y)))]))
 
-// The parameter of a `typeHierarchy/supertypes` request.
-pub type json-type-hierarchy-supertypes-params
-pub alias type-hierarchy-supertypes-params = t-json<json-type-hierarchy-supertypes-params>
+pub fun type-hierarchy-supertypes-params/encode(x: type-hierarchy-supertypes-params): div wire
+  lazy match x
+    TypeHierarchySupertypesParamsWire(w) -> w
+    _ -> match x
+      TypeHierarchySupertypesParams(f0, f1, f2) -> unsafe/wire(j-obj([f1.maybe/map(fn(y) ("workDoneToken", unsafe/wire-json(progress-token/encode(y)))), f2.maybe/map(fn(y) ("partialResultToken", unsafe/wire-json(progress-token/encode(y)))), Just(("item", unsafe/wire-json(type-hierarchy-item/encode(f0))))]))
 
-// The parameter of a `typeHierarchy/subtypes` request.
-pub type json-type-hierarchy-subtypes-params
-pub alias type-hierarchy-subtypes-params = t-json<json-type-hierarchy-subtypes-params>
-
-// The parameter of a `textDocument/prepareTypeHierarchy` request.
-pub fun type-hierarchy-prepare-params(text-document: text-document-identifier, position: position, work-done-token: maybe<progress-token> = Nothing): type-hierarchy-prepare-params
-  unsafe/t-json(j-obj([Just(("textDocument", unsafe/json(text-document))), Just(("position", unsafe/json(position))), work-done-token.maybe/map(fn(y) ("workDoneToken", unsafe/json(y)))]))
-
-// The text document.
-pub fun type-hierarchy-prepare-params/text-document(v: type-hierarchy-prepare-params): text-document-identifier
-  unsafe/t-json(j-req(unsafe/json(v), "textDocument"))
-// The position inside the text document.
-pub fun type-hierarchy-prepare-params/position(v: type-hierarchy-prepare-params): position
-  unsafe/t-json(j-req(unsafe/json(v), "position"))
-// An optional token that a server can use to report work done progress.
-pub fun type-hierarchy-prepare-params/work-done-token(v: type-hierarchy-prepare-params): maybe<progress-token>
-  j-opt(unsafe/json(v), "workDoneToken", fn(x0) conforms(x0, shape-progress-token), fn(y) unsafe/t-json(y))
-
-// @since 3.17.0
-pub fun type-hierarchy-item(name: string, kind: symbol-kind, uri: string, range: range, selection-range: range, tags: maybe<list<symbol-tag>> = Nothing, detail: maybe<string> = Nothing, data: maybe<lsp-any> = Nothing): type-hierarchy-item
-  unsafe/t-json(j-obj([Just(("name", JSString(name))), Just(("kind", unsafe/json(kind))), tags.maybe/map(fn(y) ("tags", JSList(y.list/map(fn(x0) unsafe/json(x0))))), detail.maybe/map(fn(y) ("detail", JSString(y))), Just(("uri", JSString(uri))), Just(("range", unsafe/json(range))), Just(("selectionRange", unsafe/json(selection-range))), data.maybe/map(fn(y) ("data", unsafe/json(y)))]))
-
-// The name of this item.
-pub fun type-hierarchy-item/name(v: type-hierarchy-item): string
-  j-string(j-req(unsafe/json(v), "name"))
-// The kind of this item.
-pub fun type-hierarchy-item/kind(v: type-hierarchy-item): symbol-kind
-  unsafe/t-json(j-req(unsafe/json(v), "kind"))
-// Tags for this item.
-pub fun type-hierarchy-item/tags(v: type-hierarchy-item): maybe<list<symbol-tag>>
-  j-opt(unsafe/json(v), "tags", fn(x0) conforms(x0, SList(shape-symbol-tag)), fn(y) j-list(y).list/map(fn(x0) unsafe/t-json(x0)))
-// More detail for this item, e.g. the signature of a function.
-pub fun type-hierarchy-item/detail(v: type-hierarchy-item): maybe<string>
-  j-opt(unsafe/json(v), "detail", fn(x0) conforms(x0, SString), fn(y) j-string(y))
-// The resource identifier of this item.
-pub fun type-hierarchy-item/uri(v: type-hierarchy-item): string
-  j-string(j-req(unsafe/json(v), "uri"))
-// The range enclosing this symbol not including leading/trailing whitespace but everything else, e.g. comments and code.
-pub fun type-hierarchy-item/range(v: type-hierarchy-item): range
-  unsafe/t-json(j-req(unsafe/json(v), "range"))
-// The range that should be selected and revealed when this symbol is being picked, e.g. the name of a function. Must be contained by the TypeHierarchyItem.range `range`.
-pub fun type-hierarchy-item/selection-range(v: type-hierarchy-item): range
-  unsafe/t-json(j-req(unsafe/json(v), "selectionRange"))
-// A data entry field that is preserved between a type hierarchy prepare and supertypes or subtypes requests. It could also be used to identify the type hierarchy in the server, helping improve the performance on resolving supertypes and subtypes.
-pub fun type-hierarchy-item/data(v: type-hierarchy-item): maybe<lsp-any>
-  j-opt(unsafe/json(v), "data", fn(x0) conforms(x0, SAny), fn(y) unsafe/t-json(y))
-
-// The parameter of a `typeHierarchy/supertypes` request.
-pub fun type-hierarchy-supertypes-params(item: type-hierarchy-item, work-done-token: maybe<progress-token> = Nothing, partial-result-token: maybe<progress-token> = Nothing): type-hierarchy-supertypes-params
-  unsafe/t-json(j-obj([work-done-token.maybe/map(fn(y) ("workDoneToken", unsafe/json(y))), partial-result-token.maybe/map(fn(y) ("partialResultToken", unsafe/json(y))), Just(("item", unsafe/json(item)))]))
-
-// An optional token that a server can use to report work done progress.
-pub fun type-hierarchy-supertypes-params/work-done-token(v: type-hierarchy-supertypes-params): maybe<progress-token>
-  j-opt(unsafe/json(v), "workDoneToken", fn(x0) conforms(x0, shape-progress-token), fn(y) unsafe/t-json(y))
-// An optional token that a server can use to report partial results (e.g. streaming) to the client.
-pub fun type-hierarchy-supertypes-params/partial-result-token(v: type-hierarchy-supertypes-params): maybe<progress-token>
-  j-opt(unsafe/json(v), "partialResultToken", fn(x0) conforms(x0, shape-progress-token), fn(y) unsafe/t-json(y))
-pub fun type-hierarchy-supertypes-params/item(v: type-hierarchy-supertypes-params): type-hierarchy-item
-  unsafe/t-json(j-req(unsafe/json(v), "item"))
-
-// The parameter of a `typeHierarchy/subtypes` request.
-pub fun type-hierarchy-subtypes-params(item: type-hierarchy-item, work-done-token: maybe<progress-token> = Nothing, partial-result-token: maybe<progress-token> = Nothing): type-hierarchy-subtypes-params
-  unsafe/t-json(j-obj([work-done-token.maybe/map(fn(y) ("workDoneToken", unsafe/json(y))), partial-result-token.maybe/map(fn(y) ("partialResultToken", unsafe/json(y))), Just(("item", unsafe/json(item)))]))
-
-// An optional token that a server can use to report work done progress.
-pub fun type-hierarchy-subtypes-params/work-done-token(v: type-hierarchy-subtypes-params): maybe<progress-token>
-  j-opt(unsafe/json(v), "workDoneToken", fn(x0) conforms(x0, shape-progress-token), fn(y) unsafe/t-json(y))
-// An optional token that a server can use to report partial results (e.g. streaming) to the client.
-pub fun type-hierarchy-subtypes-params/partial-result-token(v: type-hierarchy-subtypes-params): maybe<progress-token>
-  j-opt(unsafe/json(v), "partialResultToken", fn(x0) conforms(x0, shape-progress-token), fn(y) unsafe/t-json(y))
-pub fun type-hierarchy-subtypes-params/item(v: type-hierarchy-subtypes-params): type-hierarchy-item
-  unsafe/t-json(j-req(unsafe/json(v), "item"))
+pub fun type-hierarchy-subtypes-params/encode(x: type-hierarchy-subtypes-params): div wire
+  lazy match x
+    TypeHierarchySubtypesParamsWire(w) -> w
+    _ -> match x
+      TypeHierarchySubtypesParams(f0, f1, f2) -> unsafe/wire(j-obj([f1.maybe/map(fn(y) ("workDoneToken", unsafe/wire-json(progress-token/encode(y)))), f2.maybe/map(fn(y) ("partialResultToken", unsafe/wire-json(progress-token/encode(y)))), Just(("item", unsafe/wire-json(type-hierarchy-item/encode(f0))))]))
 
 // A request to result a `TypeHierarchyItem` in a document at a given position. Can be used as an input to a subtypes or supertypes type hierarchy.
 pub val text-document-prepare-type-hierarchy : request<type-hierarchy-prepare-params, maybe<list<type-hierarchy-item>>> =
   unsafe/request("textDocument/prepareTypeHierarchy",
-    fn(j) if conforms(j, shape-type-hierarchy-prepare-params) then Just(unsafe/t-json(j)) else Nothing,
-    fn(x) unsafe/json(x),
-    fn(j) if conforms(j, SNullable(SList(shape-type-hierarchy-item))) then Just((if j-is-null(j) then Nothing else Just(j-list(j).list/map(fn(x0) unsafe/t-json(x0))))) else Nothing,
-    fn(x) (match x { Just(x0) -> JSList(x0.list/map(fn(x1) unsafe/json(x1))); Nothing -> JSNull }))
+    fn(j) if conforms(j, shape-type-hierarchy-prepare-params) then Just(TypeHierarchyPrepareParamsWire(unsafe/wire(j))) else Nothing,
+    fn(x) pretend-no-div(fn() unsafe/wire-json(type-hierarchy-prepare-params/encode(x))),
+    fn(j) if conforms(j, SNullable(SList(shape-type-hierarchy-item))) then Just((if j-is-null(j) then Nothing else Just(j-list(j).list/map(fn(x0) TypeHierarchyItemWire(unsafe/wire(x0)))))) else Nothing,
+    fn(x) pretend-no-div(fn() (match x { Just(x0) -> JSList(x0.list/map(fn(x1) unsafe/wire-json(type-hierarchy-item/encode(x1)))); Nothing -> JSNull })))
 
 // A request to resolve the supertypes for a given `TypeHierarchyItem`.
 pub val type-hierarchy-supertypes : request<type-hierarchy-supertypes-params, maybe<list<type-hierarchy-item>>> =
   unsafe/request("typeHierarchy/supertypes",
-    fn(j) if conforms(j, shape-type-hierarchy-supertypes-params) then Just(unsafe/t-json(j)) else Nothing,
-    fn(x) unsafe/json(x),
-    fn(j) if conforms(j, SNullable(SList(shape-type-hierarchy-item))) then Just((if j-is-null(j) then Nothing else Just(j-list(j).list/map(fn(x0) unsafe/t-json(x0))))) else Nothing,
-    fn(x) (match x { Just(x0) -> JSList(x0.list/map(fn(x1) unsafe/json(x1))); Nothing -> JSNull }))
+    fn(j) if conforms(j, shape-type-hierarchy-supertypes-params) then Just(TypeHierarchySupertypesParamsWire(unsafe/wire(j))) else Nothing,
+    fn(x) pretend-no-div(fn() unsafe/wire-json(type-hierarchy-supertypes-params/encode(x))),
+    fn(j) if conforms(j, SNullable(SList(shape-type-hierarchy-item))) then Just((if j-is-null(j) then Nothing else Just(j-list(j).list/map(fn(x0) TypeHierarchyItemWire(unsafe/wire(x0)))))) else Nothing,
+    fn(x) pretend-no-div(fn() (match x { Just(x0) -> JSList(x0.list/map(fn(x1) unsafe/wire-json(type-hierarchy-item/encode(x1)))); Nothing -> JSNull })))
 
 // A request to resolve the subtypes for a given `TypeHierarchyItem`.
 pub val type-hierarchy-subtypes : request<type-hierarchy-subtypes-params, maybe<list<type-hierarchy-item>>> =
   unsafe/request("typeHierarchy/subtypes",
-    fn(j) if conforms(j, shape-type-hierarchy-subtypes-params) then Just(unsafe/t-json(j)) else Nothing,
-    fn(x) unsafe/json(x),
-    fn(j) if conforms(j, SNullable(SList(shape-type-hierarchy-item))) then Just((if j-is-null(j) then Nothing else Just(j-list(j).list/map(fn(x0) unsafe/t-json(x0))))) else Nothing,
-    fn(x) (match x { Just(x0) -> JSList(x0.list/map(fn(x1) unsafe/json(x1))); Nothing -> JSNull }))
+    fn(j) if conforms(j, shape-type-hierarchy-subtypes-params) then Just(TypeHierarchySubtypesParamsWire(unsafe/wire(j))) else Nothing,
+    fn(x) pretend-no-div(fn() unsafe/wire-json(type-hierarchy-subtypes-params/encode(x))),
+    fn(j) if conforms(j, SNullable(SList(shape-type-hierarchy-item))) then Just((if j-is-null(j) then Nothing else Just(j-list(j).list/map(fn(x0) TypeHierarchyItemWire(unsafe/wire(x0)))))) else Nothing,
+    fn(x) pretend-no-div(fn() (match x { Just(x0) -> JSList(x0.list/map(fn(x1) unsafe/wire-json(type-hierarchy-item/encode(x1)))); Nothing -> JSNull })))
 

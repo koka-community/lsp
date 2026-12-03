@@ -9,7 +9,7 @@
 // A language server's message loop.
 //
 //   serve-stdio([
-//     initialize.on fn(params) initialize-result(server-capabilities(...)),
+//     initialize.on fn(params) InitializeResult(ServerCapabilities(...)),
 //     text-document-hover.on fn(params) ...,
 //   ])
 //

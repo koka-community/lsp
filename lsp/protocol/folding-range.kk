@@ -10,63 +10,32 @@
 
 module lsp/protocol/folding-range
 
+pub import lsp/protocol/types/folding-range
 pub import lsp/t-json
 pub import std/num/float64
 pub import lsp/message
 pub import lsp/protocol/basic
+import std/core/undiv
 import lsp/internal/codec
 import lsp/protocol/internal/validate
 
-// Parameters for a FoldingRangeRequest.
-pub type json-folding-range-params
-pub alias folding-range-params = t-json<json-folding-range-params>
+pub fun folding-range-params/encode(x: folding-range-params): div wire
+  lazy match x
+    FoldingRangeParamsWire(w) -> w
+    _ -> match x
+      FoldingRangeParams(f0, f1, f2) -> unsafe/wire(j-obj([f1.maybe/map(fn(y) ("workDoneToken", unsafe/wire-json(progress-token/encode(y)))), f2.maybe/map(fn(y) ("partialResultToken", unsafe/wire-json(progress-token/encode(y)))), Just(("textDocument", unsafe/wire-json(text-document-identifier/encode(f0))))]))
 
-// Represents a folding range. To be valid, start and end line must be bigger than zero and smaller than the number of lines in the document. Clients are free to ignore invalid ranges.
-pub type json-folding-range
-pub alias folding-range = t-json<json-folding-range>
-
-// Parameters for a FoldingRangeRequest.
-pub fun folding-range-params(text-document: text-document-identifier, work-done-token: maybe<progress-token> = Nothing, partial-result-token: maybe<progress-token> = Nothing): folding-range-params
-  unsafe/t-json(j-obj([work-done-token.maybe/map(fn(y) ("workDoneToken", unsafe/json(y))), partial-result-token.maybe/map(fn(y) ("partialResultToken", unsafe/json(y))), Just(("textDocument", unsafe/json(text-document)))]))
-
-// An optional token that a server can use to report work done progress.
-pub fun folding-range-params/work-done-token(v: folding-range-params): maybe<progress-token>
-  j-opt(unsafe/json(v), "workDoneToken", fn(x0) conforms(x0, shape-progress-token), fn(y) unsafe/t-json(y))
-// An optional token that a server can use to report partial results (e.g. streaming) to the client.
-pub fun folding-range-params/partial-result-token(v: folding-range-params): maybe<progress-token>
-  j-opt(unsafe/json(v), "partialResultToken", fn(x0) conforms(x0, shape-progress-token), fn(y) unsafe/t-json(y))
-// The text document.
-pub fun folding-range-params/text-document(v: folding-range-params): text-document-identifier
-  unsafe/t-json(j-req(unsafe/json(v), "textDocument"))
-
-// Represents a folding range. To be valid, start and end line must be bigger than zero and smaller than the number of lines in the document. Clients are free to ignore invalid ranges.
-pub fun folding-range(start-line: int, end-line: int, start-character: maybe<int> = Nothing, end-character: maybe<int> = Nothing, kind: maybe<folding-range-kind> = Nothing, collapsed-text: maybe<string> = Nothing): folding-range
-  unsafe/t-json(j-obj([Just(("startLine", JSInt(start-line))), start-character.maybe/map(fn(y) ("startCharacter", JSInt(y))), Just(("endLine", JSInt(end-line))), end-character.maybe/map(fn(y) ("endCharacter", JSInt(y))), kind.maybe/map(fn(y) ("kind", unsafe/json(y))), collapsed-text.maybe/map(fn(y) ("collapsedText", JSString(y)))]))
-
-// The zero-based start line of the range to fold. The folded area starts after the line's last character. To be valid, the end must be zero or larger and smaller than the number of lines in the document.
-pub fun folding-range/start-line(v: folding-range): int
-  j-int(j-req(unsafe/json(v), "startLine"))
-// The zero-based character offset from where the folded range starts. If not defined, defaults to the length of the start line.
-pub fun folding-range/start-character(v: folding-range): maybe<int>
-  j-opt(unsafe/json(v), "startCharacter", fn(x0) conforms(x0, SInt), fn(y) j-int(y))
-// The zero-based end line of the range to fold. The folded area ends with the line's last character. To be valid, the end must be zero or larger and smaller than the number of lines in the document.
-pub fun folding-range/end-line(v: folding-range): int
-  j-int(j-req(unsafe/json(v), "endLine"))
-// The zero-based character offset before the folded range ends. If not defined, defaults to the length of the end line.
-pub fun folding-range/end-character(v: folding-range): maybe<int>
-  j-opt(unsafe/json(v), "endCharacter", fn(x0) conforms(x0, SInt), fn(y) j-int(y))
-// Describes the kind of the folding range such as `comment' or 'region'. The kind is used to categorize folding ranges and used by commands like 'Fold all comments'. See FoldingRangeKind for an enumeration of standardized kinds.
-pub fun folding-range/kind(v: folding-range): maybe<folding-range-kind>
-  j-opt(unsafe/json(v), "kind", fn(x0) conforms(x0, shape-folding-range-kind), fn(y) unsafe/t-json(y))
-// The text that the client should show when the specified range is collapsed. If not defined or not supported by the client, a default will be chosen by the client.
-pub fun folding-range/collapsed-text(v: folding-range): maybe<string>
-  j-opt(unsafe/json(v), "collapsedText", fn(x0) conforms(x0, SString), fn(y) j-string(y))
+pub fun folding-range/encode(x: folding-range): div wire
+  lazy match x
+    FoldingRangeWire(w) -> w
+    _ -> match x
+      FoldingRange(f0, f1, f2, f3, f4, f5) -> unsafe/wire(j-obj([Just(("startLine", JSInt(f0))), f2.maybe/map(fn(y) ("startCharacter", JSInt(y))), Just(("endLine", JSInt(f1))), f3.maybe/map(fn(y) ("endCharacter", JSInt(y))), f4.maybe/map(fn(y) ("kind", unsafe/wire-json(folding-range-kind/encode(y)))), f5.maybe/map(fn(y) ("collapsedText", JSString(y)))]))
 
 // A request to provide folding ranges in a document. The request's parameter is of type FoldingRangeParams, the response is of type FoldingRangeList or a Thenable that resolves to such.
 pub val text-document-folding-range : request<folding-range-params, maybe<list<folding-range>>> =
   unsafe/request("textDocument/foldingRange",
-    fn(j) if conforms(j, shape-folding-range-params) then Just(unsafe/t-json(j)) else Nothing,
-    fn(x) unsafe/json(x),
-    fn(j) if conforms(j, SNullable(SList(shape-folding-range))) then Just((if j-is-null(j) then Nothing else Just(j-list(j).list/map(fn(x0) unsafe/t-json(x0))))) else Nothing,
-    fn(x) (match x { Just(x0) -> JSList(x0.list/map(fn(x1) unsafe/json(x1))); Nothing -> JSNull }))
+    fn(j) if conforms(j, shape-folding-range-params) then Just(FoldingRangeParamsWire(unsafe/wire(j))) else Nothing,
+    fn(x) pretend-no-div(fn() unsafe/wire-json(folding-range-params/encode(x))),
+    fn(j) if conforms(j, SNullable(SList(shape-folding-range))) then Just((if j-is-null(j) then Nothing else Just(j-list(j).list/map(fn(x0) FoldingRangeWire(unsafe/wire(x0)))))) else Nothing,
+    fn(x) pretend-no-div(fn() (match x { Just(x0) -> JSList(x0.list/map(fn(x1) unsafe/wire-json(folding-range/encode(x1)))); Nothing -> JSNull })))
 

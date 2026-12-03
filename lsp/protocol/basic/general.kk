@@ -10,233 +10,87 @@
 
 module lsp/protocol/basic/general
 
+pub import lsp/protocol/types/basic/general
 pub import lsp/t-json
 pub import std/num/float64
 pub import lsp/message
 pub import lsp/protocol/basic/text-document
 pub import lsp/protocol/basic/kind
+import std/core/undiv
 import lsp/internal/codec
 import lsp/protocol/internal/validate
 
-pub type json-progress-token
-pub alias progress-token = t-json<json-progress-token>
+pub fun progress-token/encode(x: progress-token): div wire
+  lazy match x
+    ProgressTokenWire(w) -> w
+    _ -> match x
+      progress-token/Int(y) -> unsafe/wire(JSInt(y))
+      progress-token/String(y) -> unsafe/wire(JSString(y))
+      progress-token/Unknown(y) -> unsafe/wire(unsafe/json(y))
 
-// A document selector is the combination of one or many document filters.
-pub alias document-selector = list<document-filter>
+pub fun workspace-folder/encode(x: workspace-folder): div wire
+  lazy match x
+    WorkspaceFolderWire(w) -> w
+    _ -> match x
+      WorkspaceFolder(f0, f1) -> unsafe/wire(j-obj([Just(("uri", JSString(f0))), Just(("name", JSString(f1)))]))
 
-// A workspace folder inside a client.
-pub type json-workspace-folder
-pub alias workspace-folder = t-json<json-workspace-folder>
+pub fun tooltip/encode(x: tooltip): div wire
+  lazy match x
+    TooltipWire(w) -> w
+    _ -> match x
+      tooltip/MarkupContent(y) -> markup-content/encode(y)
+      tooltip/String(y) -> unsafe/wire(JSString(y))
+      tooltip/Unknown(y) -> unsafe/wire(unsafe/json(y))
 
-pub type json-tooltip
-pub alias tooltip = t-json<json-tooltip>
+pub fun symbol-information/encode(x: symbol-information): div wire
+  lazy match x
+    SymbolInformationWire(w) -> w
+    _ -> match x
+      SymbolInformation(f0, f1, f2, f3, f4, f5) -> unsafe/wire(j-obj([Just(("name", JSString(f0))), Just(("kind", unsafe/wire-json(symbol-kind/encode(f1)))), f3.maybe/map(fn(y) ("tags", JSList(y.list/map(fn(x0) unsafe/wire-json(symbol-tag/encode(x0)))))), f4.maybe/map(fn(y) ("containerName", JSString(y))), f5.maybe/map(fn(y) ("deprecated", JSBool(y))), Just(("location", unsafe/wire-json(location/encode(f2))))]))
 
-// Represents information about programming constructs like variables, classes, interfaces etc.
-pub type json-symbol-information
-pub alias symbol-information = t-json<json-symbol-information>
+pub fun command/encode(x: command): div wire
+  lazy match x
+    CommandWire(w) -> w
+    _ -> match x
+      Command(f0, f1, f2) -> unsafe/wire(j-obj([Just(("title", JSString(f0))), Just(("command", JSString(f1))), f2.maybe/map(fn(y) ("arguments", JSList(y.list/map(fn(x0) unsafe/json(x0)))))]))
 
-// Represents a reference to a command. Provides a title which will be used to represent a command in the UI and, optionally, an array of arguments which will be passed to the command handler function when invoked.
-pub type json-command
-pub alias command = t-json<json-command>
+pub fun range-object/encode(x: range-object): div wire
+  lazy match x
+    RangeObjectWire(w) -> w
+    _ -> match x
+      RangeObject -> unsafe/wire(j-obj([]))
 
-pub type json-range-object
-pub alias range-object = t-json<json-range-object>
+pub fun semantic-tokens-range/encode(x: semantic-tokens-range): div wire
+  lazy match x
+    SemanticTokensRangeWire(w) -> w
+    _ -> match x
+      semantic-tokens-range/Bool(y) -> unsafe/wire(JSBool(y))
+      semantic-tokens-range/RangeObject(y) -> range-object/encode(y)
+      semantic-tokens-range/Unknown(y) -> unsafe/wire(unsafe/json(y))
 
-pub type json-semantic-tokens-range
-pub alias semantic-tokens-range = t-json<json-semantic-tokens-range>
+pub fun delta/encode(x: delta): div wire
+  lazy match x
+    DeltaWire(w) -> w
+    _ -> match x
+      Delta(f0) -> unsafe/wire(j-obj([f0.maybe/map(fn(y) ("delta", JSBool(y)))]))
 
-pub type json-delta
-pub alias delta = t-json<json-delta>
+pub fun full/encode(x: full): div wire
+  lazy match x
+    FullWire(w) -> w
+    _ -> match x
+      full/Bool(y) -> unsafe/wire(JSBool(y))
+      full/Delta(y) -> delta/encode(y)
+      full/Unknown(y) -> unsafe/wire(unsafe/json(y))
 
-pub type json-full
-pub alias full = t-json<json-full>
+pub fun markup-content/encode(x: markup-content): div wire
+  lazy match x
+    MarkupContentWire(w) -> w
+    _ -> match x
+      MarkupContent(f0, f1) -> unsafe/wire(j-obj([Just(("kind", unsafe/wire-json(markup-kind/encode(f0)))), Just(("value", JSString(f1)))]))
 
-// An identifier to refer to a change annotation stored with a workspace edit.
-pub alias change-annotation-identifier = string
-
-// A `MarkupContent` literal represents a string value which content is interpreted base on its kind flag. Currently the protocol supports `plaintext` and `markdown` as markup kinds.
-pub type json-markup-content
-pub alias markup-content = t-json<json-markup-content>
-
-pub type json-completion-options-completion-item
-pub alias completion-options-completion-item = t-json<json-completion-options-completion-item>
-
-pub fun int/progress-token(x: int): progress-token
-  unsafe/t-json(JSInt(x))
-pub fun string/progress-token(x: string): progress-token
-  unsafe/t-json(JSString(x))
-
-// The alternative a `progress-token` holds.
-pub type progress-token-view
-  progress-token/Int(int: int)
-  progress-token/String(string: string)
-
-pub fun progress-token/view(v: progress-token): progress-token-view
-  val j = unsafe/json(v)
-  if conforms(j, SInt) then progress-token/Int(j-int(j))
-  else progress-token/String(j-string(j))
-
-pub fun progress-token/cases(v: progress-token, int: int -> e a, string: string -> e a): e a
-  match v.view
-    progress-token/Int(x) -> int(x)
-    progress-token/String(x) -> string(x)
-
-pub fun progress-token/as-int(v: progress-token): maybe<int>
-  match v.view { progress-token/Int(x) -> Just(x); _ -> Nothing }
-pub fun progress-token/as-string(v: progress-token): maybe<string>
-  match v.view { progress-token/String(x) -> Just(x); _ -> Nothing }
-
-
-// A workspace folder inside a client.
-pub fun workspace-folder(uri: string, name: string): workspace-folder
-  unsafe/t-json(j-obj([Just(("uri", JSString(uri))), Just(("name", JSString(name)))]))
-
-// The associated URI for this workspace folder.
-pub fun workspace-folder/uri(v: workspace-folder): string
-  j-string(j-req(unsafe/json(v), "uri"))
-// The name of the workspace folder. Used to refer to this workspace folder in the user interface.
-pub fun workspace-folder/name(v: workspace-folder): string
-  j-string(j-req(unsafe/json(v), "name"))
-
-pub fun markup-content/tooltip(x: markup-content): tooltip
-  unsafe/t-json(unsafe/json(x))
-pub fun string/tooltip(x: string): tooltip
-  unsafe/t-json(JSString(x))
-
-// The alternative a `tooltip` holds.
-pub type tooltip-view
-  tooltip/MarkupContent(markup-content: markup-content)
-  tooltip/String(string: string)
-
-pub fun tooltip/view(v: tooltip): tooltip-view
-  val j = unsafe/json(v)
-  if conforms(j, shape-markup-content) then tooltip/MarkupContent(unsafe/t-json(j))
-  else tooltip/String(j-string(j))
-
-pub fun tooltip/cases(v: tooltip, markup-content: markup-content -> e a, string: string -> e a): e a
-  match v.view
-    tooltip/MarkupContent(x) -> markup-content(x)
-    tooltip/String(x) -> string(x)
-
-pub fun tooltip/as-markup-content(v: tooltip): maybe<markup-content>
-  match v.view { tooltip/MarkupContent(x) -> Just(x); _ -> Nothing }
-pub fun tooltip/as-string(v: tooltip): maybe<string>
-  match v.view { tooltip/String(x) -> Just(x); _ -> Nothing }
-
-// Represents information about programming constructs like variables, classes, interfaces etc.
-pub fun symbol-information(name: string, kind: symbol-kind, location: location, tags: maybe<list<symbol-tag>> = Nothing, container-name: maybe<string> = Nothing, deprecated: maybe<bool> = Nothing): symbol-information
-  unsafe/t-json(j-obj([Just(("name", JSString(name))), Just(("kind", unsafe/json(kind))), tags.maybe/map(fn(y) ("tags", JSList(y.list/map(fn(x0) unsafe/json(x0))))), container-name.maybe/map(fn(y) ("containerName", JSString(y))), deprecated.maybe/map(fn(y) ("deprecated", JSBool(y))), Just(("location", unsafe/json(location)))]))
-
-// The name of this symbol.
-pub fun symbol-information/name(v: symbol-information): string
-  j-string(j-req(unsafe/json(v), "name"))
-// The kind of this symbol.
-pub fun symbol-information/kind(v: symbol-information): symbol-kind
-  unsafe/t-json(j-req(unsafe/json(v), "kind"))
-// Tags for this symbol.
-pub fun symbol-information/tags(v: symbol-information): maybe<list<symbol-tag>>
-  j-opt(unsafe/json(v), "tags", fn(x0) conforms(x0, SList(shape-symbol-tag)), fn(y) j-list(y).list/map(fn(x0) unsafe/t-json(x0)))
-// The name of the symbol containing this symbol. This information is for user interface purposes (e.g. to render a qualifier in the user interface if necessary). It can't be used to re-infer a hierarchy for the document symbols.
-pub fun symbol-information/container-name(v: symbol-information): maybe<string>
-  j-opt(unsafe/json(v), "containerName", fn(x0) conforms(x0, SString), fn(y) j-string(y))
-// Indicates if this symbol is deprecated.
-pub fun symbol-information/deprecated(v: symbol-information): maybe<bool>
-  j-opt(unsafe/json(v), "deprecated", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
-// The location of this symbol. The location's range is used by a tool to reveal the location in the editor. If the symbol is selected in the tool the range's start information is used to position the cursor. So the range usually spans more than the actual symbol's name and does normally include things like visibility modifiers.
-pub fun symbol-information/location(v: symbol-information): location
-  unsafe/t-json(j-req(unsafe/json(v), "location"))
-
-// Represents a reference to a command. Provides a title which will be used to represent a command in the UI and, optionally, an array of arguments which will be passed to the command handler function when invoked.
-pub fun command(title: string, command: string, arguments: maybe<list<lsp-any>> = Nothing): command
-  unsafe/t-json(j-obj([Just(("title", JSString(title))), Just(("command", JSString(command))), arguments.maybe/map(fn(y) ("arguments", JSList(y.list/map(fn(x0) unsafe/json(x0)))))]))
-
-// Title of the command, like `save`.
-pub fun command/title(v: command): string
-  j-string(j-req(unsafe/json(v), "title"))
-// The identifier of the actual command handler.
-pub fun command/command(v: command): string
-  j-string(j-req(unsafe/json(v), "command"))
-// Arguments that the command handler should be invoked with.
-pub fun command/arguments(v: command): maybe<list<lsp-any>>
-  j-opt(unsafe/json(v), "arguments", fn(x0) conforms(x0, SList(SAny)), fn(y) j-list(y).list/map(fn(x0) unsafe/t-json(x0)))
-
-pub fun range-object(): range-object
-  unsafe/t-json(j-obj([]))
-
-
-pub fun bool/semantic-tokens-range(x: bool): semantic-tokens-range
-  unsafe/t-json(JSBool(x))
-pub fun range-object/semantic-tokens-range(x: range-object): semantic-tokens-range
-  unsafe/t-json(unsafe/json(x))
-
-// The alternative a `semantic-tokens-range` holds.
-pub type semantic-tokens-range-view
-  semantic-tokens-range/Bool(bool: bool)
-  semantic-tokens-range/RangeObject(range-object: range-object)
-
-pub fun semantic-tokens-range/view(v: semantic-tokens-range): semantic-tokens-range-view
-  val j = unsafe/json(v)
-  if conforms(j, SBool) then semantic-tokens-range/Bool(j-bool(j))
-  else semantic-tokens-range/RangeObject(unsafe/t-json(j))
-
-pub fun semantic-tokens-range/cases(v: semantic-tokens-range, bool: bool -> e a, range-object: range-object -> e a): e a
-  match v.view
-    semantic-tokens-range/Bool(x) -> bool(x)
-    semantic-tokens-range/RangeObject(x) -> range-object(x)
-
-pub fun semantic-tokens-range/as-bool(v: semantic-tokens-range): maybe<bool>
-  match v.view { semantic-tokens-range/Bool(x) -> Just(x); _ -> Nothing }
-pub fun semantic-tokens-range/as-range-object(v: semantic-tokens-range): maybe<range-object>
-  match v.view { semantic-tokens-range/RangeObject(x) -> Just(x); _ -> Nothing }
-
-pub fun delta(delta: maybe<bool> = Nothing): delta
-  unsafe/t-json(j-obj([delta.maybe/map(fn(y) ("delta", JSBool(y)))]))
-
-// The server supports deltas for full documents.
-pub fun delta/delta(v: delta): maybe<bool>
-  j-opt(unsafe/json(v), "delta", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
-
-pub fun bool/full(x: bool): full
-  unsafe/t-json(JSBool(x))
-pub fun delta/full(x: delta): full
-  unsafe/t-json(unsafe/json(x))
-
-// The alternative a `full` holds.
-pub type full-view
-  full/Bool(bool: bool)
-  full/Delta(delta: delta)
-
-pub fun full/view(v: full): full-view
-  val j = unsafe/json(v)
-  if conforms(j, SBool) then full/Bool(j-bool(j))
-  else full/Delta(unsafe/t-json(j))
-
-pub fun full/cases(v: full, bool: bool -> e a, delta: delta -> e a): e a
-  match v.view
-    full/Bool(x) -> bool(x)
-    full/Delta(x) -> delta(x)
-
-pub fun full/as-bool(v: full): maybe<bool>
-  match v.view { full/Bool(x) -> Just(x); _ -> Nothing }
-pub fun full/as-delta(v: full): maybe<delta>
-  match v.view { full/Delta(x) -> Just(x); _ -> Nothing }
-
-
-// A `MarkupContent` literal represents a string value which content is interpreted base on its kind flag. Currently the protocol supports `plaintext` and `markdown` as markup kinds.
-pub fun markup-content(kind: markup-kind, value': string): markup-content
-  unsafe/t-json(j-obj([Just(("kind", unsafe/json(kind))), Just(("value", JSString(value')))]))
-
-// The type of the Markup
-pub fun markup-content/kind(v: markup-content): markup-kind
-  unsafe/t-json(j-req(unsafe/json(v), "kind"))
-// The content itself
-pub fun markup-content/value'(v: markup-content): string
-  j-string(j-req(unsafe/json(v), "value"))
-
-pub fun completion-options-completion-item(label-details-support: maybe<bool> = Nothing): completion-options-completion-item
-  unsafe/t-json(j-obj([label-details-support.maybe/map(fn(y) ("labelDetailsSupport", JSBool(y)))]))
-
-// The server has support for completion item label details (see also `CompletionItemLabelDetails`) when receiving a completion item in a resolve call.
-pub fun completion-options-completion-item/label-details-support(v: completion-options-completion-item): maybe<bool>
-  j-opt(unsafe/json(v), "labelDetailsSupport", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
+pub fun completion-options-completion-item/encode(x: completion-options-completion-item): div wire
+  lazy match x
+    CompletionOptionsCompletionItemWire(w) -> w
+    _ -> match x
+      CompletionOptionsCompletionItem(f0) -> unsafe/wire(j-obj([f0.maybe/map(fn(y) ("labelDetailsSupport", JSBool(y)))]))
 

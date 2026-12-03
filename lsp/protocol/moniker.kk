@@ -10,116 +10,32 @@
 
 module lsp/protocol/moniker
 
+pub import lsp/protocol/types/moniker
 pub import lsp/t-json
 pub import std/num/float64
 pub import lsp/message
 pub import lsp/protocol/basic
+import std/core/undiv
 import lsp/internal/codec
 import lsp/protocol/internal/validate
 
-pub type json-moniker-params
-pub alias moniker-params = t-json<json-moniker-params>
+pub fun moniker-params/encode(x: moniker-params): div wire
+  lazy match x
+    MonikerParamsWire(w) -> w
+    _ -> match x
+      MonikerParams(f0, f1, f2, f3) -> unsafe/wire(j-obj([Just(("textDocument", unsafe/wire-json(text-document-identifier/encode(f0)))), Just(("position", unsafe/wire-json(position/encode(f1)))), f2.maybe/map(fn(y) ("workDoneToken", unsafe/wire-json(progress-token/encode(y)))), f3.maybe/map(fn(y) ("partialResultToken", unsafe/wire-json(progress-token/encode(y))))]))
 
-// Moniker definition to match LSIF 0.5 moniker definition.
-pub type json-moniker
-pub alias moniker = t-json<json-moniker>
-
-// Moniker uniqueness level to define scope of the moniker.
-pub type json-uniqueness-level
-pub alias uniqueness-level = t-json<json-uniqueness-level>
-
-// The moniker kind.
-pub type json-moniker-kind
-pub alias moniker-kind = t-json<json-moniker-kind>
-
-pub fun moniker-params(text-document: text-document-identifier, position: position, work-done-token: maybe<progress-token> = Nothing, partial-result-token: maybe<progress-token> = Nothing): moniker-params
-  unsafe/t-json(j-obj([Just(("textDocument", unsafe/json(text-document))), Just(("position", unsafe/json(position))), work-done-token.maybe/map(fn(y) ("workDoneToken", unsafe/json(y))), partial-result-token.maybe/map(fn(y) ("partialResultToken", unsafe/json(y)))]))
-
-// The text document.
-pub fun moniker-params/text-document(v: moniker-params): text-document-identifier
-  unsafe/t-json(j-req(unsafe/json(v), "textDocument"))
-// The position inside the text document.
-pub fun moniker-params/position(v: moniker-params): position
-  unsafe/t-json(j-req(unsafe/json(v), "position"))
-// An optional token that a server can use to report work done progress.
-pub fun moniker-params/work-done-token(v: moniker-params): maybe<progress-token>
-  j-opt(unsafe/json(v), "workDoneToken", fn(x0) conforms(x0, shape-progress-token), fn(y) unsafe/t-json(y))
-// An optional token that a server can use to report partial results (e.g. streaming) to the client.
-pub fun moniker-params/partial-result-token(v: moniker-params): maybe<progress-token>
-  j-opt(unsafe/json(v), "partialResultToken", fn(x0) conforms(x0, shape-progress-token), fn(y) unsafe/t-json(y))
-
-// Moniker definition to match LSIF 0.5 moniker definition.
-pub fun moniker(scheme: string, identifier: string, unique: uniqueness-level, kind: maybe<moniker-kind> = Nothing): moniker
-  unsafe/t-json(j-obj([Just(("scheme", JSString(scheme))), Just(("identifier", JSString(identifier))), Just(("unique", unsafe/json(unique))), kind.maybe/map(fn(y) ("kind", unsafe/json(y)))]))
-
-// The scheme of the moniker. For example tsc or .Net
-pub fun moniker/scheme(v: moniker): string
-  j-string(j-req(unsafe/json(v), "scheme"))
-// The identifier of the moniker. The value is opaque in LSIF however schema owners are allowed to define the structure if they want.
-pub fun moniker/identifier(v: moniker): string
-  j-string(j-req(unsafe/json(v), "identifier"))
-// The scope in which the moniker is unique
-pub fun moniker/unique(v: moniker): uniqueness-level
-  unsafe/t-json(j-req(unsafe/json(v), "unique"))
-// The moniker kind if known.
-pub fun moniker/kind(v: moniker): maybe<moniker-kind>
-  j-opt(unsafe/json(v), "kind", fn(x0) conforms(x0, shape-moniker-kind), fn(y) unsafe/t-json(y))
-
-// Moniker uniqueness level to define scope of the moniker.
-// The moniker is only unique inside a document
-pub val uniqueness-level/document : uniqueness-level = unsafe/t-json(JSString("document"))
-// The moniker is unique inside a project for which a dump got created
-pub val uniqueness-level/project : uniqueness-level = unsafe/t-json(JSString("project"))
-// The moniker is unique inside the group to which a project belongs
-pub val uniqueness-level/group : uniqueness-level = unsafe/t-json(JSString("group"))
-// The moniker is unique inside the moniker scheme.
-pub val uniqueness-level/scheme : uniqueness-level = unsafe/t-json(JSString("scheme"))
-// The moniker is globally unique
-pub val uniqueness-level/global : uniqueness-level = unsafe/t-json(JSString("global"))
-
-pub type uniqueness-level-view
-  uniqueness-level/Document
-  uniqueness-level/Project
-  uniqueness-level/Group
-  uniqueness-level/Scheme
-  uniqueness-level/Global
-
-pub fun uniqueness-level/view(v: uniqueness-level): uniqueness-level-view
-  match unsafe/json(v)
-    JSString("document") -> uniqueness-level/Document
-    JSString("project") -> uniqueness-level/Project
-    JSString("group") -> uniqueness-level/Group
-    JSString("scheme") -> uniqueness-level/Scheme
-    JSString("global") -> uniqueness-level/Global
-    _ -> uniqueness-level/Document
-
-
-// The moniker kind.
-// The moniker represent a symbol that is imported into a project
-pub val moniker-kind/import' : moniker-kind = unsafe/t-json(JSString("import"))
-// The moniker represents a symbol that is exported from a project
-pub val moniker-kind/export : moniker-kind = unsafe/t-json(JSString("export"))
-// The moniker represents a symbol that is local to a project (e.g. a local variable of a function, a class not visible outside the project, ...)
-pub val moniker-kind/local' : moniker-kind = unsafe/t-json(JSString("local"))
-
-pub type moniker-kind-view
-  moniker-kind/Import
-  moniker-kind/Export
-  moniker-kind/Local
-
-pub fun moniker-kind/view(v: moniker-kind): moniker-kind-view
-  match unsafe/json(v)
-    JSString("import") -> moniker-kind/Import
-    JSString("export") -> moniker-kind/Export
-    JSString("local") -> moniker-kind/Local
-    _ -> moniker-kind/Import
-
+pub fun moniker/encode(x: moniker): div wire
+  lazy match x
+    MonikerWire(w) -> w
+    _ -> match x
+      Moniker(f0, f1, f2, f3) -> unsafe/wire(j-obj([Just(("scheme", JSString(f0))), Just(("identifier", JSString(f1))), Just(("unique", unsafe/wire-json(uniqueness-level/encode(f2)))), f3.maybe/map(fn(y) ("kind", unsafe/wire-json(moniker-kind/encode(y))))]))
 
 // A request to get the moniker of a symbol at a given text document position. The request parameter is of type TextDocumentPositionParams. The response is of type Moniker Moniker[] or `null`.
 pub val text-document-moniker : request<moniker-params, maybe<list<moniker>>> =
   unsafe/request("textDocument/moniker",
-    fn(j) if conforms(j, shape-moniker-params) then Just(unsafe/t-json(j)) else Nothing,
-    fn(x) unsafe/json(x),
-    fn(j) if conforms(j, SNullable(SList(shape-moniker))) then Just((if j-is-null(j) then Nothing else Just(j-list(j).list/map(fn(x0) unsafe/t-json(x0))))) else Nothing,
-    fn(x) (match x { Just(x0) -> JSList(x0.list/map(fn(x1) unsafe/json(x1))); Nothing -> JSNull }))
+    fn(j) if conforms(j, shape-moniker-params) then Just(MonikerParamsWire(unsafe/wire(j))) else Nothing,
+    fn(x) pretend-no-div(fn() unsafe/wire-json(moniker-params/encode(x))),
+    fn(j) if conforms(j, SNullable(SList(shape-moniker))) then Just((if j-is-null(j) then Nothing else Just(j-list(j).list/map(fn(x0) MonikerWire(unsafe/wire(x0)))))) else Nothing,
+    fn(x) pretend-no-div(fn() (match x { Just(x0) -> JSList(x0.list/map(fn(x1) unsafe/wire-json(moniker/encode(x1)))); Nothing -> JSNull })))
 

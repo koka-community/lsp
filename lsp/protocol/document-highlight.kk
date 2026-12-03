@@ -10,93 +10,38 @@
 
 module lsp/protocol/document-highlight
 
+pub import lsp/protocol/types/document-highlight
 pub import lsp/t-json
 pub import std/num/float64
 pub import lsp/message
 pub import lsp/protocol/basic
+import std/core/undiv
 import lsp/internal/codec
 import lsp/protocol/internal/validate
 
-// Parameters for a DocumentHighlightRequest.
-pub type json-document-highlight-params
-pub alias document-highlight-params = t-json<json-document-highlight-params>
+pub fun document-highlight-params/encode(x: document-highlight-params): div wire
+  lazy match x
+    DocumentHighlightParamsWire(w) -> w
+    _ -> match x
+      DocumentHighlightParams(f0, f1, f2, f3) -> unsafe/wire(j-obj([Just(("textDocument", unsafe/wire-json(text-document-identifier/encode(f0)))), Just(("position", unsafe/wire-json(position/encode(f1)))), f2.maybe/map(fn(y) ("workDoneToken", unsafe/wire-json(progress-token/encode(y)))), f3.maybe/map(fn(y) ("partialResultToken", unsafe/wire-json(progress-token/encode(y))))]))
 
-// A document highlight is a range inside a text document which deserves special attention. Usually a document highlight is visualized by changing the background color of its range.
-pub type json-document-highlight
-pub alias document-highlight = t-json<json-document-highlight>
+pub fun document-highlight/encode(x: document-highlight): div wire
+  lazy match x
+    DocumentHighlightWire(w) -> w
+    _ -> match x
+      DocumentHighlight(f0, f1) -> unsafe/wire(j-obj([Just(("range", unsafe/wire-json(range/encode(f0)))), f1.maybe/map(fn(y) ("kind", unsafe/wire-json(document-highlight-kind/encode(y))))]))
 
-// Registration options for a DocumentHighlightRequest.
-pub type json-document-highlight-registration-options
-pub alias document-highlight-registration-options = t-json<json-document-highlight-registration-options>
-
-// A document highlight kind.
-pub type json-document-highlight-kind
-pub alias document-highlight-kind = t-json<json-document-highlight-kind>
-
-// Parameters for a DocumentHighlightRequest.
-pub fun document-highlight-params(text-document: text-document-identifier, position: position, work-done-token: maybe<progress-token> = Nothing, partial-result-token: maybe<progress-token> = Nothing): document-highlight-params
-  unsafe/t-json(j-obj([Just(("textDocument", unsafe/json(text-document))), Just(("position", unsafe/json(position))), work-done-token.maybe/map(fn(y) ("workDoneToken", unsafe/json(y))), partial-result-token.maybe/map(fn(y) ("partialResultToken", unsafe/json(y)))]))
-
-// The text document.
-pub fun document-highlight-params/text-document(v: document-highlight-params): text-document-identifier
-  unsafe/t-json(j-req(unsafe/json(v), "textDocument"))
-// The position inside the text document.
-pub fun document-highlight-params/position(v: document-highlight-params): position
-  unsafe/t-json(j-req(unsafe/json(v), "position"))
-// An optional token that a server can use to report work done progress.
-pub fun document-highlight-params/work-done-token(v: document-highlight-params): maybe<progress-token>
-  j-opt(unsafe/json(v), "workDoneToken", fn(x0) conforms(x0, shape-progress-token), fn(y) unsafe/t-json(y))
-// An optional token that a server can use to report partial results (e.g. streaming) to the client.
-pub fun document-highlight-params/partial-result-token(v: document-highlight-params): maybe<progress-token>
-  j-opt(unsafe/json(v), "partialResultToken", fn(x0) conforms(x0, shape-progress-token), fn(y) unsafe/t-json(y))
-
-// A document highlight is a range inside a text document which deserves special attention. Usually a document highlight is visualized by changing the background color of its range.
-pub fun document-highlight(range: range, kind: maybe<document-highlight-kind> = Nothing): document-highlight
-  unsafe/t-json(j-obj([Just(("range", unsafe/json(range))), kind.maybe/map(fn(y) ("kind", unsafe/json(y)))]))
-
-// The range this highlight applies to.
-pub fun document-highlight/range(v: document-highlight): range
-  unsafe/t-json(j-req(unsafe/json(v), "range"))
-// The highlight kind, default is DocumentHighlightKind.Text text.
-pub fun document-highlight/kind(v: document-highlight): maybe<document-highlight-kind>
-  j-opt(unsafe/json(v), "kind", fn(x0) conforms(x0, shape-document-highlight-kind), fn(y) unsafe/t-json(y))
-
-// Registration options for a DocumentHighlightRequest.
-pub fun document-highlight-registration-options(document-selector: maybe<document-selector>, work-done-progress: maybe<bool> = Nothing): document-highlight-registration-options
-  unsafe/t-json(j-obj([Just(("documentSelector", (match document-selector { Just(x0) -> JSList(x0.list/map(fn(x1) unsafe/json(x1))); Nothing -> JSNull }))), work-done-progress.maybe/map(fn(y) ("workDoneProgress", JSBool(y)))]))
-
-// A document selector to identify the scope of the registration. If set to null the document selector provided on the client side will be used.
-pub fun document-highlight-registration-options/document-selector(v: document-highlight-registration-options): maybe<document-selector>
-  (if j-is-null(j-req(unsafe/json(v), "documentSelector")) then Nothing else Just(j-list(j-req(unsafe/json(v), "documentSelector")).list/map(fn(x0) unsafe/t-json(x0))))
-pub fun document-highlight-registration-options/work-done-progress(v: document-highlight-registration-options): maybe<bool>
-  j-opt(unsafe/json(v), "workDoneProgress", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
-
-// A document highlight kind.
-// A textual occurrence.
-pub val document-highlight-kind/text : document-highlight-kind = unsafe/t-json(JSInt(1))
-// Read-access of a symbol, like reading a variable.
-pub val document-highlight-kind/read : document-highlight-kind = unsafe/t-json(JSInt(2))
-// Write-access of a symbol, like writing to a variable.
-pub val document-highlight-kind/write : document-highlight-kind = unsafe/t-json(JSInt(3))
-
-pub type document-highlight-kind-view
-  document-highlight-kind/Text
-  document-highlight-kind/Read
-  document-highlight-kind/Write
-
-pub fun document-highlight-kind/view(v: document-highlight-kind): document-highlight-kind-view
-  match unsafe/json(v)
-    JSInt(1) -> document-highlight-kind/Text
-    JSInt(2) -> document-highlight-kind/Read
-    JSInt(3) -> document-highlight-kind/Write
-    _ -> document-highlight-kind/Text
-
+pub fun document-highlight-registration-options/encode(x: document-highlight-registration-options): div wire
+  lazy match x
+    DocumentHighlightRegistrationOptionsWire(w) -> w
+    _ -> match x
+      DocumentHighlightRegistrationOptions(f0, f1) -> unsafe/wire(j-obj([Just(("documentSelector", (match f0 { Just(x0) -> JSList(x0.list/map(fn(x1) unsafe/wire-json(document-filter/encode(x1)))); Nothing -> JSNull }))), f1.maybe/map(fn(y) ("workDoneProgress", JSBool(y)))]))
 
 // Request to resolve a DocumentHighlight for a given text document position. The request's parameter is of type TextDocumentPosition the request response is an array of type DocumentHighlight or a Thenable that resolves to such.
 pub val text-document-document-highlight : request<document-highlight-params, maybe<list<document-highlight>>> =
   unsafe/request("textDocument/documentHighlight",
-    fn(j) if conforms(j, shape-document-highlight-params) then Just(unsafe/t-json(j)) else Nothing,
-    fn(x) unsafe/json(x),
-    fn(j) if conforms(j, SNullable(SList(shape-document-highlight))) then Just((if j-is-null(j) then Nothing else Just(j-list(j).list/map(fn(x0) unsafe/t-json(x0))))) else Nothing,
-    fn(x) (match x { Just(x0) -> JSList(x0.list/map(fn(x1) unsafe/json(x1))); Nothing -> JSNull }))
+    fn(j) if conforms(j, shape-document-highlight-params) then Just(DocumentHighlightParamsWire(unsafe/wire(j))) else Nothing,
+    fn(x) pretend-no-div(fn() unsafe/wire-json(document-highlight-params/encode(x))),
+    fn(j) if conforms(j, SNullable(SList(shape-document-highlight))) then Just((if j-is-null(j) then Nothing else Just(j-list(j).list/map(fn(x0) DocumentHighlightWire(unsafe/wire(x0)))))) else Nothing,
+    fn(x) pretend-no-div(fn() (match x { Just(x0) -> JSList(x0.list/map(fn(x1) unsafe/wire-json(document-highlight/encode(x1)))); Nothing -> JSNull })))
 

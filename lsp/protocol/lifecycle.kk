@@ -10,940 +10,312 @@
 
 module lsp/protocol/lifecycle
 
+pub import lsp/protocol/types/lifecycle
 pub import lsp/t-json
 pub import std/num/float64
 pub import lsp/message
 pub import lsp/protocol/basic
 pub import lsp/protocol/client-capabilities
 pub import lsp/protocol/server-capabilities
+import std/core/undiv
 import lsp/internal/codec
 import lsp/protocol/internal/validate
 
-pub type json-work-done-progress-options
-pub alias work-done-progress-options = t-json<json-work-done-progress-options>
-
-// General text document registration options.
-pub type json-text-document-registration-options
-pub alias text-document-registration-options = t-json<json-text-document-registration-options>
-
-pub type json-work-done-progress-create-params
-pub alias work-done-progress-create-params = t-json<json-work-done-progress-create-params>
-
-pub type json-work-done-progress-cancel-params
-pub alias work-done-progress-cancel-params = t-json<json-work-done-progress-cancel-params>
-
-// A partial result for a document diagnostic report.
-pub type json-document-diagnostic-report-partial-result
-pub alias document-diagnostic-report-partial-result = t-json<json-document-diagnostic-report-partial-result>
-
-// Cancellation data returned from a diagnostic request.
-pub type json-diagnostic-server-cancellation-data
-pub alias diagnostic-server-cancellation-data = t-json<json-diagnostic-server-cancellation-data>
-
-// A partial result for a workspace diagnostic report.
-pub type json-workspace-diagnostic-report-partial-result
-pub alias workspace-diagnostic-report-partial-result = t-json<json-workspace-diagnostic-report-partial-result>
-
-pub type json-registration-params
-pub alias registration-params = t-json<json-registration-params>
-
-pub type json-unregistration-params
-pub alias unregistration-params = t-json<json-unregistration-params>
-
-pub type json-client-info
-pub alias client-info = t-json<json-client-info>
-
-pub type json-initialize-params
-pub alias initialize-params = t-json<json-initialize-params>
-
-// The result returned from an initialize request.
-pub type json-initialize-result
-pub alias initialize-result = t-json<json-initialize-result>
-
-// The data type of the ResponseError if the initialize request fails.
-pub type json-initialize-error
-pub alias initialize-error = t-json<json-initialize-error>
-
-pub type json-initialized-params
-pub alias initialized-params = t-json<json-initialized-params>
-
-pub type json-section
-pub alias section = t-json<json-section>
-
-pub type json-did-change-configuration-registration-options
-pub alias did-change-configuration-registration-options = t-json<json-did-change-configuration-registration-options>
-
-// Describe options to be used when registered for text document change events.
-pub type json-text-document-change-registration-options
-pub alias text-document-change-registration-options = t-json<json-text-document-change-registration-options>
-
-// Save registration options.
-pub type json-text-document-save-registration-options
-pub alias text-document-save-registration-options = t-json<json-text-document-save-registration-options>
-
-// Describe options to be used when registered for text document change events.
-pub type json-did-change-watched-files-registration-options
-pub alias did-change-watched-files-registration-options = t-json<json-did-change-watched-files-registration-options>
-
-// Registration options for a DefinitionRequest.
-pub type json-definition-registration-options
-pub alias definition-registration-options = t-json<json-definition-registration-options>
-
-// Registration options for a ReferencesRequest.
-pub type json-reference-registration-options
-pub alias reference-registration-options = t-json<json-reference-registration-options>
-
-// Registration options for a DocumentFormattingRequest.
-pub type json-document-formatting-registration-options
-pub alias document-formatting-registration-options = t-json<json-document-formatting-registration-options>
-
-// Registration options for a DocumentRangeFormattingRequest.
-pub type json-document-range-formatting-registration-options
-pub alias document-range-formatting-registration-options = t-json<json-document-range-formatting-registration-options>
-
-// Registration options for a DocumentOnTypeFormattingRequest.
-pub type json-document-on-type-formatting-registration-options
-pub alias document-on-type-formatting-registration-options = t-json<json-document-on-type-formatting-registration-options>
-
-pub type json-work-done-progress-begin
-pub alias work-done-progress-begin = t-json<json-work-done-progress-begin>
-
-pub type json-work-done-progress-report
-pub alias work-done-progress-report = t-json<json-work-done-progress-report>
-
-pub type json-work-done-progress-end
-pub alias work-done-progress-end = t-json<json-work-done-progress-end>
-
-pub type json-set-trace-params
-pub alias set-trace-params = t-json<json-set-trace-params>
-
-pub type json-log-trace-params
-pub alias log-trace-params = t-json<json-log-trace-params>
-
-pub type json-cancel-params
-pub alias cancel-params = t-json<json-cancel-params>
-
-pub type json-progress-params
-pub alias progress-params = t-json<json-progress-params>
-
-// A parameter literal used in requests to pass a text document and a position inside that document.
-pub type json-text-document-position-params
-pub alias text-document-position-params = t-json<json-text-document-position-params>
-
-pub type json-work-done-progress-params
-pub alias work-done-progress-params = t-json<json-work-done-progress-params>
-
-pub type json-partial-result-params
-pub alias partial-result-params = t-json<json-partial-result-params>
-
-// Static registration options to be returned in the initialize request.
-pub type json-static-registration-options
-pub alias static-registration-options = t-json<json-static-registration-options>
-
-// General parameters to register for a notification or to register a provider.
-pub type json-registration
-pub alias registration = t-json<json-registration>
-
-// General parameters to unregister a request or notification.
-pub type json-unregistration
-pub alias unregistration = t-json<json-unregistration>
-
-// The glob pattern to watch relative to the base path. Glob patterns can have the following syntax: - `*` to match one or more characters in a path segment - `?` to match on one character in a path segment - `**` to match any number of path segments, including none - `` to group conditions (e.g. `**​/*.ts,js` matches all TypeScript and JavaScript files) - `[]` to declare a range of characters to match in a path segment (e.g., `example.[0-9]` to match on `example.0`, `example.1`, …) - `[!...]` to negate a range of characters to match in a path segment (e.g., `example.[!0-9]` to match on `example.a`, `example.b`, but not `example.0`)
-pub alias pattern = string
-
-// The glob pattern. Either a string pattern or a relative pattern.
-pub type json-glob-pattern
-pub alias glob-pattern = t-json<json-glob-pattern>
-
-pub type json-file-system-watcher
-pub alias file-system-watcher = t-json<json-file-system-watcher>
-
-// A base for all symbol information.
-pub type json-base-symbol-information
-pub alias base-symbol-information = t-json<json-base-symbol-information>
-
-// A generic resource operation.
-pub type json-resource-operation
-pub alias resource-operation = t-json<json-resource-operation>
-
-pub type json-base-uri
-pub alias base-uri = t-json<json-base-uri>
-
-// A relative pattern is a helper to construct glob patterns that are matched relatively to a base URI. The common value for a `baseUri` is a workspace folder root, but it can be another absolute URI as well.
-pub type json-relative-pattern
-pub alias relative-pattern = t-json<json-relative-pattern>
-
-// A set of predefined token types. This set is not fixed an clients can specify additional token types via the corresponding client capabilities.
-pub type json-semantic-token-types
-pub alias semantic-token-types = t-json<json-semantic-token-types>
-
-// A set of predefined token modifiers. This set is not fixed an clients can specify additional token types via the corresponding client capabilities.
-pub type json-semantic-token-modifiers
-pub alias semantic-token-modifiers = t-json<json-semantic-token-modifiers>
-
-// The document diagnostic report kinds.
-pub type json-document-diagnostic-report-kind
-pub alias document-diagnostic-report-kind = t-json<json-document-diagnostic-report-kind>
-
-// Predefined error codes.
-pub type json-error-codes
-pub alias error-codes = t-json<json-error-codes>
-
-pub type json-lsp-error-codes
-pub alias lsp-error-codes = t-json<json-lsp-error-codes>
-
-pub type json-trace-values
-pub alias trace-values = t-json<json-trace-values>
-
-pub type json-watch-kind
-pub alias watch-kind = t-json<json-watch-kind>
-
-pub fun work-done-progress-options(work-done-progress: maybe<bool> = Nothing): work-done-progress-options
-  unsafe/t-json(j-obj([work-done-progress.maybe/map(fn(y) ("workDoneProgress", JSBool(y)))]))
-
-pub fun work-done-progress-options/work-done-progress(v: work-done-progress-options): maybe<bool>
-  j-opt(unsafe/json(v), "workDoneProgress", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
-
-// General text document registration options.
-pub fun text-document-registration-options(document-selector: maybe<document-selector>): text-document-registration-options
-  unsafe/t-json(j-obj([Just(("documentSelector", (match document-selector { Just(x0) -> JSList(x0.list/map(fn(x1) unsafe/json(x1))); Nothing -> JSNull })))]))
-
-// A document selector to identify the scope of the registration. If set to null the document selector provided on the client side will be used.
-pub fun text-document-registration-options/document-selector(v: text-document-registration-options): maybe<document-selector>
-  (if j-is-null(j-req(unsafe/json(v), "documentSelector")) then Nothing else Just(j-list(j-req(unsafe/json(v), "documentSelector")).list/map(fn(x0) unsafe/t-json(x0))))
-
-pub fun work-done-progress-create-params(token: progress-token): work-done-progress-create-params
-  unsafe/t-json(j-obj([Just(("token", unsafe/json(token)))]))
-
-// The token to be used to report progress.
-pub fun work-done-progress-create-params/token(v: work-done-progress-create-params): progress-token
-  unsafe/t-json(j-req(unsafe/json(v), "token"))
-
-pub fun work-done-progress-cancel-params(token: progress-token): work-done-progress-cancel-params
-  unsafe/t-json(j-obj([Just(("token", unsafe/json(token)))]))
-
-// The token to be used to report progress.
-pub fun work-done-progress-cancel-params/token(v: work-done-progress-cancel-params): progress-token
-  unsafe/t-json(j-req(unsafe/json(v), "token"))
-
-// A partial result for a document diagnostic report.
-pub fun document-diagnostic-report-partial-result(related-documents: list<(string, related-documents)>): document-diagnostic-report-partial-result
-  unsafe/t-json(j-obj([Just(("relatedDocuments", JSObj(related-documents.list/map(fn((k0, x0)) (k0, unsafe/json(x0))))))]))
-
-pub fun document-diagnostic-report-partial-result/related-documents(v: document-diagnostic-report-partial-result): list<(string, related-documents)>
-  j-fields(j-req(unsafe/json(v), "relatedDocuments")).list/map(fn((k0, x0)) (k0, unsafe/t-json(x0)))
-
-// Cancellation data returned from a diagnostic request.
-pub fun diagnostic-server-cancellation-data(retrigger-request: bool): diagnostic-server-cancellation-data
-  unsafe/t-json(j-obj([Just(("retriggerRequest", JSBool(retrigger-request)))]))
-
-pub fun diagnostic-server-cancellation-data/retrigger-request(v: diagnostic-server-cancellation-data): bool
-  j-bool(j-req(unsafe/json(v), "retriggerRequest"))
-
-// A partial result for a workspace diagnostic report.
-pub fun workspace-diagnostic-report-partial-result(items: list<workspace-document-diagnostic-report>): workspace-diagnostic-report-partial-result
-  unsafe/t-json(j-obj([Just(("items", JSList(items.list/map(fn(x0) unsafe/json(x0)))))]))
-
-pub fun workspace-diagnostic-report-partial-result/items(v: workspace-diagnostic-report-partial-result): list<workspace-document-diagnostic-report>
-  j-list(j-req(unsafe/json(v), "items")).list/map(fn(x0) unsafe/t-json(x0))
-
-pub fun registration-params(registrations: list<registration>): registration-params
-  unsafe/t-json(j-obj([Just(("registrations", JSList(registrations.list/map(fn(x0) unsafe/json(x0)))))]))
-
-pub fun registration-params/registrations(v: registration-params): list<registration>
-  j-list(j-req(unsafe/json(v), "registrations")).list/map(fn(x0) unsafe/t-json(x0))
-
-pub fun unregistration-params(unregisterations: list<unregistration>): unregistration-params
-  unsafe/t-json(j-obj([Just(("unregisterations", JSList(unregisterations.list/map(fn(x0) unsafe/json(x0)))))]))
-
-pub fun unregistration-params/unregisterations(v: unregistration-params): list<unregistration>
-  j-list(j-req(unsafe/json(v), "unregisterations")).list/map(fn(x0) unsafe/t-json(x0))
-
-pub fun client-info(name: string, version: maybe<string> = Nothing): client-info
-  unsafe/t-json(j-obj([Just(("name", JSString(name))), version.maybe/map(fn(y) ("version", JSString(y)))]))
-
-// The name of the client as defined by the client.
-pub fun client-info/name(v: client-info): string
-  j-string(j-req(unsafe/json(v), "name"))
-// The client's version as defined by the client.
-pub fun client-info/version(v: client-info): maybe<string>
-  j-opt(unsafe/json(v), "version", fn(x0) conforms(x0, SString), fn(y) j-string(y))
-
-pub fun initialize-params(process-id: maybe<int>, root-uri: maybe<string>, capabilities: client-capabilities, work-done-token: maybe<progress-token> = Nothing, client-info: maybe<client-info> = Nothing, locale: maybe<string> = Nothing, root-path: maybe<string> = Nothing, initialization-options: maybe<lsp-any> = Nothing, trace: maybe<trace-values> = Nothing, workspace-folders: maybe<list<workspace-folder>> = Nothing): initialize-params
-  unsafe/t-json(j-obj([work-done-token.maybe/map(fn(y) ("workDoneToken", unsafe/json(y))), Just(("processId", (match process-id { Just(x0) -> JSInt(x0); Nothing -> JSNull }))), client-info.maybe/map(fn(y) ("clientInfo", unsafe/json(y))), locale.maybe/map(fn(y) ("locale", JSString(y))), root-path.maybe/map(fn(y) ("rootPath", JSString(y))), Just(("rootUri", (match root-uri { Just(x0) -> JSString(x0); Nothing -> JSNull }))), Just(("capabilities", unsafe/json(capabilities))), initialization-options.maybe/map(fn(y) ("initializationOptions", unsafe/json(y))), trace.maybe/map(fn(y) ("trace", unsafe/json(y))), workspace-folders.maybe/map(fn(y) ("workspaceFolders", JSList(y.list/map(fn(x0) unsafe/json(x0)))))]))
-
-// An optional token that a server can use to report work done progress.
-pub fun initialize-params/work-done-token(v: initialize-params): maybe<progress-token>
-  j-opt(unsafe/json(v), "workDoneToken", fn(x0) conforms(x0, shape-progress-token), fn(y) unsafe/t-json(y))
-// The process Id of the parent process that started the server.
-pub fun initialize-params/process-id(v: initialize-params): maybe<int>
-  (if j-is-null(j-req(unsafe/json(v), "processId")) then Nothing else Just(j-int(j-req(unsafe/json(v), "processId"))))
-// Information about the client
-pub fun initialize-params/client-info(v: initialize-params): maybe<client-info>
-  j-opt(unsafe/json(v), "clientInfo", fn(x0) conforms(x0, shape-client-info), fn(y) unsafe/t-json(y))
-// The locale the client is currently showing the user interface in. This must not necessarily be the locale of the operating system.
-pub fun initialize-params/locale(v: initialize-params): maybe<string>
-  j-opt(unsafe/json(v), "locale", fn(x0) conforms(x0, SString), fn(y) j-string(y))
-// The rootPath of the workspace. Is null if no folder is open.
-pub fun initialize-params/root-path(v: initialize-params): maybe<string>
-  j-opt(unsafe/json(v), "rootPath", fn(x0) conforms(x0, SString), fn(y) j-string(y))
-// The rootUri of the workspace. Is null if no folder is open. If both `rootPath` and `rootUri` are set `rootUri` wins.
-pub fun initialize-params/root-uri(v: initialize-params): maybe<string>
-  (if j-is-null(j-req(unsafe/json(v), "rootUri")) then Nothing else Just(j-string(j-req(unsafe/json(v), "rootUri"))))
-// The capabilities provided by the client (editor or tool)
-pub fun initialize-params/capabilities(v: initialize-params): client-capabilities
-  unsafe/t-json(j-req(unsafe/json(v), "capabilities"))
-// User provided initialization options.
-pub fun initialize-params/initialization-options(v: initialize-params): maybe<lsp-any>
-  j-opt(unsafe/json(v), "initializationOptions", fn(x0) conforms(x0, SAny), fn(y) unsafe/t-json(y))
-// The initial trace setting. If omitted trace is disabled ('off').
-pub fun initialize-params/trace(v: initialize-params): maybe<trace-values>
-  j-opt(unsafe/json(v), "trace", fn(x0) conforms(x0, shape-trace-values), fn(y) unsafe/t-json(y))
-// The workspace folders configured in the client when the server starts.
-pub fun initialize-params/workspace-folders(v: initialize-params): maybe<list<workspace-folder>>
-  j-opt(unsafe/json(v), "workspaceFolders", fn(x0) conforms(x0, SList(shape-workspace-folder)), fn(y) j-list(y).list/map(fn(x0) unsafe/t-json(x0)))
-
-// The result returned from an initialize request.
-pub fun initialize-result(capabilities: server-capabilities, server-info: maybe<client-info> = Nothing): initialize-result
-  unsafe/t-json(j-obj([Just(("capabilities", unsafe/json(capabilities))), server-info.maybe/map(fn(y) ("serverInfo", unsafe/json(y)))]))
-
-// The capabilities the language server provides.
-pub fun initialize-result/capabilities(v: initialize-result): server-capabilities
-  unsafe/t-json(j-req(unsafe/json(v), "capabilities"))
-// Information about the server.
-pub fun initialize-result/server-info(v: initialize-result): maybe<client-info>
-  j-opt(unsafe/json(v), "serverInfo", fn(x0) conforms(x0, shape-client-info), fn(y) unsafe/t-json(y))
-
-// The data type of the ResponseError if the initialize request fails.
-pub fun initialize-error(retry: bool): initialize-error
-  unsafe/t-json(j-obj([Just(("retry", JSBool(retry)))]))
-
-// Indicates whether the client execute the following retry logic: (1) show the message provided by the ResponseError to the user (2) user selects retry or cancel (3) if user selected retry the initialize method is sent again.
-pub fun initialize-error/retry(v: initialize-error): bool
-  j-bool(j-req(unsafe/json(v), "retry"))
-
-pub fun initialized-params(): initialized-params
-  unsafe/t-json(j-obj([]))
-
-
-pub fun string/section(x: string): section
-  unsafe/t-json(JSString(x))
-pub fun string-list/section(x: list<string>): section
-  unsafe/t-json(JSList(x.list/map(fn(x0) JSString(x0))))
-
-// The alternative a `section` holds.
-pub type section-view
-  section/String(string: string)
-  section/StringList(string-list: list<string>)
-
-pub fun section/view(v: section): section-view
-  val j = unsafe/json(v)
-  if conforms(j, SString) then section/String(j-string(j))
-  else section/StringList(j-list(j).list/map(fn(x0) j-string(x0)))
-
-pub fun section/cases(v: section, string: string -> e a, string-list: list<string> -> e a): e a
-  match v.view
-    section/String(x) -> string(x)
-    section/StringList(x) -> string-list(x)
-
-pub fun section/as-string(v: section): maybe<string>
-  match v.view { section/String(x) -> Just(x); _ -> Nothing }
-pub fun section/as-string-list(v: section): maybe<list<string>>
-  match v.view { section/StringList(x) -> Just(x); _ -> Nothing }
-
-pub fun did-change-configuration-registration-options(section: maybe<section> = Nothing): did-change-configuration-registration-options
-  unsafe/t-json(j-obj([section.maybe/map(fn(y) ("section", unsafe/json(y)))]))
-
-pub fun did-change-configuration-registration-options/section(v: did-change-configuration-registration-options): maybe<section>
-  j-opt(unsafe/json(v), "section", fn(x0) conforms(x0, shape-section), fn(y) unsafe/t-json(y))
-
-// Describe options to be used when registered for text document change events.
-pub fun text-document-change-registration-options(document-selector: maybe<document-selector>, sync-kind: text-document-sync-kind): text-document-change-registration-options
-  unsafe/t-json(j-obj([Just(("documentSelector", (match document-selector { Just(x0) -> JSList(x0.list/map(fn(x1) unsafe/json(x1))); Nothing -> JSNull }))), Just(("syncKind", unsafe/json(sync-kind)))]))
-
-// A document selector to identify the scope of the registration. If set to null the document selector provided on the client side will be used.
-pub fun text-document-change-registration-options/document-selector(v: text-document-change-registration-options): maybe<document-selector>
-  (if j-is-null(j-req(unsafe/json(v), "documentSelector")) then Nothing else Just(j-list(j-req(unsafe/json(v), "documentSelector")).list/map(fn(x0) unsafe/t-json(x0))))
-// How documents are synced to the server.
-pub fun text-document-change-registration-options/sync-kind(v: text-document-change-registration-options): text-document-sync-kind
-  unsafe/t-json(j-req(unsafe/json(v), "syncKind"))
-
-// Save registration options.
-pub fun text-document-save-registration-options(document-selector: maybe<document-selector>, include-text: maybe<bool> = Nothing): text-document-save-registration-options
-  unsafe/t-json(j-obj([Just(("documentSelector", (match document-selector { Just(x0) -> JSList(x0.list/map(fn(x1) unsafe/json(x1))); Nothing -> JSNull }))), include-text.maybe/map(fn(y) ("includeText", JSBool(y)))]))
-
-// A document selector to identify the scope of the registration. If set to null the document selector provided on the client side will be used.
-pub fun text-document-save-registration-options/document-selector(v: text-document-save-registration-options): maybe<document-selector>
-  (if j-is-null(j-req(unsafe/json(v), "documentSelector")) then Nothing else Just(j-list(j-req(unsafe/json(v), "documentSelector")).list/map(fn(x0) unsafe/t-json(x0))))
-// The client is supposed to include the content on save.
-pub fun text-document-save-registration-options/include-text(v: text-document-save-registration-options): maybe<bool>
-  j-opt(unsafe/json(v), "includeText", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
-
-// Describe options to be used when registered for text document change events.
-pub fun did-change-watched-files-registration-options(watchers: list<file-system-watcher>): did-change-watched-files-registration-options
-  unsafe/t-json(j-obj([Just(("watchers", JSList(watchers.list/map(fn(x0) unsafe/json(x0)))))]))
-
-// The watchers to register.
-pub fun did-change-watched-files-registration-options/watchers(v: did-change-watched-files-registration-options): list<file-system-watcher>
-  j-list(j-req(unsafe/json(v), "watchers")).list/map(fn(x0) unsafe/t-json(x0))
-
-// Registration options for a DefinitionRequest.
-pub fun definition-registration-options(document-selector: maybe<document-selector>, work-done-progress: maybe<bool> = Nothing): definition-registration-options
-  unsafe/t-json(j-obj([Just(("documentSelector", (match document-selector { Just(x0) -> JSList(x0.list/map(fn(x1) unsafe/json(x1))); Nothing -> JSNull }))), work-done-progress.maybe/map(fn(y) ("workDoneProgress", JSBool(y)))]))
-
-// A document selector to identify the scope of the registration. If set to null the document selector provided on the client side will be used.
-pub fun definition-registration-options/document-selector(v: definition-registration-options): maybe<document-selector>
-  (if j-is-null(j-req(unsafe/json(v), "documentSelector")) then Nothing else Just(j-list(j-req(unsafe/json(v), "documentSelector")).list/map(fn(x0) unsafe/t-json(x0))))
-pub fun definition-registration-options/work-done-progress(v: definition-registration-options): maybe<bool>
-  j-opt(unsafe/json(v), "workDoneProgress", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
-
-// Registration options for a ReferencesRequest.
-pub fun reference-registration-options(document-selector: maybe<document-selector>, work-done-progress: maybe<bool> = Nothing): reference-registration-options
-  unsafe/t-json(j-obj([Just(("documentSelector", (match document-selector { Just(x0) -> JSList(x0.list/map(fn(x1) unsafe/json(x1))); Nothing -> JSNull }))), work-done-progress.maybe/map(fn(y) ("workDoneProgress", JSBool(y)))]))
-
-// A document selector to identify the scope of the registration. If set to null the document selector provided on the client side will be used.
-pub fun reference-registration-options/document-selector(v: reference-registration-options): maybe<document-selector>
-  (if j-is-null(j-req(unsafe/json(v), "documentSelector")) then Nothing else Just(j-list(j-req(unsafe/json(v), "documentSelector")).list/map(fn(x0) unsafe/t-json(x0))))
-pub fun reference-registration-options/work-done-progress(v: reference-registration-options): maybe<bool>
-  j-opt(unsafe/json(v), "workDoneProgress", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
-
-// Registration options for a DocumentFormattingRequest.
-pub fun document-formatting-registration-options(document-selector: maybe<document-selector>, work-done-progress: maybe<bool> = Nothing): document-formatting-registration-options
-  unsafe/t-json(j-obj([Just(("documentSelector", (match document-selector { Just(x0) -> JSList(x0.list/map(fn(x1) unsafe/json(x1))); Nothing -> JSNull }))), work-done-progress.maybe/map(fn(y) ("workDoneProgress", JSBool(y)))]))
-
-// A document selector to identify the scope of the registration. If set to null the document selector provided on the client side will be used.
-pub fun document-formatting-registration-options/document-selector(v: document-formatting-registration-options): maybe<document-selector>
-  (if j-is-null(j-req(unsafe/json(v), "documentSelector")) then Nothing else Just(j-list(j-req(unsafe/json(v), "documentSelector")).list/map(fn(x0) unsafe/t-json(x0))))
-pub fun document-formatting-registration-options/work-done-progress(v: document-formatting-registration-options): maybe<bool>
-  j-opt(unsafe/json(v), "workDoneProgress", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
-
-// Registration options for a DocumentRangeFormattingRequest.
-pub fun document-range-formatting-registration-options(document-selector: maybe<document-selector>, work-done-progress: maybe<bool> = Nothing): document-range-formatting-registration-options
-  unsafe/t-json(j-obj([Just(("documentSelector", (match document-selector { Just(x0) -> JSList(x0.list/map(fn(x1) unsafe/json(x1))); Nothing -> JSNull }))), work-done-progress.maybe/map(fn(y) ("workDoneProgress", JSBool(y)))]))
-
-// A document selector to identify the scope of the registration. If set to null the document selector provided on the client side will be used.
-pub fun document-range-formatting-registration-options/document-selector(v: document-range-formatting-registration-options): maybe<document-selector>
-  (if j-is-null(j-req(unsafe/json(v), "documentSelector")) then Nothing else Just(j-list(j-req(unsafe/json(v), "documentSelector")).list/map(fn(x0) unsafe/t-json(x0))))
-pub fun document-range-formatting-registration-options/work-done-progress(v: document-range-formatting-registration-options): maybe<bool>
-  j-opt(unsafe/json(v), "workDoneProgress", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
-
-// Registration options for a DocumentOnTypeFormattingRequest.
-pub fun document-on-type-formatting-registration-options(document-selector: maybe<document-selector>, first-trigger-character: string, more-trigger-character: maybe<list<string>> = Nothing): document-on-type-formatting-registration-options
-  unsafe/t-json(j-obj([Just(("documentSelector", (match document-selector { Just(x0) -> JSList(x0.list/map(fn(x1) unsafe/json(x1))); Nothing -> JSNull }))), Just(("firstTriggerCharacter", JSString(first-trigger-character))), more-trigger-character.maybe/map(fn(y) ("moreTriggerCharacter", JSList(y.list/map(fn(x0) JSString(x0)))))]))
-
-// A document selector to identify the scope of the registration. If set to null the document selector provided on the client side will be used.
-pub fun document-on-type-formatting-registration-options/document-selector(v: document-on-type-formatting-registration-options): maybe<document-selector>
-  (if j-is-null(j-req(unsafe/json(v), "documentSelector")) then Nothing else Just(j-list(j-req(unsafe/json(v), "documentSelector")).list/map(fn(x0) unsafe/t-json(x0))))
-// A character on which formatting should be triggered, like ``.
-pub fun document-on-type-formatting-registration-options/first-trigger-character(v: document-on-type-formatting-registration-options): string
-  j-string(j-req(unsafe/json(v), "firstTriggerCharacter"))
-// More trigger characters.
-pub fun document-on-type-formatting-registration-options/more-trigger-character(v: document-on-type-formatting-registration-options): maybe<list<string>>
-  j-opt(unsafe/json(v), "moreTriggerCharacter", fn(x0) conforms(x0, SList(SString)), fn(y) j-list(y).list/map(fn(x0) j-string(x0)))
-
-pub fun work-done-progress-begin(title: string, cancellable: maybe<bool> = Nothing, message: maybe<string> = Nothing, percentage: maybe<int> = Nothing): work-done-progress-begin
-  unsafe/t-json(j-obj([Just(("kind", JSString("begin"))), Just(("title", JSString(title))), cancellable.maybe/map(fn(y) ("cancellable", JSBool(y))), message.maybe/map(fn(y) ("message", JSString(y))), percentage.maybe/map(fn(y) ("percentage", JSInt(y)))]))
-
-// Mandatory title of the progress operation. Used to briefly inform about the kind of operation being performed.
-pub fun work-done-progress-begin/title(v: work-done-progress-begin): string
-  j-string(j-req(unsafe/json(v), "title"))
-// Controls if a cancel button should show to allow the user to cancel the long running operation. Clients that don't support cancellation are allowed to ignore the setting.
-pub fun work-done-progress-begin/cancellable(v: work-done-progress-begin): maybe<bool>
-  j-opt(unsafe/json(v), "cancellable", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
-// Optional, more detailed associated progress message. Contains complementary information to the `title`.
-pub fun work-done-progress-begin/message(v: work-done-progress-begin): maybe<string>
-  j-opt(unsafe/json(v), "message", fn(x0) conforms(x0, SString), fn(y) j-string(y))
-// Optional progress percentage to display (value 100 is considered 100%). If not provided infinite progress is assumed and clients are allowed to ignore the `percentage` value in subsequent in report notifications.
-pub fun work-done-progress-begin/percentage(v: work-done-progress-begin): maybe<int>
-  j-opt(unsafe/json(v), "percentage", fn(x0) conforms(x0, SInt), fn(y) j-int(y))
-
-pub fun work-done-progress-report(cancellable: maybe<bool> = Nothing, message: maybe<string> = Nothing, percentage: maybe<int> = Nothing): work-done-progress-report
-  unsafe/t-json(j-obj([Just(("kind", JSString("report"))), cancellable.maybe/map(fn(y) ("cancellable", JSBool(y))), message.maybe/map(fn(y) ("message", JSString(y))), percentage.maybe/map(fn(y) ("percentage", JSInt(y)))]))
-
-// Controls enablement state of a cancel button.
-pub fun work-done-progress-report/cancellable(v: work-done-progress-report): maybe<bool>
-  j-opt(unsafe/json(v), "cancellable", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
-// Optional, more detailed associated progress message. Contains complementary information to the `title`.
-pub fun work-done-progress-report/message(v: work-done-progress-report): maybe<string>
-  j-opt(unsafe/json(v), "message", fn(x0) conforms(x0, SString), fn(y) j-string(y))
-// Optional progress percentage to display (value 100 is considered 100%). If not provided infinite progress is assumed and clients are allowed to ignore the `percentage` value in subsequent in report notifications.
-pub fun work-done-progress-report/percentage(v: work-done-progress-report): maybe<int>
-  j-opt(unsafe/json(v), "percentage", fn(x0) conforms(x0, SInt), fn(y) j-int(y))
-
-pub fun work-done-progress-end(message: maybe<string> = Nothing): work-done-progress-end
-  unsafe/t-json(j-obj([Just(("kind", JSString("end"))), message.maybe/map(fn(y) ("message", JSString(y)))]))
-
-// Optional, a final message indicating to for example indicate the outcome of the operation.
-pub fun work-done-progress-end/message(v: work-done-progress-end): maybe<string>
-  j-opt(unsafe/json(v), "message", fn(x0) conforms(x0, SString), fn(y) j-string(y))
-
-pub fun set-trace-params(value': trace-values): set-trace-params
-  unsafe/t-json(j-obj([Just(("value", unsafe/json(value')))]))
-
-pub fun set-trace-params/value'(v: set-trace-params): trace-values
-  unsafe/t-json(j-req(unsafe/json(v), "value"))
-
-pub fun log-trace-params(message: string, verbose: maybe<string> = Nothing): log-trace-params
-  unsafe/t-json(j-obj([Just(("message", JSString(message))), verbose.maybe/map(fn(y) ("verbose", JSString(y)))]))
-
-pub fun log-trace-params/message(v: log-trace-params): string
-  j-string(j-req(unsafe/json(v), "message"))
-pub fun log-trace-params/verbose(v: log-trace-params): maybe<string>
-  j-opt(unsafe/json(v), "verbose", fn(x0) conforms(x0, SString), fn(y) j-string(y))
-
-pub fun cancel-params(id: code): cancel-params
-  unsafe/t-json(j-obj([Just(("id", unsafe/json(id)))]))
-
-// The request id to cancel.
-pub fun cancel-params/id(v: cancel-params): code
-  unsafe/t-json(j-req(unsafe/json(v), "id"))
-
-pub fun progress-params(token: progress-token, value': lsp-any): progress-params
-  unsafe/t-json(j-obj([Just(("token", unsafe/json(token))), Just(("value", unsafe/json(value')))]))
-
-// The progress token provided by the client or server.
-pub fun progress-params/token(v: progress-params): progress-token
-  unsafe/t-json(j-req(unsafe/json(v), "token"))
-// The progress data.
-pub fun progress-params/value'(v: progress-params): lsp-any
-  unsafe/t-json(j-req(unsafe/json(v), "value"))
-
-// A parameter literal used in requests to pass a text document and a position inside that document.
-pub fun text-document-position-params(text-document: text-document-identifier, position: position): text-document-position-params
-  unsafe/t-json(j-obj([Just(("textDocument", unsafe/json(text-document))), Just(("position", unsafe/json(position)))]))
-
-// The text document.
-pub fun text-document-position-params/text-document(v: text-document-position-params): text-document-identifier
-  unsafe/t-json(j-req(unsafe/json(v), "textDocument"))
-// The position inside the text document.
-pub fun text-document-position-params/position(v: text-document-position-params): position
-  unsafe/t-json(j-req(unsafe/json(v), "position"))
-
-pub fun work-done-progress-params(work-done-token: maybe<progress-token> = Nothing): work-done-progress-params
-  unsafe/t-json(j-obj([work-done-token.maybe/map(fn(y) ("workDoneToken", unsafe/json(y)))]))
-
-// An optional token that a server can use to report work done progress.
-pub fun work-done-progress-params/work-done-token(v: work-done-progress-params): maybe<progress-token>
-  j-opt(unsafe/json(v), "workDoneToken", fn(x0) conforms(x0, shape-progress-token), fn(y) unsafe/t-json(y))
-
-pub fun partial-result-params(partial-result-token: maybe<progress-token> = Nothing): partial-result-params
-  unsafe/t-json(j-obj([partial-result-token.maybe/map(fn(y) ("partialResultToken", unsafe/json(y)))]))
-
-// An optional token that a server can use to report partial results (e.g. streaming) to the client.
-pub fun partial-result-params/partial-result-token(v: partial-result-params): maybe<progress-token>
-  j-opt(unsafe/json(v), "partialResultToken", fn(x0) conforms(x0, shape-progress-token), fn(y) unsafe/t-json(y))
-
-// Static registration options to be returned in the initialize request.
-pub fun static-registration-options(id: maybe<string> = Nothing): static-registration-options
-  unsafe/t-json(j-obj([id.maybe/map(fn(y) ("id", JSString(y)))]))
-
-// The id used to register the request. The id can be used to deregister the request again. See also Registration#id.
-pub fun static-registration-options/id(v: static-registration-options): maybe<string>
-  j-opt(unsafe/json(v), "id", fn(x0) conforms(x0, SString), fn(y) j-string(y))
-
-// General parameters to register for a notification or to register a provider.
-pub fun registration(id: string, method: string, register-options: maybe<lsp-any> = Nothing): registration
-  unsafe/t-json(j-obj([Just(("id", JSString(id))), Just(("method", JSString(method))), register-options.maybe/map(fn(y) ("registerOptions", unsafe/json(y)))]))
-
-// The id used to register the request. The id can be used to deregister the request again.
-pub fun registration/id(v: registration): string
-  j-string(j-req(unsafe/json(v), "id"))
-// The method / capability to register for.
-pub fun registration/method(v: registration): string
-  j-string(j-req(unsafe/json(v), "method"))
-// Options necessary for the registration.
-pub fun registration/register-options(v: registration): maybe<lsp-any>
-  j-opt(unsafe/json(v), "registerOptions", fn(x0) conforms(x0, SAny), fn(y) unsafe/t-json(y))
-
-// General parameters to unregister a request or notification.
-pub fun unregistration(id: string, method: string): unregistration
-  unsafe/t-json(j-obj([Just(("id", JSString(id))), Just(("method", JSString(method)))]))
-
-// The id used to unregister the request or notification. Usually an id provided during the register request.
-pub fun unregistration/id(v: unregistration): string
-  j-string(j-req(unsafe/json(v), "id"))
-// The method to unregister for.
-pub fun unregistration/method(v: unregistration): string
-  j-string(j-req(unsafe/json(v), "method"))
-
-
-// The glob pattern. Either a string pattern or a relative pattern.
-pub fun relative-pattern/glob-pattern(x: relative-pattern): glob-pattern
-  unsafe/t-json(unsafe/json(x))
-pub fun pattern/glob-pattern(x: pattern): glob-pattern
-  unsafe/t-json(JSString(x))
-
-// The alternative a `glob-pattern` holds.
-pub type glob-pattern-view
-  glob-pattern/RelativePattern(relative-pattern: relative-pattern)
-  glob-pattern/Pattern(pattern: pattern)
-
-pub fun glob-pattern/view(v: glob-pattern): glob-pattern-view
-  val j = unsafe/json(v)
-  if conforms(j, shape-relative-pattern) then glob-pattern/RelativePattern(unsafe/t-json(j))
-  else glob-pattern/Pattern(j-string(j))
-
-pub fun glob-pattern/cases(v: glob-pattern, relative-pattern: relative-pattern -> e a, pattern: pattern -> e a): e a
-  match v.view
-    glob-pattern/RelativePattern(x) -> relative-pattern(x)
-    glob-pattern/Pattern(x) -> pattern(x)
-
-pub fun glob-pattern/as-relative-pattern(v: glob-pattern): maybe<relative-pattern>
-  match v.view { glob-pattern/RelativePattern(x) -> Just(x); _ -> Nothing }
-pub fun glob-pattern/as-pattern(v: glob-pattern): maybe<pattern>
-  match v.view { glob-pattern/Pattern(x) -> Just(x); _ -> Nothing }
-
-pub fun file-system-watcher(glob-pattern: glob-pattern, kind: maybe<watch-kind> = Nothing): file-system-watcher
-  unsafe/t-json(j-obj([Just(("globPattern", unsafe/json(glob-pattern))), kind.maybe/map(fn(y) ("kind", unsafe/json(y)))]))
-
-// The glob pattern to watch. See GlobPattern glob pattern for more detail.
-pub fun file-system-watcher/glob-pattern(v: file-system-watcher): glob-pattern
-  unsafe/t-json(j-req(unsafe/json(v), "globPattern"))
-// The kind of events of interest. If omitted it defaults to WatchKind.Create | WatchKind.Change | WatchKind.Delete which is 7.
-pub fun file-system-watcher/kind(v: file-system-watcher): maybe<watch-kind>
-  j-opt(unsafe/json(v), "kind", fn(x0) conforms(x0, shape-watch-kind), fn(y) unsafe/t-json(y))
-
-// A base for all symbol information.
-pub fun base-symbol-information(name: string, kind: symbol-kind, tags: maybe<list<symbol-tag>> = Nothing, container-name: maybe<string> = Nothing): base-symbol-information
-  unsafe/t-json(j-obj([Just(("name", JSString(name))), Just(("kind", unsafe/json(kind))), tags.maybe/map(fn(y) ("tags", JSList(y.list/map(fn(x0) unsafe/json(x0))))), container-name.maybe/map(fn(y) ("containerName", JSString(y)))]))
-
-// The name of this symbol.
-pub fun base-symbol-information/name(v: base-symbol-information): string
-  j-string(j-req(unsafe/json(v), "name"))
-// The kind of this symbol.
-pub fun base-symbol-information/kind(v: base-symbol-information): symbol-kind
-  unsafe/t-json(j-req(unsafe/json(v), "kind"))
-// Tags for this symbol.
-pub fun base-symbol-information/tags(v: base-symbol-information): maybe<list<symbol-tag>>
-  j-opt(unsafe/json(v), "tags", fn(x0) conforms(x0, SList(shape-symbol-tag)), fn(y) j-list(y).list/map(fn(x0) unsafe/t-json(x0)))
-// The name of the symbol containing this symbol. This information is for user interface purposes (e.g. to render a qualifier in the user interface if necessary). It can't be used to re-infer a hierarchy for the document symbols.
-pub fun base-symbol-information/container-name(v: base-symbol-information): maybe<string>
-  j-opt(unsafe/json(v), "containerName", fn(x0) conforms(x0, SString), fn(y) j-string(y))
-
-// A generic resource operation.
-pub fun resource-operation(kind: string, annotation-id: maybe<change-annotation-identifier> = Nothing): resource-operation
-  unsafe/t-json(j-obj([Just(("kind", JSString(kind))), annotation-id.maybe/map(fn(y) ("annotationId", JSString(y)))]))
-
-// The resource operation kind.
-pub fun resource-operation/kind(v: resource-operation): string
-  j-string(j-req(unsafe/json(v), "kind"))
-// An optional annotation identifier describing the operation.
-pub fun resource-operation/annotation-id(v: resource-operation): maybe<change-annotation-identifier>
-  j-opt(unsafe/json(v), "annotationId", fn(x0) conforms(x0, SString), fn(y) j-string(y))
-
-pub fun workspace-folder/base-uri(x: workspace-folder): base-uri
-  unsafe/t-json(unsafe/json(x))
-pub fun string/base-uri(x: string): base-uri
-  unsafe/t-json(JSString(x))
-
-// The alternative a `base-uri` holds.
-pub type base-uri-view
-  base-uri/WorkspaceFolder(workspace-folder: workspace-folder)
-  base-uri/String(string: string)
-
-pub fun base-uri/view(v: base-uri): base-uri-view
-  val j = unsafe/json(v)
-  if conforms(j, shape-workspace-folder) then base-uri/WorkspaceFolder(unsafe/t-json(j))
-  else base-uri/String(j-string(j))
-
-pub fun base-uri/cases(v: base-uri, workspace-folder: workspace-folder -> e a, string: string -> e a): e a
-  match v.view
-    base-uri/WorkspaceFolder(x) -> workspace-folder(x)
-    base-uri/String(x) -> string(x)
-
-pub fun base-uri/as-workspace-folder(v: base-uri): maybe<workspace-folder>
-  match v.view { base-uri/WorkspaceFolder(x) -> Just(x); _ -> Nothing }
-pub fun base-uri/as-string(v: base-uri): maybe<string>
-  match v.view { base-uri/String(x) -> Just(x); _ -> Nothing }
-
-// A relative pattern is a helper to construct glob patterns that are matched relatively to a base URI. The common value for a `baseUri` is a workspace folder root, but it can be another absolute URI as well.
-pub fun relative-pattern(base-uri: base-uri, pattern: pattern): relative-pattern
-  unsafe/t-json(j-obj([Just(("baseUri", unsafe/json(base-uri))), Just(("pattern", JSString(pattern)))]))
-
-// A workspace folder or a base URI to which this pattern will be matched against relatively.
-pub fun relative-pattern/base-uri(v: relative-pattern): base-uri
-  unsafe/t-json(j-req(unsafe/json(v), "baseUri"))
-// The actual glob pattern;
-pub fun relative-pattern/pattern(v: relative-pattern): pattern
-  j-string(j-req(unsafe/json(v), "pattern"))
-
-// A set of predefined token types. This set is not fixed an clients can specify additional token types via the corresponding client capabilities.
-pub val semantic-token-types/namespace : semantic-token-types = unsafe/t-json(JSString("namespace"))
-// Represents a generic type. Acts as a fallback for types which can't be mapped to a specific type like class or enum.
-pub val semantic-token-types/type' : semantic-token-types = unsafe/t-json(JSString("type"))
-pub val semantic-token-types/class : semantic-token-types = unsafe/t-json(JSString("class"))
-pub val semantic-token-types/enum : semantic-token-types = unsafe/t-json(JSString("enum"))
-pub val semantic-token-types/interface' : semantic-token-types = unsafe/t-json(JSString("interface"))
-pub val semantic-token-types/struct' : semantic-token-types = unsafe/t-json(JSString("struct"))
-pub val semantic-token-types/type-parameter : semantic-token-types = unsafe/t-json(JSString("typeParameter"))
-pub val semantic-token-types/parameter : semantic-token-types = unsafe/t-json(JSString("parameter"))
-pub val semantic-token-types/variable : semantic-token-types = unsafe/t-json(JSString("variable"))
-pub val semantic-token-types/property : semantic-token-types = unsafe/t-json(JSString("property"))
-pub val semantic-token-types/enum-member : semantic-token-types = unsafe/t-json(JSString("enumMember"))
-pub val semantic-token-types/event : semantic-token-types = unsafe/t-json(JSString("event"))
-pub val semantic-token-types/function : semantic-token-types = unsafe/t-json(JSString("function"))
-pub val semantic-token-types/method : semantic-token-types = unsafe/t-json(JSString("method"))
-pub val semantic-token-types/macro : semantic-token-types = unsafe/t-json(JSString("macro"))
-pub val semantic-token-types/keyword : semantic-token-types = unsafe/t-json(JSString("keyword"))
-pub val semantic-token-types/modifier : semantic-token-types = unsafe/t-json(JSString("modifier"))
-pub val semantic-token-types/comment : semantic-token-types = unsafe/t-json(JSString("comment"))
-pub val semantic-token-types/string : semantic-token-types = unsafe/t-json(JSString("string"))
-pub val semantic-token-types/number : semantic-token-types = unsafe/t-json(JSString("number"))
-pub val semantic-token-types/regexp : semantic-token-types = unsafe/t-json(JSString("regexp"))
-pub val semantic-token-types/operator : semantic-token-types = unsafe/t-json(JSString("operator"))
-// @since 3.17.0
-pub val semantic-token-types/decorator : semantic-token-types = unsafe/t-json(JSString("decorator"))
-
-pub type semantic-token-types-view
-  semantic-token-types/Namespace
-  semantic-token-types/Type
-  semantic-token-types/Class
-  semantic-token-types/Enum
-  semantic-token-types/Interface
-  semantic-token-types/Struct
-  semantic-token-types/TypeParameter
-  semantic-token-types/Parameter
-  semantic-token-types/Variable
-  semantic-token-types/Property
-  semantic-token-types/EnumMember
-  semantic-token-types/Event
-  semantic-token-types/Function
-  semantic-token-types/Method
-  semantic-token-types/Macro
-  semantic-token-types/Keyword
-  semantic-token-types/Modifier
-  semantic-token-types/Comment
-  semantic-token-types/String
-  semantic-token-types/Number
-  semantic-token-types/Regexp
-  semantic-token-types/Operator
-  semantic-token-types/Decorator
-  semantic-token-types/Other(value: string)
-
-pub fun semantic-token-types/view(v: semantic-token-types): semantic-token-types-view
-  match unsafe/json(v)
-    JSString("namespace") -> semantic-token-types/Namespace
-    JSString("type") -> semantic-token-types/Type
-    JSString("class") -> semantic-token-types/Class
-    JSString("enum") -> semantic-token-types/Enum
-    JSString("interface") -> semantic-token-types/Interface
-    JSString("struct") -> semantic-token-types/Struct
-    JSString("typeParameter") -> semantic-token-types/TypeParameter
-    JSString("parameter") -> semantic-token-types/Parameter
-    JSString("variable") -> semantic-token-types/Variable
-    JSString("property") -> semantic-token-types/Property
-    JSString("enumMember") -> semantic-token-types/EnumMember
-    JSString("event") -> semantic-token-types/Event
-    JSString("function") -> semantic-token-types/Function
-    JSString("method") -> semantic-token-types/Method
-    JSString("macro") -> semantic-token-types/Macro
-    JSString("keyword") -> semantic-token-types/Keyword
-    JSString("modifier") -> semantic-token-types/Modifier
-    JSString("comment") -> semantic-token-types/Comment
-    JSString("string") -> semantic-token-types/String
-    JSString("number") -> semantic-token-types/Number
-    JSString("regexp") -> semantic-token-types/Regexp
-    JSString("operator") -> semantic-token-types/Operator
-    JSString("decorator") -> semantic-token-types/Decorator
-    j -> semantic-token-types/Other(j-string(j))
-
-pub fun semantic-token-types/custom(x: string): semantic-token-types
-  unsafe/t-json(JSString(x))
-
-// A set of predefined token modifiers. This set is not fixed an clients can specify additional token types via the corresponding client capabilities.
-pub val semantic-token-modifiers/declaration : semantic-token-modifiers = unsafe/t-json(JSString("declaration"))
-pub val semantic-token-modifiers/definition : semantic-token-modifiers = unsafe/t-json(JSString("definition"))
-pub val semantic-token-modifiers/readonly : semantic-token-modifiers = unsafe/t-json(JSString("readonly"))
-pub val semantic-token-modifiers/static : semantic-token-modifiers = unsafe/t-json(JSString("static"))
-pub val semantic-token-modifiers/deprecated : semantic-token-modifiers = unsafe/t-json(JSString("deprecated"))
-pub val semantic-token-modifiers/abstract' : semantic-token-modifiers = unsafe/t-json(JSString("abstract"))
-pub val semantic-token-modifiers/async : semantic-token-modifiers = unsafe/t-json(JSString("async"))
-pub val semantic-token-modifiers/modification : semantic-token-modifiers = unsafe/t-json(JSString("modification"))
-pub val semantic-token-modifiers/documentation : semantic-token-modifiers = unsafe/t-json(JSString("documentation"))
-pub val semantic-token-modifiers/default-library : semantic-token-modifiers = unsafe/t-json(JSString("defaultLibrary"))
-
-pub type semantic-token-modifiers-view
-  semantic-token-modifiers/Declaration
-  semantic-token-modifiers/Definition
-  semantic-token-modifiers/Readonly
-  semantic-token-modifiers/Static
-  semantic-token-modifiers/Deprecated
-  semantic-token-modifiers/Abstract
-  semantic-token-modifiers/Async
-  semantic-token-modifiers/Modification
-  semantic-token-modifiers/Documentation
-  semantic-token-modifiers/DefaultLibrary
-  semantic-token-modifiers/Other(value: string)
-
-pub fun semantic-token-modifiers/view(v: semantic-token-modifiers): semantic-token-modifiers-view
-  match unsafe/json(v)
-    JSString("declaration") -> semantic-token-modifiers/Declaration
-    JSString("definition") -> semantic-token-modifiers/Definition
-    JSString("readonly") -> semantic-token-modifiers/Readonly
-    JSString("static") -> semantic-token-modifiers/Static
-    JSString("deprecated") -> semantic-token-modifiers/Deprecated
-    JSString("abstract") -> semantic-token-modifiers/Abstract
-    JSString("async") -> semantic-token-modifiers/Async
-    JSString("modification") -> semantic-token-modifiers/Modification
-    JSString("documentation") -> semantic-token-modifiers/Documentation
-    JSString("defaultLibrary") -> semantic-token-modifiers/DefaultLibrary
-    j -> semantic-token-modifiers/Other(j-string(j))
-
-pub fun semantic-token-modifiers/custom(x: string): semantic-token-modifiers
-  unsafe/t-json(JSString(x))
-
-// The document diagnostic report kinds.
-// A diagnostic report with a full set of problems.
-pub val document-diagnostic-report-kind/full : document-diagnostic-report-kind = unsafe/t-json(JSString("full"))
-// A report indicating that the last returned report is still accurate.
-pub val document-diagnostic-report-kind/unchanged : document-diagnostic-report-kind = unsafe/t-json(JSString("unchanged"))
-
-pub type document-diagnostic-report-kind-view
-  document-diagnostic-report-kind/Full
-  document-diagnostic-report-kind/Unchanged
-
-pub fun document-diagnostic-report-kind/view(v: document-diagnostic-report-kind): document-diagnostic-report-kind-view
-  match unsafe/json(v)
-    JSString("full") -> document-diagnostic-report-kind/Full
-    JSString("unchanged") -> document-diagnostic-report-kind/Unchanged
-    _ -> document-diagnostic-report-kind/Full
-
-
-// Predefined error codes.
-pub val error-codes/parse-error : error-codes = unsafe/t-json(JSInt(-32700))
-pub val error-codes/invalid-request : error-codes = unsafe/t-json(JSInt(-32600))
-pub val error-codes/method-not-found : error-codes = unsafe/t-json(JSInt(-32601))
-pub val error-codes/invalid-params : error-codes = unsafe/t-json(JSInt(-32602))
-pub val error-codes/internal-error : error-codes = unsafe/t-json(JSInt(-32603))
-// Error code indicating that a server received a notification or request before the server has received the `initialize` request.
-pub val error-codes/server-not-initialized : error-codes = unsafe/t-json(JSInt(-32002))
-pub val error-codes/unknown-error-code : error-codes = unsafe/t-json(JSInt(-32001))
-
-pub type error-codes-view
-  error-codes/ParseError
-  error-codes/InvalidRequest
-  error-codes/MethodNotFound
-  error-codes/InvalidParams
-  error-codes/InternalError
-  error-codes/ServerNotInitialized
-  error-codes/UnknownErrorCode
-  error-codes/Other(value: int)
-
-pub fun error-codes/view(v: error-codes): error-codes-view
-  match unsafe/json(v)
-    JSInt(-32700) -> error-codes/ParseError
-    JSInt(-32600) -> error-codes/InvalidRequest
-    JSInt(-32601) -> error-codes/MethodNotFound
-    JSInt(-32602) -> error-codes/InvalidParams
-    JSInt(-32603) -> error-codes/InternalError
-    JSInt(-32002) -> error-codes/ServerNotInitialized
-    JSInt(-32001) -> error-codes/UnknownErrorCode
-    j -> error-codes/Other(j-int(j))
-
-pub fun error-codes/custom(x: int): error-codes
-  unsafe/t-json(JSInt(x))
-
-// A request failed but it was syntactically correct, e.g the method name was known and the parameters were valid. The error message should contain human readable information about why the request failed.
-pub val lsp-error-codes/request-failed : lsp-error-codes = unsafe/t-json(JSInt(-32803))
-// The server cancelled the request. This error code should only be used for requests that explicitly support being server cancellable.
-pub val lsp-error-codes/server-cancelled : lsp-error-codes = unsafe/t-json(JSInt(-32802))
-// The server detected that the content of a document got modified outside normal conditions. A server should NOT send this error code if it detects a content change in it unprocessed messages. The result even computed on an older state might still be useful for the client.
-pub val lsp-error-codes/content-modified : lsp-error-codes = unsafe/t-json(JSInt(-32801))
-// The client has canceled a request and a server as detected the cancel.
-pub val lsp-error-codes/request-cancelled : lsp-error-codes = unsafe/t-json(JSInt(-32800))
-
-pub type lsp-error-codes-view
-  lsp-error-codes/RequestFailed
-  lsp-error-codes/ServerCancelled
-  lsp-error-codes/ContentModified
-  lsp-error-codes/RequestCancelled
-  lsp-error-codes/Other(value: int)
-
-pub fun lsp-error-codes/view(v: lsp-error-codes): lsp-error-codes-view
-  match unsafe/json(v)
-    JSInt(-32803) -> lsp-error-codes/RequestFailed
-    JSInt(-32802) -> lsp-error-codes/ServerCancelled
-    JSInt(-32801) -> lsp-error-codes/ContentModified
-    JSInt(-32800) -> lsp-error-codes/RequestCancelled
-    j -> lsp-error-codes/Other(j-int(j))
-
-pub fun lsp-error-codes/custom(x: int): lsp-error-codes
-  unsafe/t-json(JSInt(x))
-
-// Turn tracing off.
-pub val trace-values/off : trace-values = unsafe/t-json(JSString("off"))
-// Trace messages only.
-pub val trace-values/messages : trace-values = unsafe/t-json(JSString("messages"))
-// Verbose message tracing.
-pub val trace-values/verbose : trace-values = unsafe/t-json(JSString("verbose"))
-
-pub type trace-values-view
-  trace-values/Off
-  trace-values/Messages
-  trace-values/Verbose
-
-pub fun trace-values/view(v: trace-values): trace-values-view
-  match unsafe/json(v)
-    JSString("off") -> trace-values/Off
-    JSString("messages") -> trace-values/Messages
-    JSString("verbose") -> trace-values/Verbose
-    _ -> trace-values/Off
-
-
-// Interested in create events.
-pub val watch-kind/create : watch-kind = unsafe/t-json(JSInt(1))
-// Interested in change events
-pub val watch-kind/change : watch-kind = unsafe/t-json(JSInt(2))
-// Interested in delete events
-pub val watch-kind/delete : watch-kind = unsafe/t-json(JSInt(4))
-
-pub type watch-kind-view
-  watch-kind/Create
-  watch-kind/Change
-  watch-kind/Delete
-  watch-kind/Other(value: int)
-
-pub fun watch-kind/view(v: watch-kind): watch-kind-view
-  match unsafe/json(v)
-    JSInt(1) -> watch-kind/Create
-    JSInt(2) -> watch-kind/Change
-    JSInt(4) -> watch-kind/Delete
-    j -> watch-kind/Other(j-int(j))
-
-pub fun watch-kind/custom(x: int): watch-kind
-  unsafe/t-json(JSInt(x))
+pub fun work-done-progress-options/encode(x: work-done-progress-options): div wire
+  lazy match x
+    WorkDoneProgressOptionsWire(w) -> w
+    _ -> match x
+      WorkDoneProgressOptions(f0) -> unsafe/wire(j-obj([f0.maybe/map(fn(y) ("workDoneProgress", JSBool(y)))]))
+
+pub fun text-document-registration-options/encode(x: text-document-registration-options): div wire
+  lazy match x
+    TextDocumentRegistrationOptionsWire(w) -> w
+    _ -> match x
+      TextDocumentRegistrationOptions(f0) -> unsafe/wire(j-obj([Just(("documentSelector", (match f0 { Just(x0) -> JSList(x0.list/map(fn(x1) unsafe/wire-json(document-filter/encode(x1)))); Nothing -> JSNull })))]))
+
+pub fun work-done-progress-create-params/encode(x: work-done-progress-create-params): div wire
+  lazy match x
+    WorkDoneProgressCreateParamsWire(w) -> w
+    _ -> match x
+      WorkDoneProgressCreateParams(f0) -> unsafe/wire(j-obj([Just(("token", unsafe/wire-json(progress-token/encode(f0))))]))
+
+pub fun work-done-progress-cancel-params/encode(x: work-done-progress-cancel-params): div wire
+  lazy match x
+    WorkDoneProgressCancelParamsWire(w) -> w
+    _ -> match x
+      WorkDoneProgressCancelParams(f0) -> unsafe/wire(j-obj([Just(("token", unsafe/wire-json(progress-token/encode(f0))))]))
+
+pub fun document-diagnostic-report-partial-result/encode(x: document-diagnostic-report-partial-result): div wire
+  lazy match x
+    DocumentDiagnosticReportPartialResultWire(w) -> w
+    _ -> match x
+      DocumentDiagnosticReportPartialResult(f0) -> unsafe/wire(j-obj([Just(("relatedDocuments", JSObj(f0.list/map(fn((k0, x0)) (k0, unsafe/wire-json(related-documents/encode(x0)))))))]))
+
+pub fun diagnostic-server-cancellation-data/encode(x: diagnostic-server-cancellation-data): div wire
+  lazy match x
+    DiagnosticServerCancellationDataWire(w) -> w
+    _ -> match x
+      DiagnosticServerCancellationData(f0) -> unsafe/wire(j-obj([Just(("retriggerRequest", JSBool(f0)))]))
+
+pub fun workspace-diagnostic-report-partial-result/encode(x: workspace-diagnostic-report-partial-result): div wire
+  lazy match x
+    WorkspaceDiagnosticReportPartialResultWire(w) -> w
+    _ -> match x
+      WorkspaceDiagnosticReportPartialResult(f0) -> unsafe/wire(j-obj([Just(("items", JSList(f0.list/map(fn(x0) unsafe/wire-json(workspace-document-diagnostic-report/encode(x0))))))]))
+
+pub fun registration-params/encode(x: registration-params): div wire
+  lazy match x
+    RegistrationParamsWire(w) -> w
+    _ -> match x
+      RegistrationParams(f0) -> unsafe/wire(j-obj([Just(("registrations", JSList(f0.list/map(fn(x0) unsafe/wire-json(registration/encode(x0))))))]))
+
+pub fun unregistration-params/encode(x: unregistration-params): div wire
+  lazy match x
+    UnregistrationParamsWire(w) -> w
+    _ -> match x
+      UnregistrationParams(f0) -> unsafe/wire(j-obj([Just(("unregisterations", JSList(f0.list/map(fn(x0) unsafe/wire-json(unregistration/encode(x0))))))]))
+
+pub fun client-info/encode(x: client-info): div wire
+  lazy match x
+    ClientInfoWire(w) -> w
+    _ -> match x
+      ClientInfo(f0, f1) -> unsafe/wire(j-obj([Just(("name", JSString(f0))), f1.maybe/map(fn(y) ("version", JSString(y)))]))
+
+pub fun initialize-params/encode(x: initialize-params): div wire
+  lazy match x
+    InitializeParamsWire(w) -> w
+    _ -> match x
+      InitializeParams(f0, f1, f2, f3, f4, f5, f6, f7, f8, f9) -> unsafe/wire(j-obj([f3.maybe/map(fn(y) ("workDoneToken", unsafe/wire-json(progress-token/encode(y)))), Just(("processId", (match f0 { Just(x0) -> JSInt(x0); Nothing -> JSNull }))), f4.maybe/map(fn(y) ("clientInfo", unsafe/wire-json(client-info/encode(y)))), f5.maybe/map(fn(y) ("locale", JSString(y))), f6.maybe/map(fn(y) ("rootPath", JSString(y))), Just(("rootUri", (match f1 { Just(x0) -> JSString(x0); Nothing -> JSNull }))), Just(("capabilities", unsafe/wire-json(client-capabilities/encode(f2)))), f7.maybe/map(fn(y) ("initializationOptions", unsafe/json(y))), f8.maybe/map(fn(y) ("trace", unsafe/wire-json(trace-values/encode(y)))), f9.maybe/map(fn(y) ("workspaceFolders", JSList(y.list/map(fn(x0) unsafe/wire-json(workspace-folder/encode(x0))))))]))
+
+pub fun initialize-result/encode(x: initialize-result): div wire
+  lazy match x
+    InitializeResultWire(w) -> w
+    _ -> match x
+      InitializeResult(f0, f1) -> unsafe/wire(j-obj([Just(("capabilities", unsafe/wire-json(server-capabilities/encode(f0)))), f1.maybe/map(fn(y) ("serverInfo", unsafe/wire-json(client-info/encode(y))))]))
+
+pub fun initialize-error/encode(x: initialize-error): div wire
+  lazy match x
+    InitializeErrorWire(w) -> w
+    _ -> match x
+      InitializeError(f0) -> unsafe/wire(j-obj([Just(("retry", JSBool(f0)))]))
+
+pub fun initialized-params/encode(x: initialized-params): div wire
+  lazy match x
+    InitializedParamsWire(w) -> w
+    _ -> match x
+      InitializedParams -> unsafe/wire(j-obj([]))
+
+pub fun section/encode(x: section): div wire
+  lazy match x
+    SectionWire(w) -> w
+    _ -> match x
+      section/String(y) -> unsafe/wire(JSString(y))
+      section/StringList(y) -> unsafe/wire(JSList(y.list/map(fn(x0) JSString(x0))))
+      section/Unknown(y) -> unsafe/wire(unsafe/json(y))
+
+pub fun did-change-configuration-registration-options/encode(x: did-change-configuration-registration-options): div wire
+  lazy match x
+    DidChangeConfigurationRegistrationOptionsWire(w) -> w
+    _ -> match x
+      DidChangeConfigurationRegistrationOptions(f0) -> unsafe/wire(j-obj([f0.maybe/map(fn(y) ("section", unsafe/wire-json(section/encode(y))))]))
+
+pub fun text-document-change-registration-options/encode(x: text-document-change-registration-options): div wire
+  lazy match x
+    TextDocumentChangeRegistrationOptionsWire(w) -> w
+    _ -> match x
+      TextDocumentChangeRegistrationOptions(f0, f1) -> unsafe/wire(j-obj([Just(("documentSelector", (match f0 { Just(x0) -> JSList(x0.list/map(fn(x1) unsafe/wire-json(document-filter/encode(x1)))); Nothing -> JSNull }))), Just(("syncKind", unsafe/wire-json(text-document-sync-kind/encode(f1))))]))
+
+pub fun text-document-save-registration-options/encode(x: text-document-save-registration-options): div wire
+  lazy match x
+    TextDocumentSaveRegistrationOptionsWire(w) -> w
+    _ -> match x
+      TextDocumentSaveRegistrationOptions(f0, f1) -> unsafe/wire(j-obj([Just(("documentSelector", (match f0 { Just(x0) -> JSList(x0.list/map(fn(x1) unsafe/wire-json(document-filter/encode(x1)))); Nothing -> JSNull }))), f1.maybe/map(fn(y) ("includeText", JSBool(y)))]))
+
+pub fun did-change-watched-files-registration-options/encode(x: did-change-watched-files-registration-options): div wire
+  lazy match x
+    DidChangeWatchedFilesRegistrationOptionsWire(w) -> w
+    _ -> match x
+      DidChangeWatchedFilesRegistrationOptions(f0) -> unsafe/wire(j-obj([Just(("watchers", JSList(f0.list/map(fn(x0) unsafe/wire-json(file-system-watcher/encode(x0))))))]))
+
+pub fun definition-registration-options/encode(x: definition-registration-options): div wire
+  lazy match x
+    DefinitionRegistrationOptionsWire(w) -> w
+    _ -> match x
+      DefinitionRegistrationOptions(f0, f1) -> unsafe/wire(j-obj([Just(("documentSelector", (match f0 { Just(x0) -> JSList(x0.list/map(fn(x1) unsafe/wire-json(document-filter/encode(x1)))); Nothing -> JSNull }))), f1.maybe/map(fn(y) ("workDoneProgress", JSBool(y)))]))
+
+pub fun reference-registration-options/encode(x: reference-registration-options): div wire
+  lazy match x
+    ReferenceRegistrationOptionsWire(w) -> w
+    _ -> match x
+      ReferenceRegistrationOptions(f0, f1) -> unsafe/wire(j-obj([Just(("documentSelector", (match f0 { Just(x0) -> JSList(x0.list/map(fn(x1) unsafe/wire-json(document-filter/encode(x1)))); Nothing -> JSNull }))), f1.maybe/map(fn(y) ("workDoneProgress", JSBool(y)))]))
+
+pub fun document-formatting-registration-options/encode(x: document-formatting-registration-options): div wire
+  lazy match x
+    DocumentFormattingRegistrationOptionsWire(w) -> w
+    _ -> match x
+      DocumentFormattingRegistrationOptions(f0, f1) -> unsafe/wire(j-obj([Just(("documentSelector", (match f0 { Just(x0) -> JSList(x0.list/map(fn(x1) unsafe/wire-json(document-filter/encode(x1)))); Nothing -> JSNull }))), f1.maybe/map(fn(y) ("workDoneProgress", JSBool(y)))]))
+
+pub fun document-range-formatting-registration-options/encode(x: document-range-formatting-registration-options): div wire
+  lazy match x
+    DocumentRangeFormattingRegistrationOptionsWire(w) -> w
+    _ -> match x
+      DocumentRangeFormattingRegistrationOptions(f0, f1) -> unsafe/wire(j-obj([Just(("documentSelector", (match f0 { Just(x0) -> JSList(x0.list/map(fn(x1) unsafe/wire-json(document-filter/encode(x1)))); Nothing -> JSNull }))), f1.maybe/map(fn(y) ("workDoneProgress", JSBool(y)))]))
+
+pub fun document-on-type-formatting-registration-options/encode(x: document-on-type-formatting-registration-options): div wire
+  lazy match x
+    DocumentOnTypeFormattingRegistrationOptionsWire(w) -> w
+    _ -> match x
+      DocumentOnTypeFormattingRegistrationOptions(f0, f1, f2) -> unsafe/wire(j-obj([Just(("documentSelector", (match f0 { Just(x0) -> JSList(x0.list/map(fn(x1) unsafe/wire-json(document-filter/encode(x1)))); Nothing -> JSNull }))), Just(("firstTriggerCharacter", JSString(f1))), f2.maybe/map(fn(y) ("moreTriggerCharacter", JSList(y.list/map(fn(x0) JSString(x0)))))]))
+
+pub fun work-done-progress-begin/encode(x: work-done-progress-begin): div wire
+  lazy match x
+    WorkDoneProgressBeginWire(w) -> w
+    _ -> match x
+      WorkDoneProgressBegin(f0, f1, f2, f3) -> unsafe/wire(j-obj([Just(("kind", JSString("begin"))), Just(("title", JSString(f0))), f1.maybe/map(fn(y) ("cancellable", JSBool(y))), f2.maybe/map(fn(y) ("message", JSString(y))), f3.maybe/map(fn(y) ("percentage", JSInt(y)))]))
+
+pub fun work-done-progress-report/encode(x: work-done-progress-report): div wire
+  lazy match x
+    WorkDoneProgressReportWire(w) -> w
+    _ -> match x
+      WorkDoneProgressReport(f0, f1, f2) -> unsafe/wire(j-obj([Just(("kind", JSString("report"))), f0.maybe/map(fn(y) ("cancellable", JSBool(y))), f1.maybe/map(fn(y) ("message", JSString(y))), f2.maybe/map(fn(y) ("percentage", JSInt(y)))]))
+
+pub fun work-done-progress-end/encode(x: work-done-progress-end): div wire
+  lazy match x
+    WorkDoneProgressEndWire(w) -> w
+    _ -> match x
+      WorkDoneProgressEnd(f0) -> unsafe/wire(j-obj([Just(("kind", JSString("end"))), f0.maybe/map(fn(y) ("message", JSString(y)))]))
+
+pub fun set-trace-params/encode(x: set-trace-params): div wire
+  lazy match x
+    SetTraceParamsWire(w) -> w
+    _ -> match x
+      SetTraceParams(f0) -> unsafe/wire(j-obj([Just(("value", unsafe/wire-json(trace-values/encode(f0))))]))
+
+pub fun log-trace-params/encode(x: log-trace-params): div wire
+  lazy match x
+    LogTraceParamsWire(w) -> w
+    _ -> match x
+      LogTraceParams(f0, f1) -> unsafe/wire(j-obj([Just(("message", JSString(f0))), f1.maybe/map(fn(y) ("verbose", JSString(y)))]))
+
+pub fun cancel-params/encode(x: cancel-params): div wire
+  lazy match x
+    CancelParamsWire(w) -> w
+    _ -> match x
+      CancelParams(f0) -> unsafe/wire(j-obj([Just(("id", unsafe/wire-json(code/encode(f0))))]))
+
+pub fun progress-params/encode(x: progress-params): div wire
+  lazy match x
+    ProgressParamsWire(w) -> w
+    _ -> match x
+      ProgressParams(f0, f1) -> unsafe/wire(j-obj([Just(("token", unsafe/wire-json(progress-token/encode(f0)))), Just(("value", unsafe/json(f1)))]))
+
+pub fun text-document-position-params/encode(x: text-document-position-params): div wire
+  lazy match x
+    TextDocumentPositionParamsWire(w) -> w
+    _ -> match x
+      TextDocumentPositionParams(f0, f1) -> unsafe/wire(j-obj([Just(("textDocument", unsafe/wire-json(text-document-identifier/encode(f0)))), Just(("position", unsafe/wire-json(position/encode(f1))))]))
+
+pub fun work-done-progress-params/encode(x: work-done-progress-params): div wire
+  lazy match x
+    WorkDoneProgressParamsWire(w) -> w
+    _ -> match x
+      WorkDoneProgressParams(f0) -> unsafe/wire(j-obj([f0.maybe/map(fn(y) ("workDoneToken", unsafe/wire-json(progress-token/encode(y))))]))
+
+pub fun partial-result-params/encode(x: partial-result-params): div wire
+  lazy match x
+    PartialResultParamsWire(w) -> w
+    _ -> match x
+      PartialResultParams(f0) -> unsafe/wire(j-obj([f0.maybe/map(fn(y) ("partialResultToken", unsafe/wire-json(progress-token/encode(y))))]))
+
+pub fun static-registration-options/encode(x: static-registration-options): div wire
+  lazy match x
+    StaticRegistrationOptionsWire(w) -> w
+    _ -> match x
+      StaticRegistrationOptions(f0) -> unsafe/wire(j-obj([f0.maybe/map(fn(y) ("id", JSString(y)))]))
+
+pub fun registration/encode(x: registration): div wire
+  lazy match x
+    RegistrationWire(w) -> w
+    _ -> match x
+      Registration(f0, f1, f2) -> unsafe/wire(j-obj([Just(("id", JSString(f0))), Just(("method", JSString(f1))), f2.maybe/map(fn(y) ("registerOptions", unsafe/json(y)))]))
+
+pub fun unregistration/encode(x: unregistration): div wire
+  lazy match x
+    UnregistrationWire(w) -> w
+    _ -> match x
+      Unregistration(f0, f1) -> unsafe/wire(j-obj([Just(("id", JSString(f0))), Just(("method", JSString(f1)))]))
+
+pub fun glob-pattern/encode(x: glob-pattern): div wire
+  lazy match x
+    GlobPatternWire(w) -> w
+    _ -> match x
+      glob-pattern/RelativePattern(y) -> relative-pattern/encode(y)
+      glob-pattern/Pattern(y) -> unsafe/wire(JSString(y))
+      glob-pattern/Unknown(y) -> unsafe/wire(unsafe/json(y))
+
+pub fun file-system-watcher/encode(x: file-system-watcher): div wire
+  lazy match x
+    FileSystemWatcherWire(w) -> w
+    _ -> match x
+      FileSystemWatcher(f0, f1) -> unsafe/wire(j-obj([Just(("globPattern", unsafe/wire-json(glob-pattern/encode(f0)))), f1.maybe/map(fn(y) ("kind", unsafe/wire-json(watch-kind/encode(y))))]))
+
+pub fun base-symbol-information/encode(x: base-symbol-information): div wire
+  lazy match x
+    BaseSymbolInformationWire(w) -> w
+    _ -> match x
+      BaseSymbolInformation(f0, f1, f2, f3) -> unsafe/wire(j-obj([Just(("name", JSString(f0))), Just(("kind", unsafe/wire-json(symbol-kind/encode(f1)))), f2.maybe/map(fn(y) ("tags", JSList(y.list/map(fn(x0) unsafe/wire-json(symbol-tag/encode(x0)))))), f3.maybe/map(fn(y) ("containerName", JSString(y)))]))
+
+pub fun resource-operation/encode(x: resource-operation): div wire
+  lazy match x
+    ResourceOperationWire(w) -> w
+    _ -> match x
+      ResourceOperation(f0, f1) -> unsafe/wire(j-obj([Just(("kind", JSString(f0))), f1.maybe/map(fn(y) ("annotationId", JSString(y)))]))
+
+pub fun base-uri/encode(x: base-uri): div wire
+  lazy match x
+    BaseUriWire(w) -> w
+    _ -> match x
+      base-uri/WorkspaceFolder(y) -> workspace-folder/encode(y)
+      base-uri/String(y) -> unsafe/wire(JSString(y))
+      base-uri/Unknown(y) -> unsafe/wire(unsafe/json(y))
+
+pub fun relative-pattern/encode(x: relative-pattern): div wire
+  lazy match x
+    RelativePatternWire(w) -> w
+    _ -> match x
+      RelativePattern(f0, f1) -> unsafe/wire(j-obj([Just(("baseUri", unsafe/wire-json(base-uri/encode(f0)))), Just(("pattern", JSString(f1)))]))
 
 // The `window/workDoneProgress/create` request is sent from the server to the client to initiate progress reporting from the server.
 pub val window-work-done-progress-create : request<work-done-progress-create-params, ()> =
   unsafe/request("window/workDoneProgress/create",
-    fn(j) if conforms(j, shape-work-done-progress-create-params) then Just(unsafe/t-json(j)) else Nothing,
-    fn(x) unsafe/json(x),
+    fn(j) if conforms(j, shape-work-done-progress-create-params) then Just(WorkDoneProgressCreateParamsWire(unsafe/wire(j))) else Nothing,
+    fn(x) pretend-no-div(fn() unsafe/wire-json(work-done-progress-create-params/encode(x))),
     fn(j) if conforms(j, SNull) then Just(()) else Nothing,
-    fn(x) JSNull)
+    fn(x) pretend-no-div(fn() JSNull))
 
 // The `client/registerCapability` request is sent from the server to the client to register a new capability handler on the client side.
 pub val client-register-capability : request<registration-params, ()> =
   unsafe/request("client/registerCapability",
-    fn(j) if conforms(j, shape-registration-params) then Just(unsafe/t-json(j)) else Nothing,
-    fn(x) unsafe/json(x),
+    fn(j) if conforms(j, shape-registration-params) then Just(RegistrationParamsWire(unsafe/wire(j))) else Nothing,
+    fn(x) pretend-no-div(fn() unsafe/wire-json(registration-params/encode(x))),
     fn(j) if conforms(j, SNull) then Just(()) else Nothing,
-    fn(x) JSNull)
+    fn(x) pretend-no-div(fn() JSNull))
 
 // The `client/unregisterCapability` request is sent from the server to the client to unregister a previously registered capability handler on the client side.
 pub val client-unregister-capability : request<unregistration-params, ()> =
   unsafe/request("client/unregisterCapability",
-    fn(j) if conforms(j, shape-unregistration-params) then Just(unsafe/t-json(j)) else Nothing,
-    fn(x) unsafe/json(x),
+    fn(j) if conforms(j, shape-unregistration-params) then Just(UnregistrationParamsWire(unsafe/wire(j))) else Nothing,
+    fn(x) pretend-no-div(fn() unsafe/wire-json(unregistration-params/encode(x))),
     fn(j) if conforms(j, SNull) then Just(()) else Nothing,
-    fn(x) JSNull)
+    fn(x) pretend-no-div(fn() JSNull))
 
 // The initialize request is sent from the client to the server. It is sent once as the request after starting up the server. The requests parameter is of type InitializeParams the response if of type InitializeResult of a Thenable that resolves to such.
 pub val initialize : request<initialize-params, initialize-result> =
   unsafe/request("initialize",
-    fn(j) if conforms(j, shape-initialize-params) then Just(unsafe/t-json(j)) else Nothing,
-    fn(x) unsafe/json(x),
-    fn(j) if conforms(j, shape-initialize-result) then Just(unsafe/t-json(j)) else Nothing,
-    fn(x) unsafe/json(x))
+    fn(j) if conforms(j, shape-initialize-params) then Just(InitializeParamsWire(unsafe/wire(j))) else Nothing,
+    fn(x) pretend-no-div(fn() unsafe/wire-json(initialize-params/encode(x))),
+    fn(j) if conforms(j, shape-initialize-result) then Just(InitializeResultWire(unsafe/wire(j))) else Nothing,
+    fn(x) pretend-no-div(fn() unsafe/wire-json(initialize-result/encode(x))))
 
 // A shutdown request is sent from the client to the server. It is sent once when the client decides to shutdown the server. The only notification that is sent after a shutdown request is the exit event.
 pub val shutdown : request<(), ()> =
@@ -951,19 +323,19 @@ pub val shutdown : request<(), ()> =
     fn(_) Just(()),
     fn(_) JSNull,
     fn(j) if conforms(j, SNull) then Just(()) else Nothing,
-    fn(x) JSNull)
+    fn(x) pretend-no-div(fn() JSNull))
 
 // The `window/workDoneProgress/cancel` notification is sent from  the client to the server to cancel a progress initiated on the server side.
 pub val window-work-done-progress-cancel : notification<work-done-progress-cancel-params> =
   unsafe/notification("window/workDoneProgress/cancel",
-    fn(j) if conforms(j, shape-work-done-progress-cancel-params) then Just(unsafe/t-json(j)) else Nothing,
-    fn(x) unsafe/json(x))
+    fn(j) if conforms(j, shape-work-done-progress-cancel-params) then Just(WorkDoneProgressCancelParamsWire(unsafe/wire(j))) else Nothing,
+    fn(x) pretend-no-div(fn() unsafe/wire-json(work-done-progress-cancel-params/encode(x))))
 
 // The initialized notification is sent from the client to the server after the client is fully initialized and the server is allowed to send requests from the server to the client.
 pub val initialized : notification<initialized-params> =
   unsafe/notification("initialized",
-    fn(j) if conforms(j, shape-initialized-params) then Just(unsafe/t-json(j)) else Nothing,
-    fn(x) unsafe/json(x))
+    fn(j) if conforms(j, shape-initialized-params) then Just(InitializedParamsWire(unsafe/wire(j))) else Nothing,
+    fn(x) pretend-no-div(fn() unsafe/wire-json(initialized-params/encode(x))))
 
 // The exit event is sent from the client to the server to ask the server to exit its process.
 pub val exit : notification<()> =
@@ -975,25 +347,25 @@ pub val exit : notification<()> =
 pub val telemetry-event : notification<lsp-any> =
   unsafe/notification("telemetry/event",
     fn(j) if conforms(j, SAny) then Just(unsafe/t-json(j)) else Nothing,
-    fn(x) unsafe/json(x))
+    fn(x) pretend-no-div(fn() unsafe/json(x)))
 
 pub val set-trace : notification<set-trace-params> =
   unsafe/notification("$/setTrace",
-    fn(j) if conforms(j, shape-set-trace-params) then Just(unsafe/t-json(j)) else Nothing,
-    fn(x) unsafe/json(x))
+    fn(j) if conforms(j, shape-set-trace-params) then Just(SetTraceParamsWire(unsafe/wire(j))) else Nothing,
+    fn(x) pretend-no-div(fn() unsafe/wire-json(set-trace-params/encode(x))))
 
 pub val log-trace : notification<log-trace-params> =
   unsafe/notification("$/logTrace",
-    fn(j) if conforms(j, shape-log-trace-params) then Just(unsafe/t-json(j)) else Nothing,
-    fn(x) unsafe/json(x))
+    fn(j) if conforms(j, shape-log-trace-params) then Just(LogTraceParamsWire(unsafe/wire(j))) else Nothing,
+    fn(x) pretend-no-div(fn() unsafe/wire-json(log-trace-params/encode(x))))
 
 pub val cancel-request : notification<cancel-params> =
   unsafe/notification("$/cancelRequest",
-    fn(j) if conforms(j, shape-cancel-params) then Just(unsafe/t-json(j)) else Nothing,
-    fn(x) unsafe/json(x))
+    fn(j) if conforms(j, shape-cancel-params) then Just(CancelParamsWire(unsafe/wire(j))) else Nothing,
+    fn(x) pretend-no-div(fn() unsafe/wire-json(cancel-params/encode(x))))
 
 pub val progress : notification<progress-params> =
   unsafe/notification("$/progress",
-    fn(j) if conforms(j, shape-progress-params) then Just(unsafe/t-json(j)) else Nothing,
-    fn(x) unsafe/json(x))
+    fn(j) if conforms(j, shape-progress-params) then Just(ProgressParamsWire(unsafe/wire(j))) else Nothing,
+    fn(x) pretend-no-div(fn() unsafe/wire-json(progress-params/encode(x))))
 

@@ -10,54 +10,32 @@
 
 module lsp/protocol/selection-range
 
+pub import lsp/protocol/types/selection-range
 pub import lsp/t-json
 pub import std/num/float64
 pub import lsp/message
 pub import lsp/protocol/basic
+import std/core/undiv
 import lsp/internal/codec
 import lsp/protocol/internal/validate
 
-// A parameter literal used in selection range requests.
-pub type json-selection-range-params
-pub alias selection-range-params = t-json<json-selection-range-params>
+pub fun selection-range-params/encode(x: selection-range-params): div wire
+  lazy match x
+    SelectionRangeParamsWire(w) -> w
+    _ -> match x
+      SelectionRangeParams(f0, f1, f2, f3) -> unsafe/wire(j-obj([f2.maybe/map(fn(y) ("workDoneToken", unsafe/wire-json(progress-token/encode(y)))), f3.maybe/map(fn(y) ("partialResultToken", unsafe/wire-json(progress-token/encode(y)))), Just(("textDocument", unsafe/wire-json(text-document-identifier/encode(f0)))), Just(("positions", JSList(f1.list/map(fn(x0) unsafe/wire-json(position/encode(x0))))))]))
 
-// A selection range represents a part of a selection hierarchy. A selection range may have a parent selection range that contains it.
-pub type json-selection-range
-pub alias selection-range = t-json<json-selection-range>
-
-// A parameter literal used in selection range requests.
-pub fun selection-range-params(text-document: text-document-identifier, positions: list<position>, work-done-token: maybe<progress-token> = Nothing, partial-result-token: maybe<progress-token> = Nothing): selection-range-params
-  unsafe/t-json(j-obj([work-done-token.maybe/map(fn(y) ("workDoneToken", unsafe/json(y))), partial-result-token.maybe/map(fn(y) ("partialResultToken", unsafe/json(y))), Just(("textDocument", unsafe/json(text-document))), Just(("positions", JSList(positions.list/map(fn(x0) unsafe/json(x0)))))]))
-
-// An optional token that a server can use to report work done progress.
-pub fun selection-range-params/work-done-token(v: selection-range-params): maybe<progress-token>
-  j-opt(unsafe/json(v), "workDoneToken", fn(x0) conforms(x0, shape-progress-token), fn(y) unsafe/t-json(y))
-// An optional token that a server can use to report partial results (e.g. streaming) to the client.
-pub fun selection-range-params/partial-result-token(v: selection-range-params): maybe<progress-token>
-  j-opt(unsafe/json(v), "partialResultToken", fn(x0) conforms(x0, shape-progress-token), fn(y) unsafe/t-json(y))
-// The text document.
-pub fun selection-range-params/text-document(v: selection-range-params): text-document-identifier
-  unsafe/t-json(j-req(unsafe/json(v), "textDocument"))
-// The positions inside the text document.
-pub fun selection-range-params/positions(v: selection-range-params): list<position>
-  j-list(j-req(unsafe/json(v), "positions")).list/map(fn(x0) unsafe/t-json(x0))
-
-// A selection range represents a part of a selection hierarchy. A selection range may have a parent selection range that contains it.
-pub fun selection-range(range: range, parent: maybe<selection-range> = Nothing): selection-range
-  unsafe/t-json(j-obj([Just(("range", unsafe/json(range))), parent.maybe/map(fn(y) ("parent", unsafe/json(y)))]))
-
-// The Range range of this selection range.
-pub fun selection-range/range(v: selection-range): range
-  unsafe/t-json(j-req(unsafe/json(v), "range"))
-// The parent selection range containing this range. Therefore `parent.range` must contain `this.range`.
-pub fun selection-range/parent(v: selection-range): maybe<selection-range>
-  j-opt(unsafe/json(v), "parent", fn(x0) conforms(x0, shape-selection-range), fn(y) unsafe/t-json(y))
+pub fun selection-range/encode(x: selection-range): div wire
+  lazy match x
+    SelectionRangeWire(w) -> w
+    _ -> match x
+      SelectionRange(f0, f1) -> unsafe/wire(j-obj([Just(("range", unsafe/wire-json(range/encode(f0)))), f1.maybe/map(fn(y) ("parent", unsafe/wire-json(selection-range/encode(y))))]))
 
 // A request to provide selection ranges in a document. The request's parameter is of type SelectionRangeParams, the response is of type SelectionRange SelectionRange[] or a Thenable that resolves to such.
 pub val text-document-selection-range : request<selection-range-params, maybe<list<selection-range>>> =
   unsafe/request("textDocument/selectionRange",
-    fn(j) if conforms(j, shape-selection-range-params) then Just(unsafe/t-json(j)) else Nothing,
-    fn(x) unsafe/json(x),
-    fn(j) if conforms(j, SNullable(SList(shape-selection-range))) then Just((if j-is-null(j) then Nothing else Just(j-list(j).list/map(fn(x0) unsafe/t-json(x0))))) else Nothing,
-    fn(x) (match x { Just(x0) -> JSList(x0.list/map(fn(x1) unsafe/json(x1))); Nothing -> JSNull }))
+    fn(j) if conforms(j, shape-selection-range-params) then Just(SelectionRangeParamsWire(unsafe/wire(j))) else Nothing,
+    fn(x) pretend-no-div(fn() unsafe/wire-json(selection-range-params/encode(x))),
+    fn(j) if conforms(j, SNullable(SList(shape-selection-range))) then Just((if j-is-null(j) then Nothing else Just(j-list(j).list/map(fn(x0) SelectionRangeWire(unsafe/wire(x0)))))) else Nothing,
+    fn(x) pretend-no-div(fn() (match x { Just(x0) -> JSList(x0.list/map(fn(x1) unsafe/wire-json(selection-range/encode(x1)))); Nothing -> JSNull })))
 

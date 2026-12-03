@@ -10,287 +10,109 @@
 
 module lsp/protocol/basic/text-document
 
+pub import lsp/protocol/types/basic/text-document
 pub import lsp/t-json
 pub import std/num/float64
 pub import lsp/message
 pub import lsp/protocol/basic/notebook
+import std/core/undiv
 import lsp/internal/codec
 import lsp/protocol/internal/validate
 
-// Represents a location inside a resource, such as a line inside a text file.
-pub type json-location
-pub alias location = t-json<json-location>
+pub fun location/encode(x: location): div wire
+  lazy match x
+    LocationWire(w) -> w
+    _ -> match x
+      Location(f0, f1) -> unsafe/wire(j-obj([Just(("uri", JSString(f0))), Just(("range", unsafe/wire-json(range/encode(f1))))]))
 
-pub type json-language
-pub alias language = t-json<json-language>
+pub fun language/encode(x: language): div wire
+  lazy match x
+    LanguageWire(w) -> w
+    _ -> match x
+      Language(f0, f1, f2) -> unsafe/wire(j-obj([Just(("language", JSString(f0))), f1.maybe/map(fn(y) ("scheme", JSString(y))), f2.maybe/map(fn(y) ("pattern", JSString(y)))]))
 
-pub type json-text-document-filter-scheme
-pub alias text-document-filter-scheme = t-json<json-text-document-filter-scheme>
+pub fun text-document-filter-scheme/encode(x: text-document-filter-scheme): div wire
+  lazy match x
+    TextDocumentFilterSchemeWire(w) -> w
+    _ -> match x
+      TextDocumentFilterScheme(f0, f1, f2) -> unsafe/wire(j-obj([f1.maybe/map(fn(y) ("language", JSString(y))), Just(("scheme", JSString(f0))), f2.maybe/map(fn(y) ("pattern", JSString(y)))]))
 
-pub type json-text-document-filter-pattern
-pub alias text-document-filter-pattern = t-json<json-text-document-filter-pattern>
+pub fun text-document-filter-pattern/encode(x: text-document-filter-pattern): div wire
+  lazy match x
+    TextDocumentFilterPatternWire(w) -> w
+    _ -> match x
+      TextDocumentFilterPattern(f0, f1, f2) -> unsafe/wire(j-obj([f1.maybe/map(fn(y) ("language", JSString(y))), f2.maybe/map(fn(y) ("scheme", JSString(y))), Just(("pattern", JSString(f0)))]))
 
-// A document filter denotes a document by different properties like the TextDocument.languageId language, the Uri.scheme scheme of its resource, or a glob-pattern that is applied to the TextDocument.fileName path.
-pub type json-text-document-filter
-pub alias text-document-filter = t-json<json-text-document-filter>
+pub fun text-document-filter/encode(x: text-document-filter): div wire
+  lazy match x
+    TextDocumentFilterWire(w) -> w
+    _ -> match x
+      text-document-filter/Language(y) -> language/encode(y)
+      text-document-filter/Scheme(y) -> text-document-filter-scheme/encode(y)
+      text-document-filter/Pattern(y) -> text-document-filter-pattern/encode(y)
+      text-document-filter/Unknown(y) -> unsafe/wire(unsafe/json(y))
 
-// A document filter describes a top level text document or a notebook cell document.
-pub type json-document-filter
-pub alias document-filter = t-json<json-document-filter>
+pub fun document-filter/encode(x: document-filter): div wire
+  lazy match x
+    DocumentFilterWire(w) -> w
+    _ -> match x
+      document-filter/NotebookCellTextDocumentFilter(y) -> notebook-cell-text-document-filter/encode(y)
+      document-filter/TextDocumentFilter(y) -> text-document-filter/encode(y)
+      document-filter/Unknown(y) -> unsafe/wire(unsafe/json(y))
 
-pub type json-range-text
-pub alias range-text = t-json<json-range-text>
+pub fun range-text/encode(x: range-text): div wire
+  lazy match x
+    RangeTextWire(w) -> w
+    _ -> match x
+      RangeText(f0, f1, f2) -> unsafe/wire(j-obj([Just(("range", unsafe/wire-json(range/encode(f0)))), f2.maybe/map(fn(y) ("rangeLength", JSInt(y))), Just(("text", JSString(f1)))]))
 
-pub type json-text
-pub alias text = t-json<json-text>
+pub fun text/encode(x: text): div wire
+  lazy match x
+    TextWire(w) -> w
+    _ -> match x
+      Text(f0) -> unsafe/wire(j-obj([Just(("text", JSString(f0)))]))
 
-// An event describing a change to a text document. If only a text is provided it is considered to be the full content of the document.
-pub type json-text-document-content-change-event
-pub alias text-document-content-change-event = t-json<json-text-document-content-change-event>
+pub fun text-document-content-change-event/encode(x: text-document-content-change-event): div wire
+  lazy match x
+    TextDocumentContentChangeEventWire(w) -> w
+    _ -> match x
+      text-document-content-change-event/RangeText(y) -> range-text/encode(y)
+      text-document-content-change-event/Text(y) -> text/encode(y)
+      text-document-content-change-event/Unknown(y) -> unsafe/wire(unsafe/json(y))
 
-// A range in a text document expressed as (zero-based) start and end positions.
-pub type json-range
-pub alias range = t-json<json-range>
+pub fun range/encode(x: range): div wire
+  lazy match x
+    RangeWire(w) -> w
+    _ -> match x
+      Range(f0, f1) -> unsafe/wire(j-obj([Just(("start", unsafe/wire-json(position/encode(f0)))), Just(("end", unsafe/wire-json(position/encode(f1))))]))
 
-// A literal to identify a text document in the client.
-pub type json-text-document-identifier
-pub alias text-document-identifier = t-json<json-text-document-identifier>
+pub fun text-document-identifier/encode(x: text-document-identifier): div wire
+  lazy match x
+    TextDocumentIdentifierWire(w) -> w
+    _ -> match x
+      TextDocumentIdentifier(f0) -> unsafe/wire(j-obj([Just(("uri", JSString(f0)))]))
 
-// Position in a text document expressed as zero-based line and character offset. Prior to 3.17 the offsets were always based on a UTF-16 string representation. So a string of the form `a𐐀b` the character offset of the character `a` is 0, the character offset of `𐐀` is 1 and the character offset of b is 3 since `𐐀` is represented using two code units in UTF-16. Since 3.17 clients and servers can agree on a different string encoding representation (e.g. UTF-8). The client announces it's supported encoding via the client capability [`general.positionEncodings`](https://microsoft.github.io/language-server-protocol/specifications/specification-current/#clientCapabilities). The value is an array of position encodings the client supports, with decreasing preference (e.g. the encoding at index `0` is the most preferred one). To stay backwards compatible the only mandatory encoding is UTF-16 represented via the string `utf-16`. The server can pick one of the encodings offered by the client and signals that encoding back to the client via the initialize result's property [`capabilities.positionEncoding`](https://microsoft.github.io/language-server-protocol/specifications/specification-current/#serverCapabilities). If the string value `utf-16` is missing from the client's capability `general.positionEncodings` servers can safely assume that the client supports UTF-16. If the server omits the position encoding in its initialize result the encoding defaults to the string value `utf-16`. Implementation considerations: since the conversion from one encoding into another requires the content of the file / line the conversion is best done where the file is read which is usually on the server side.
-pub type json-position
-pub alias position = t-json<json-position>
+pub fun position/encode(x: position): div wire
+  lazy match x
+    PositionWire(w) -> w
+    _ -> match x
+      Position(f0, f1) -> unsafe/wire(j-obj([Just(("line", JSInt(f0))), Just(("character", JSInt(f1)))]))
 
-// An item to transfer a text document from the client to the server.
-pub type json-text-document-item
-pub alias text-document-item = t-json<json-text-document-item>
+pub fun text-document-item/encode(x: text-document-item): div wire
+  lazy match x
+    TextDocumentItemWire(w) -> w
+    _ -> match x
+      TextDocumentItem(f0, f1, f2, f3) -> unsafe/wire(j-obj([Just(("uri", JSString(f0))), Just(("languageId", JSString(f1))), Just(("version", JSInt(f2))), Just(("text", JSString(f3)))]))
 
-// A text document identifier to denote a specific version of a text document.
-pub type json-versioned-text-document-identifier
-pub alias versioned-text-document-identifier = t-json<json-versioned-text-document-identifier>
+pub fun versioned-text-document-identifier/encode(x: versioned-text-document-identifier): div wire
+  lazy match x
+    VersionedTextDocumentIdentifierWire(w) -> w
+    _ -> match x
+      VersionedTextDocumentIdentifier(f0, f1) -> unsafe/wire(j-obj([Just(("uri", JSString(f0))), Just(("version", JSInt(f1)))]))
 
-// A text document identifier to optionally denote a specific version of a text document.
-pub type json-optional-versioned-text-document-identifier
-pub alias optional-versioned-text-document-identifier = t-json<json-optional-versioned-text-document-identifier>
-
-// Represents a location inside a resource, such as a line inside a text file.
-pub fun location(uri: string, range: range): location
-  unsafe/t-json(j-obj([Just(("uri", JSString(uri))), Just(("range", unsafe/json(range)))]))
-
-pub fun location/uri(v: location): string
-  j-string(j-req(unsafe/json(v), "uri"))
-pub fun location/range(v: location): range
-  unsafe/t-json(j-req(unsafe/json(v), "range"))
-
-pub fun language(language: string, scheme: maybe<string> = Nothing, pattern: maybe<string> = Nothing): language
-  unsafe/t-json(j-obj([Just(("language", JSString(language))), scheme.maybe/map(fn(y) ("scheme", JSString(y))), pattern.maybe/map(fn(y) ("pattern", JSString(y)))]))
-
-// A language id, like `typescript`.
-pub fun language/language(v: language): string
-  j-string(j-req(unsafe/json(v), "language"))
-// A Uri Uri.scheme scheme, like `file` or `untitled`.
-pub fun language/scheme(v: language): maybe<string>
-  j-opt(unsafe/json(v), "scheme", fn(x0) conforms(x0, SString), fn(y) j-string(y))
-// A glob pattern, like **​/*.ts,js. See TextDocumentFilter for examples.
-pub fun language/pattern(v: language): maybe<string>
-  j-opt(unsafe/json(v), "pattern", fn(x0) conforms(x0, SString), fn(y) j-string(y))
-
-pub fun text-document-filter-scheme(scheme: string, language: maybe<string> = Nothing, pattern: maybe<string> = Nothing): text-document-filter-scheme
-  unsafe/t-json(j-obj([language.maybe/map(fn(y) ("language", JSString(y))), Just(("scheme", JSString(scheme))), pattern.maybe/map(fn(y) ("pattern", JSString(y)))]))
-
-// A language id, like `typescript`.
-pub fun text-document-filter-scheme/language(v: text-document-filter-scheme): maybe<string>
-  j-opt(unsafe/json(v), "language", fn(x0) conforms(x0, SString), fn(y) j-string(y))
-// A Uri Uri.scheme scheme, like `file` or `untitled`.
-pub fun text-document-filter-scheme/scheme(v: text-document-filter-scheme): string
-  j-string(j-req(unsafe/json(v), "scheme"))
-// A glob pattern, like **​/*.ts,js. See TextDocumentFilter for examples.
-pub fun text-document-filter-scheme/pattern(v: text-document-filter-scheme): maybe<string>
-  j-opt(unsafe/json(v), "pattern", fn(x0) conforms(x0, SString), fn(y) j-string(y))
-
-pub fun text-document-filter-pattern(pattern: string, language: maybe<string> = Nothing, scheme: maybe<string> = Nothing): text-document-filter-pattern
-  unsafe/t-json(j-obj([language.maybe/map(fn(y) ("language", JSString(y))), scheme.maybe/map(fn(y) ("scheme", JSString(y))), Just(("pattern", JSString(pattern)))]))
-
-// A language id, like `typescript`.
-pub fun text-document-filter-pattern/language(v: text-document-filter-pattern): maybe<string>
-  j-opt(unsafe/json(v), "language", fn(x0) conforms(x0, SString), fn(y) j-string(y))
-// A Uri Uri.scheme scheme, like `file` or `untitled`.
-pub fun text-document-filter-pattern/scheme(v: text-document-filter-pattern): maybe<string>
-  j-opt(unsafe/json(v), "scheme", fn(x0) conforms(x0, SString), fn(y) j-string(y))
-// A glob pattern, like **​/*.ts,js. See TextDocumentFilter for examples.
-pub fun text-document-filter-pattern/pattern(v: text-document-filter-pattern): string
-  j-string(j-req(unsafe/json(v), "pattern"))
-
-// A document filter denotes a document by different properties like the TextDocument.languageId language, the Uri.scheme scheme of its resource, or a glob-pattern that is applied to the TextDocument.fileName path.
-pub fun language/text-document-filter(x: language): text-document-filter
-  unsafe/t-json(unsafe/json(x))
-pub fun scheme/text-document-filter(x: text-document-filter-scheme): text-document-filter
-  unsafe/t-json(unsafe/json(x))
-pub fun pattern/text-document-filter(x: text-document-filter-pattern): text-document-filter
-  unsafe/t-json(unsafe/json(x))
-
-// The alternative a `text-document-filter` holds.
-pub type text-document-filter-view
-  text-document-filter/Language(language: language)
-  text-document-filter/Scheme(scheme: text-document-filter-scheme)
-  text-document-filter/Pattern(pattern: text-document-filter-pattern)
-
-pub fun text-document-filter/view(v: text-document-filter): text-document-filter-view
-  val j = unsafe/json(v)
-  if conforms(j, shape-language) then text-document-filter/Language(unsafe/t-json(j))
-  elif conforms(j, shape-text-document-filter-scheme) then text-document-filter/Scheme(unsafe/t-json(j))
-  else text-document-filter/Pattern(unsafe/t-json(j))
-
-pub fun text-document-filter/cases(v: text-document-filter, language: language -> e a, scheme: text-document-filter-scheme -> e a, pattern: text-document-filter-pattern -> e a): e a
-  match v.view
-    text-document-filter/Language(x) -> language(x)
-    text-document-filter/Scheme(x) -> scheme(x)
-    text-document-filter/Pattern(x) -> pattern(x)
-
-pub fun text-document-filter/as-language(v: text-document-filter): maybe<language>
-  match v.view { text-document-filter/Language(x) -> Just(x); _ -> Nothing }
-pub fun text-document-filter/as-scheme(v: text-document-filter): maybe<text-document-filter-scheme>
-  match v.view { text-document-filter/Scheme(x) -> Just(x); _ -> Nothing }
-pub fun text-document-filter/as-pattern(v: text-document-filter): maybe<text-document-filter-pattern>
-  match v.view { text-document-filter/Pattern(x) -> Just(x); _ -> Nothing }
-
-// A document filter describes a top level text document or a notebook cell document.
-pub fun notebook-cell-text-document-filter/document-filter(x: notebook-cell-text-document-filter): document-filter
-  unsafe/t-json(unsafe/json(x))
-pub fun text-document-filter/document-filter(x: text-document-filter): document-filter
-  unsafe/t-json(unsafe/json(x))
-
-// The alternative a `document-filter` holds.
-pub type document-filter-view
-  document-filter/NotebookCellTextDocumentFilter(notebook-cell-text-document-filter: notebook-cell-text-document-filter)
-  document-filter/TextDocumentFilter(text-document-filter: text-document-filter)
-
-pub fun document-filter/view(v: document-filter): document-filter-view
-  val j = unsafe/json(v)
-  if conforms(j, shape-notebook-cell-text-document-filter) then document-filter/NotebookCellTextDocumentFilter(unsafe/t-json(j))
-  else document-filter/TextDocumentFilter(unsafe/t-json(j))
-
-pub fun document-filter/cases(v: document-filter, notebook-cell-text-document-filter: notebook-cell-text-document-filter -> e a, text-document-filter: text-document-filter -> e a): e a
-  match v.view
-    document-filter/NotebookCellTextDocumentFilter(x) -> notebook-cell-text-document-filter(x)
-    document-filter/TextDocumentFilter(x) -> text-document-filter(x)
-
-pub fun document-filter/as-notebook-cell-text-document-filter(v: document-filter): maybe<notebook-cell-text-document-filter>
-  match v.view { document-filter/NotebookCellTextDocumentFilter(x) -> Just(x); _ -> Nothing }
-pub fun document-filter/as-text-document-filter(v: document-filter): maybe<text-document-filter>
-  match v.view { document-filter/TextDocumentFilter(x) -> Just(x); _ -> Nothing }
-
-pub fun range-text(range: range, text: string, range-length: maybe<int> = Nothing): range-text
-  unsafe/t-json(j-obj([Just(("range", unsafe/json(range))), range-length.maybe/map(fn(y) ("rangeLength", JSInt(y))), Just(("text", JSString(text)))]))
-
-// The range of the document that changed.
-pub fun range-text/range(v: range-text): range
-  unsafe/t-json(j-req(unsafe/json(v), "range"))
-// The optional length of the range that got replaced.
-pub fun range-text/range-length(v: range-text): maybe<int>
-  j-opt(unsafe/json(v), "rangeLength", fn(x0) conforms(x0, SInt), fn(y) j-int(y))
-// The new text for the provided range.
-pub fun range-text/text(v: range-text): string
-  j-string(j-req(unsafe/json(v), "text"))
-
-pub fun text(text: string): text
-  unsafe/t-json(j-obj([Just(("text", JSString(text)))]))
-
-// The new text of the whole document.
-pub fun text/text(v: text): string
-  j-string(j-req(unsafe/json(v), "text"))
-
-// An event describing a change to a text document. If only a text is provided it is considered to be the full content of the document.
-pub fun range-text/text-document-content-change-event(x: range-text): text-document-content-change-event
-  unsafe/t-json(unsafe/json(x))
-pub fun text/text-document-content-change-event(x: text): text-document-content-change-event
-  unsafe/t-json(unsafe/json(x))
-
-// The alternative a `text-document-content-change-event` holds.
-pub type text-document-content-change-event-view
-  text-document-content-change-event/RangeText(range-text: range-text)
-  text-document-content-change-event/Text(text: text)
-
-pub fun text-document-content-change-event/view(v: text-document-content-change-event): text-document-content-change-event-view
-  val j = unsafe/json(v)
-  if conforms(j, shape-range-text) then text-document-content-change-event/RangeText(unsafe/t-json(j))
-  else text-document-content-change-event/Text(unsafe/t-json(j))
-
-pub fun text-document-content-change-event/cases(v: text-document-content-change-event, range-text: range-text -> e a, text: text -> e a): e a
-  match v.view
-    text-document-content-change-event/RangeText(x) -> range-text(x)
-    text-document-content-change-event/Text(x) -> text(x)
-
-pub fun text-document-content-change-event/as-range-text(v: text-document-content-change-event): maybe<range-text>
-  match v.view { text-document-content-change-event/RangeText(x) -> Just(x); _ -> Nothing }
-pub fun text-document-content-change-event/as-text(v: text-document-content-change-event): maybe<text>
-  match v.view { text-document-content-change-event/Text(x) -> Just(x); _ -> Nothing }
-
-// A range in a text document expressed as (zero-based) start and end positions.
-pub fun range(start: position, end: position): range
-  unsafe/t-json(j-obj([Just(("start", unsafe/json(start))), Just(("end", unsafe/json(end)))]))
-
-// The range's start position.
-pub fun range/start(v: range): position
-  unsafe/t-json(j-req(unsafe/json(v), "start"))
-// The range's end position.
-pub fun range/end(v: range): position
-  unsafe/t-json(j-req(unsafe/json(v), "end"))
-
-// A literal to identify a text document in the client.
-pub fun text-document-identifier(uri: string): text-document-identifier
-  unsafe/t-json(j-obj([Just(("uri", JSString(uri)))]))
-
-// The text document's uri.
-pub fun text-document-identifier/uri(v: text-document-identifier): string
-  j-string(j-req(unsafe/json(v), "uri"))
-
-// Position in a text document expressed as zero-based line and character offset. Prior to 3.17 the offsets were always based on a UTF-16 string representation. So a string of the form `a𐐀b` the character offset of the character `a` is 0, the character offset of `𐐀` is 1 and the character offset of b is 3 since `𐐀` is represented using two code units in UTF-16. Since 3.17 clients and servers can agree on a different string encoding representation (e.g. UTF-8). The client announces it's supported encoding via the client capability [`general.positionEncodings`](https://microsoft.github.io/language-server-protocol/specifications/specification-current/#clientCapabilities). The value is an array of position encodings the client supports, with decreasing preference (e.g. the encoding at index `0` is the most preferred one). To stay backwards compatible the only mandatory encoding is UTF-16 represented via the string `utf-16`. The server can pick one of the encodings offered by the client and signals that encoding back to the client via the initialize result's property [`capabilities.positionEncoding`](https://microsoft.github.io/language-server-protocol/specifications/specification-current/#serverCapabilities). If the string value `utf-16` is missing from the client's capability `general.positionEncodings` servers can safely assume that the client supports UTF-16. If the server omits the position encoding in its initialize result the encoding defaults to the string value `utf-16`. Implementation considerations: since the conversion from one encoding into another requires the content of the file / line the conversion is best done where the file is read which is usually on the server side.
-pub fun position(line: int, character: int): position
-  unsafe/t-json(j-obj([Just(("line", JSInt(line))), Just(("character", JSInt(character)))]))
-
-// Line position in a document (zero-based).
-pub fun position/line(v: position): int
-  j-int(j-req(unsafe/json(v), "line"))
-// Character offset on a line in a document (zero-based).
-pub fun position/character(v: position): int
-  j-int(j-req(unsafe/json(v), "character"))
-
-// An item to transfer a text document from the client to the server.
-pub fun text-document-item(uri: string, language-id: string, version: int, text: string): text-document-item
-  unsafe/t-json(j-obj([Just(("uri", JSString(uri))), Just(("languageId", JSString(language-id))), Just(("version", JSInt(version))), Just(("text", JSString(text)))]))
-
-// The text document's uri.
-pub fun text-document-item/uri(v: text-document-item): string
-  j-string(j-req(unsafe/json(v), "uri"))
-// The text document's language identifier.
-pub fun text-document-item/language-id(v: text-document-item): string
-  j-string(j-req(unsafe/json(v), "languageId"))
-// The version number of this document (it will increase after each change, including undo/redo).
-pub fun text-document-item/version(v: text-document-item): int
-  j-int(j-req(unsafe/json(v), "version"))
-// The content of the opened text document.
-pub fun text-document-item/text(v: text-document-item): string
-  j-string(j-req(unsafe/json(v), "text"))
-
-// A text document identifier to denote a specific version of a text document.
-pub fun versioned-text-document-identifier(uri: string, version: int): versioned-text-document-identifier
-  unsafe/t-json(j-obj([Just(("uri", JSString(uri))), Just(("version", JSInt(version)))]))
-
-// The text document's uri.
-pub fun versioned-text-document-identifier/uri(v: versioned-text-document-identifier): string
-  j-string(j-req(unsafe/json(v), "uri"))
-// The version number of this document.
-pub fun versioned-text-document-identifier/version(v: versioned-text-document-identifier): int
-  j-int(j-req(unsafe/json(v), "version"))
-
-// A text document identifier to optionally denote a specific version of a text document.
-pub fun optional-versioned-text-document-identifier(uri: string, version: maybe<int>): optional-versioned-text-document-identifier
-  unsafe/t-json(j-obj([Just(("uri", JSString(uri))), Just(("version", (match version { Just(x0) -> JSInt(x0); Nothing -> JSNull })))]))
-
-// The text document's uri.
-pub fun optional-versioned-text-document-identifier/uri(v: optional-versioned-text-document-identifier): string
-  j-string(j-req(unsafe/json(v), "uri"))
-// The version number of this document. If a versioned text document identifier is sent from the server to the client and the file is not open in the editor (the server has not received an open notification before) the server can send `null` to indicate that the version is unknown and the content on disk is the truth (as specified with document content ownership).
-pub fun optional-versioned-text-document-identifier/version(v: optional-versioned-text-document-identifier): maybe<int>
-  (if j-is-null(j-req(unsafe/json(v), "version")) then Nothing else Just(j-int(j-req(unsafe/json(v), "version"))))
+pub fun optional-versioned-text-document-identifier/encode(x: optional-versioned-text-document-identifier): div wire
+  lazy match x
+    OptionalVersionedTextDocumentIdentifierWire(w) -> w
+    _ -> match x
+      OptionalVersionedTextDocumentIdentifier(f0, f1) -> unsafe/wire(j-obj([Just(("uri", JSString(f0))), Just(("version", (match f1 { Just(x0) -> JSInt(x0); Nothing -> JSNull })))]))
 

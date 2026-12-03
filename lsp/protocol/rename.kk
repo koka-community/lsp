@@ -10,135 +10,67 @@
 
 module lsp/protocol/rename
 
+pub import lsp/protocol/types/rename
 pub import lsp/t-json
 pub import std/num/float64
 pub import lsp/message
 pub import lsp/protocol/basic
+import std/core/undiv
 import lsp/internal/codec
 import lsp/protocol/internal/validate
 
-pub type json-range-placeholder
-pub alias range-placeholder = t-json<json-range-placeholder>
+pub fun range-placeholder/encode(x: range-placeholder): div wire
+  lazy match x
+    RangePlaceholderWire(w) -> w
+    _ -> match x
+      RangePlaceholder(f0, f1) -> unsafe/wire(j-obj([Just(("range", unsafe/wire-json(range/encode(f0)))), Just(("placeholder", JSString(f1)))]))
 
-pub type json-default-behavior
-pub alias default-behavior = t-json<json-default-behavior>
+pub fun default-behavior/encode(x: default-behavior): div wire
+  lazy match x
+    DefaultBehaviorWire(w) -> w
+    _ -> match x
+      DefaultBehavior(f0) -> unsafe/wire(j-obj([Just(("defaultBehavior", JSBool(f0)))]))
 
-pub type json-prepare-rename-result
-pub alias prepare-rename-result = t-json<json-prepare-rename-result>
+pub fun prepare-rename-result/encode(x: prepare-rename-result): div wire
+  lazy match x
+    PrepareRenameResultWire(w) -> w
+    _ -> match x
+      prepare-rename-result/Range(y) -> range/encode(y)
+      prepare-rename-result/RangePlaceholder(y) -> range-placeholder/encode(y)
+      prepare-rename-result/DefaultBehavior(y) -> default-behavior/encode(y)
+      prepare-rename-result/Unknown(y) -> unsafe/wire(unsafe/json(y))
 
-// The parameters of a RenameRequest.
-pub type json-rename-params
-pub alias rename-params = t-json<json-rename-params>
+pub fun rename-params/encode(x: rename-params): div wire
+  lazy match x
+    RenameParamsWire(w) -> w
+    _ -> match x
+      RenameParams(f0, f1, f2, f3) -> unsafe/wire(j-obj([f3.maybe/map(fn(y) ("workDoneToken", unsafe/wire-json(progress-token/encode(y)))), Just(("textDocument", unsafe/wire-json(text-document-identifier/encode(f0)))), Just(("position", unsafe/wire-json(position/encode(f1)))), Just(("newName", JSString(f2)))]))
 
-// Registration options for a RenameRequest.
-pub type json-rename-registration-options
-pub alias rename-registration-options = t-json<json-rename-registration-options>
+pub fun rename-registration-options/encode(x: rename-registration-options): div wire
+  lazy match x
+    RenameRegistrationOptionsWire(w) -> w
+    _ -> match x
+      RenameRegistrationOptions(f0, f1, f2) -> unsafe/wire(j-obj([Just(("documentSelector", (match f0 { Just(x0) -> JSList(x0.list/map(fn(x1) unsafe/wire-json(document-filter/encode(x1)))); Nothing -> JSNull }))), f1.maybe/map(fn(y) ("workDoneProgress", JSBool(y))), f2.maybe/map(fn(y) ("prepareProvider", JSBool(y)))]))
 
-pub type json-prepare-rename-params
-pub alias prepare-rename-params = t-json<json-prepare-rename-params>
-
-pub fun range-placeholder(range: range, placeholder: string): range-placeholder
-  unsafe/t-json(j-obj([Just(("range", unsafe/json(range))), Just(("placeholder", JSString(placeholder)))]))
-
-pub fun range-placeholder/range(v: range-placeholder): range
-  unsafe/t-json(j-req(unsafe/json(v), "range"))
-pub fun range-placeholder/placeholder(v: range-placeholder): string
-  j-string(j-req(unsafe/json(v), "placeholder"))
-
-pub fun default-behavior(default-behavior: bool): default-behavior
-  unsafe/t-json(j-obj([Just(("defaultBehavior", JSBool(default-behavior)))]))
-
-pub fun default-behavior/default-behavior(v: default-behavior): bool
-  j-bool(j-req(unsafe/json(v), "defaultBehavior"))
-
-pub fun range/prepare-rename-result(x: range): prepare-rename-result
-  unsafe/t-json(unsafe/json(x))
-pub fun range-placeholder/prepare-rename-result(x: range-placeholder): prepare-rename-result
-  unsafe/t-json(unsafe/json(x))
-pub fun default-behavior/prepare-rename-result(x: default-behavior): prepare-rename-result
-  unsafe/t-json(unsafe/json(x))
-
-// The alternative a `prepare-rename-result` holds.
-pub type prepare-rename-result-view
-  prepare-rename-result/Range(range: range)
-  prepare-rename-result/RangePlaceholder(range-placeholder: range-placeholder)
-  prepare-rename-result/DefaultBehavior(default-behavior: default-behavior)
-
-pub fun prepare-rename-result/view(v: prepare-rename-result): prepare-rename-result-view
-  val j = unsafe/json(v)
-  if conforms(j, shape-range) then prepare-rename-result/Range(unsafe/t-json(j))
-  elif conforms(j, shape-range-placeholder) then prepare-rename-result/RangePlaceholder(unsafe/t-json(j))
-  else prepare-rename-result/DefaultBehavior(unsafe/t-json(j))
-
-pub fun prepare-rename-result/cases(v: prepare-rename-result, range: range -> e a, range-placeholder: range-placeholder -> e a, default-behavior: default-behavior -> e a): e a
-  match v.view
-    prepare-rename-result/Range(x) -> range(x)
-    prepare-rename-result/RangePlaceholder(x) -> range-placeholder(x)
-    prepare-rename-result/DefaultBehavior(x) -> default-behavior(x)
-
-pub fun prepare-rename-result/as-range(v: prepare-rename-result): maybe<range>
-  match v.view { prepare-rename-result/Range(x) -> Just(x); _ -> Nothing }
-pub fun prepare-rename-result/as-range-placeholder(v: prepare-rename-result): maybe<range-placeholder>
-  match v.view { prepare-rename-result/RangePlaceholder(x) -> Just(x); _ -> Nothing }
-pub fun prepare-rename-result/as-default-behavior(v: prepare-rename-result): maybe<default-behavior>
-  match v.view { prepare-rename-result/DefaultBehavior(x) -> Just(x); _ -> Nothing }
-
-// The parameters of a RenameRequest.
-pub fun rename-params(text-document: text-document-identifier, position: position, new-name: string, work-done-token: maybe<progress-token> = Nothing): rename-params
-  unsafe/t-json(j-obj([work-done-token.maybe/map(fn(y) ("workDoneToken", unsafe/json(y))), Just(("textDocument", unsafe/json(text-document))), Just(("position", unsafe/json(position))), Just(("newName", JSString(new-name)))]))
-
-// An optional token that a server can use to report work done progress.
-pub fun rename-params/work-done-token(v: rename-params): maybe<progress-token>
-  j-opt(unsafe/json(v), "workDoneToken", fn(x0) conforms(x0, shape-progress-token), fn(y) unsafe/t-json(y))
-// The document to rename.
-pub fun rename-params/text-document(v: rename-params): text-document-identifier
-  unsafe/t-json(j-req(unsafe/json(v), "textDocument"))
-// The position at which this request was sent.
-pub fun rename-params/position(v: rename-params): position
-  unsafe/t-json(j-req(unsafe/json(v), "position"))
-// The new name of the symbol. If the given name is not valid the request must return a ResponseError with an appropriate message set.
-pub fun rename-params/new-name(v: rename-params): string
-  j-string(j-req(unsafe/json(v), "newName"))
-
-// Registration options for a RenameRequest.
-pub fun rename-registration-options(document-selector: maybe<document-selector>, work-done-progress: maybe<bool> = Nothing, prepare-provider: maybe<bool> = Nothing): rename-registration-options
-  unsafe/t-json(j-obj([Just(("documentSelector", (match document-selector { Just(x0) -> JSList(x0.list/map(fn(x1) unsafe/json(x1))); Nothing -> JSNull }))), work-done-progress.maybe/map(fn(y) ("workDoneProgress", JSBool(y))), prepare-provider.maybe/map(fn(y) ("prepareProvider", JSBool(y)))]))
-
-// A document selector to identify the scope of the registration. If set to null the document selector provided on the client side will be used.
-pub fun rename-registration-options/document-selector(v: rename-registration-options): maybe<document-selector>
-  (if j-is-null(j-req(unsafe/json(v), "documentSelector")) then Nothing else Just(j-list(j-req(unsafe/json(v), "documentSelector")).list/map(fn(x0) unsafe/t-json(x0))))
-pub fun rename-registration-options/work-done-progress(v: rename-registration-options): maybe<bool>
-  j-opt(unsafe/json(v), "workDoneProgress", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
-// Renames should be checked and tested before being executed.
-pub fun rename-registration-options/prepare-provider(v: rename-registration-options): maybe<bool>
-  j-opt(unsafe/json(v), "prepareProvider", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
-
-pub fun prepare-rename-params(text-document: text-document-identifier, position: position, work-done-token: maybe<progress-token> = Nothing): prepare-rename-params
-  unsafe/t-json(j-obj([Just(("textDocument", unsafe/json(text-document))), Just(("position", unsafe/json(position))), work-done-token.maybe/map(fn(y) ("workDoneToken", unsafe/json(y)))]))
-
-// The text document.
-pub fun prepare-rename-params/text-document(v: prepare-rename-params): text-document-identifier
-  unsafe/t-json(j-req(unsafe/json(v), "textDocument"))
-// The position inside the text document.
-pub fun prepare-rename-params/position(v: prepare-rename-params): position
-  unsafe/t-json(j-req(unsafe/json(v), "position"))
-// An optional token that a server can use to report work done progress.
-pub fun prepare-rename-params/work-done-token(v: prepare-rename-params): maybe<progress-token>
-  j-opt(unsafe/json(v), "workDoneToken", fn(x0) conforms(x0, shape-progress-token), fn(y) unsafe/t-json(y))
+pub fun prepare-rename-params/encode(x: prepare-rename-params): div wire
+  lazy match x
+    PrepareRenameParamsWire(w) -> w
+    _ -> match x
+      PrepareRenameParams(f0, f1, f2) -> unsafe/wire(j-obj([Just(("textDocument", unsafe/wire-json(text-document-identifier/encode(f0)))), Just(("position", unsafe/wire-json(position/encode(f1)))), f2.maybe/map(fn(y) ("workDoneToken", unsafe/wire-json(progress-token/encode(y))))]))
 
 // A request to rename a symbol.
 pub val text-document-rename : request<rename-params, maybe<workspace-edit>> =
   unsafe/request("textDocument/rename",
-    fn(j) if conforms(j, shape-rename-params) then Just(unsafe/t-json(j)) else Nothing,
-    fn(x) unsafe/json(x),
-    fn(j) if conforms(j, SNullable(shape-workspace-edit)) then Just((if j-is-null(j) then Nothing else Just(unsafe/t-json(j)))) else Nothing,
-    fn(x) (match x { Just(x0) -> unsafe/json(x0); Nothing -> JSNull }))
+    fn(j) if conforms(j, shape-rename-params) then Just(RenameParamsWire(unsafe/wire(j))) else Nothing,
+    fn(x) pretend-no-div(fn() unsafe/wire-json(rename-params/encode(x))),
+    fn(j) if conforms(j, SNullable(shape-workspace-edit)) then Just((if j-is-null(j) then Nothing else Just(WorkspaceEditWire(unsafe/wire(j))))) else Nothing,
+    fn(x) pretend-no-div(fn() (match x { Just(x0) -> unsafe/wire-json(workspace-edit/encode(x0)); Nothing -> JSNull })))
 
 // A request to test and perform the setup necessary for a rename.
 pub val text-document-prepare-rename : request<prepare-rename-params, maybe<prepare-rename-result>> =
   unsafe/request("textDocument/prepareRename",
-    fn(j) if conforms(j, shape-prepare-rename-params) then Just(unsafe/t-json(j)) else Nothing,
-    fn(x) unsafe/json(x),
-    fn(j) if conforms(j, SNullable(shape-prepare-rename-result)) then Just((if j-is-null(j) then Nothing else Just(unsafe/t-json(j)))) else Nothing,
-    fn(x) (match x { Just(x0) -> unsafe/json(x0); Nothing -> JSNull }))
+    fn(j) if conforms(j, shape-prepare-rename-params) then Just(PrepareRenameParamsWire(unsafe/wire(j))) else Nothing,
+    fn(x) pretend-no-div(fn() unsafe/wire-json(prepare-rename-params/encode(x))),
+    fn(j) if conforms(j, SNullable(shape-prepare-rename-result)) then Just((if j-is-null(j) then Nothing else Just(PrepareRenameResultWire(unsafe/wire(j))))) else Nothing,
+    fn(x) pretend-no-div(fn() (match x { Just(x0) -> unsafe/wire-json(prepare-rename-result/encode(x0)); Nothing -> JSNull })))
 

@@ -10,267 +10,97 @@
 
 module lsp/protocol/basic/edit
 
+pub import lsp/protocol/types/basic/edit
 pub import lsp/t-json
 pub import std/num/float64
 pub import lsp/message
 pub import lsp/protocol/basic/text-document
 pub import lsp/protocol/basic/general
+import std/core/undiv
 import lsp/internal/codec
 import lsp/protocol/internal/validate
 
-pub type json-document-changes
-pub alias document-changes = t-json<json-document-changes>
+pub fun document-changes/encode(x: document-changes): div wire
+  lazy match x
+    DocumentChangesWire(w) -> w
+    _ -> match x
+      document-changes/RenameFile(y) -> rename-file/encode(y)
+      document-changes/CreateFile(y) -> create-file/encode(y)
+      document-changes/DeleteFile(y) -> delete-file/encode(y)
+      document-changes/TextDocumentEdit(y) -> text-document-edit/encode(y)
+      document-changes/Unknown(y) -> unsafe/wire(unsafe/json(y))
 
-// A workspace edit represents changes to many resources managed in the workspace. The edit should either provide `changes` or `documentChanges`. If documentChanges are present they are preferred over `changes` if the client can handle versioned document edits.
-pub type json-workspace-edit
-pub alias workspace-edit = t-json<json-workspace-edit>
+pub fun workspace-edit/encode(x: workspace-edit): div wire
+  lazy match x
+    WorkspaceEditWire(w) -> w
+    _ -> match x
+      WorkspaceEdit(f0, f1, f2) -> unsafe/wire(j-obj([f0.maybe/map(fn(y) ("changes", JSObj(y.list/map(fn((k0, x0)) (k0, JSList(x0.list/map(fn(x1) unsafe/wire-json(text-edit/encode(x1))))))))), f1.maybe/map(fn(y) ("documentChanges", JSList(y.list/map(fn(x0) unsafe/wire-json(document-changes/encode(x0)))))), f2.maybe/map(fn(y) ("changeAnnotations", JSObj(y.list/map(fn((k0, x0)) (k0, unsafe/wire-json(change-annotation/encode(x0)))))))]))
 
-// A text edit applicable to a text document.
-pub type json-text-edit
-pub alias text-edit = t-json<json-text-edit>
+pub fun text-edit/encode(x: text-edit): div wire
+  lazy match x
+    TextEditWire(w) -> w
+    _ -> match x
+      TextEdit(f0, f1) -> unsafe/wire(j-obj([Just(("range", unsafe/wire-json(range/encode(f0)))), Just(("newText", JSString(f1)))]))
 
-pub type json-edits
-pub alias edits = t-json<json-edits>
+pub fun edits/encode(x: edits): div wire
+  lazy match x
+    EditsWire(w) -> w
+    _ -> match x
+      edits/AnnotatedTextEdit(y) -> annotated-text-edit/encode(y)
+      edits/TextEdit(y) -> text-edit/encode(y)
+      edits/Unknown(y) -> unsafe/wire(unsafe/json(y))
 
-// Describes textual changes on a text document. A TextDocumentEdit describes all changes on a document version Si and after they are applied move the document to version Si+1. So the creator of a TextDocumentEdit doesn't need to sort the array of edits or do any kind of ordering. However the edits must be non overlapping.
-pub type json-text-document-edit
-pub alias text-document-edit = t-json<json-text-document-edit>
+pub fun text-document-edit/encode(x: text-document-edit): div wire
+  lazy match x
+    TextDocumentEditWire(w) -> w
+    _ -> match x
+      TextDocumentEdit(f0, f1) -> unsafe/wire(j-obj([Just(("textDocument", unsafe/wire-json(optional-versioned-text-document-identifier/encode(f0)))), Just(("edits", JSList(f1.list/map(fn(x0) unsafe/wire-json(edits/encode(x0))))))]))
 
-// Create file operation.
-pub type json-create-file
-pub alias create-file = t-json<json-create-file>
+pub fun create-file/encode(x: create-file): div wire
+  lazy match x
+    CreateFileWire(w) -> w
+    _ -> match x
+      CreateFile(f0, f1, f2) -> unsafe/wire(j-obj([f1.maybe/map(fn(y) ("annotationId", JSString(y))), Just(("kind", JSString("create"))), Just(("uri", JSString(f0))), f2.maybe/map(fn(y) ("options", unsafe/wire-json(create-file-options/encode(y))))]))
 
-// Rename file operation
-pub type json-rename-file
-pub alias rename-file = t-json<json-rename-file>
+pub fun rename-file/encode(x: rename-file): div wire
+  lazy match x
+    RenameFileWire(w) -> w
+    _ -> match x
+      RenameFile(f0, f1, f2, f3) -> unsafe/wire(j-obj([f2.maybe/map(fn(y) ("annotationId", JSString(y))), Just(("kind", JSString("rename"))), Just(("oldUri", JSString(f0))), Just(("newUri", JSString(f1))), f3.maybe/map(fn(y) ("options", unsafe/wire-json(rename-file-options/encode(y))))]))
 
-// Delete file operation
-pub type json-delete-file
-pub alias delete-file = t-json<json-delete-file>
+pub fun delete-file/encode(x: delete-file): div wire
+  lazy match x
+    DeleteFileWire(w) -> w
+    _ -> match x
+      DeleteFile(f0, f1, f2) -> unsafe/wire(j-obj([f1.maybe/map(fn(y) ("annotationId", JSString(y))), Just(("kind", JSString("delete"))), Just(("uri", JSString(f0))), f2.maybe/map(fn(y) ("options", unsafe/wire-json(delete-file-options/encode(y))))]))
 
-// Additional information that describes document changes.
-pub type json-change-annotation
-pub alias change-annotation = t-json<json-change-annotation>
+pub fun change-annotation/encode(x: change-annotation): div wire
+  lazy match x
+    ChangeAnnotationWire(w) -> w
+    _ -> match x
+      ChangeAnnotation(f0, f1, f2) -> unsafe/wire(j-obj([Just(("label", JSString(f0))), f1.maybe/map(fn(y) ("needsConfirmation", JSBool(y))), f2.maybe/map(fn(y) ("description", JSString(y)))]))
 
-// A special text edit with an additional change annotation.
-pub type json-annotated-text-edit
-pub alias annotated-text-edit = t-json<json-annotated-text-edit>
+pub fun annotated-text-edit/encode(x: annotated-text-edit): div wire
+  lazy match x
+    AnnotatedTextEditWire(w) -> w
+    _ -> match x
+      AnnotatedTextEdit(f0, f1, f2) -> unsafe/wire(j-obj([Just(("range", unsafe/wire-json(range/encode(f0)))), Just(("newText", JSString(f1))), Just(("annotationId", JSString(f2)))]))
 
-// Options to create a file.
-pub type json-create-file-options
-pub alias create-file-options = t-json<json-create-file-options>
+pub fun create-file-options/encode(x: create-file-options): div wire
+  lazy match x
+    CreateFileOptionsWire(w) -> w
+    _ -> match x
+      CreateFileOptions(f0, f1) -> unsafe/wire(j-obj([f0.maybe/map(fn(y) ("overwrite", JSBool(y))), f1.maybe/map(fn(y) ("ignoreIfExists", JSBool(y)))]))
 
-// Rename file options
-pub type json-rename-file-options
-pub alias rename-file-options = t-json<json-rename-file-options>
+pub fun rename-file-options/encode(x: rename-file-options): div wire
+  lazy match x
+    RenameFileOptionsWire(w) -> w
+    _ -> match x
+      RenameFileOptions(f0, f1) -> unsafe/wire(j-obj([f0.maybe/map(fn(y) ("overwrite", JSBool(y))), f1.maybe/map(fn(y) ("ignoreIfExists", JSBool(y)))]))
 
-// Delete file options
-pub type json-delete-file-options
-pub alias delete-file-options = t-json<json-delete-file-options>
-
-pub fun rename-file/document-changes(x: rename-file): document-changes
-  unsafe/t-json(unsafe/json(x))
-pub fun create-file/document-changes(x: create-file): document-changes
-  unsafe/t-json(unsafe/json(x))
-pub fun delete-file/document-changes(x: delete-file): document-changes
-  unsafe/t-json(unsafe/json(x))
-pub fun text-document-edit/document-changes(x: text-document-edit): document-changes
-  unsafe/t-json(unsafe/json(x))
-
-// The alternative a `document-changes` holds.
-pub type document-changes-view
-  document-changes/RenameFile(rename-file: rename-file)
-  document-changes/CreateFile(create-file: create-file)
-  document-changes/DeleteFile(delete-file: delete-file)
-  document-changes/TextDocumentEdit(text-document-edit: text-document-edit)
-
-pub fun document-changes/view(v: document-changes): document-changes-view
-  val j = unsafe/json(v)
-  if conforms(j, shape-rename-file) then document-changes/RenameFile(unsafe/t-json(j))
-  elif conforms(j, shape-create-file) then document-changes/CreateFile(unsafe/t-json(j))
-  elif conforms(j, shape-delete-file) then document-changes/DeleteFile(unsafe/t-json(j))
-  else document-changes/TextDocumentEdit(unsafe/t-json(j))
-
-pub fun document-changes/cases(v: document-changes, rename-file: rename-file -> e a, create-file: create-file -> e a, delete-file: delete-file -> e a, text-document-edit: text-document-edit -> e a): e a
-  match v.view
-    document-changes/RenameFile(x) -> rename-file(x)
-    document-changes/CreateFile(x) -> create-file(x)
-    document-changes/DeleteFile(x) -> delete-file(x)
-    document-changes/TextDocumentEdit(x) -> text-document-edit(x)
-
-pub fun document-changes/as-rename-file(v: document-changes): maybe<rename-file>
-  match v.view { document-changes/RenameFile(x) -> Just(x); _ -> Nothing }
-pub fun document-changes/as-create-file(v: document-changes): maybe<create-file>
-  match v.view { document-changes/CreateFile(x) -> Just(x); _ -> Nothing }
-pub fun document-changes/as-delete-file(v: document-changes): maybe<delete-file>
-  match v.view { document-changes/DeleteFile(x) -> Just(x); _ -> Nothing }
-pub fun document-changes/as-text-document-edit(v: document-changes): maybe<text-document-edit>
-  match v.view { document-changes/TextDocumentEdit(x) -> Just(x); _ -> Nothing }
-
-// A workspace edit represents changes to many resources managed in the workspace. The edit should either provide `changes` or `documentChanges`. If documentChanges are present they are preferred over `changes` if the client can handle versioned document edits.
-pub fun workspace-edit(changes: maybe<list<(string, list<text-edit>)>> = Nothing, document-changes: maybe<list<document-changes>> = Nothing, change-annotations: maybe<list<(string, change-annotation)>> = Nothing): workspace-edit
-  unsafe/t-json(j-obj([changes.maybe/map(fn(y) ("changes", JSObj(y.list/map(fn((k0, x0)) (k0, JSList(x0.list/map(fn(x1) unsafe/json(x1)))))))), document-changes.maybe/map(fn(y) ("documentChanges", JSList(y.list/map(fn(x0) unsafe/json(x0))))), change-annotations.maybe/map(fn(y) ("changeAnnotations", JSObj(y.list/map(fn((k0, x0)) (k0, unsafe/json(x0))))))]))
-
-// Holds changes to existing resources.
-pub fun workspace-edit/changes(v: workspace-edit): maybe<list<(string, list<text-edit>)>>
-  j-opt(unsafe/json(v), "changes", fn(x0) conforms(x0, SMap(SList(shape-text-edit))), fn(y) j-fields(y).list/map(fn((k0, x0)) (k0, j-list(x0).list/map(fn(x1) unsafe/t-json(x1)))))
-// Depending on the client capability `workspace.workspaceEdit.resourceOperations` document changes are either an array of `TextDocumentEdit`s to express changes to n different text documents where each text document edit addresses a specific version of a text document. Or it can contain above `TextDocumentEdit`s mixed with create, rename and delete file / folder operations.
-pub fun workspace-edit/document-changes(v: workspace-edit): maybe<list<document-changes>>
-  j-opt(unsafe/json(v), "documentChanges", fn(x0) conforms(x0, SList(shape-document-changes)), fn(y) j-list(y).list/map(fn(x0) unsafe/t-json(x0)))
-// A map of change annotations that can be referenced in `AnnotatedTextEdit`s or create, rename and delete file / folder operations.
-pub fun workspace-edit/change-annotations(v: workspace-edit): maybe<list<(string, change-annotation)>>
-  j-opt(unsafe/json(v), "changeAnnotations", fn(x0) conforms(x0, SMap(shape-change-annotation)), fn(y) j-fields(y).list/map(fn((k0, x0)) (k0, unsafe/t-json(x0))))
-
-// A text edit applicable to a text document.
-pub fun text-edit(range: range, new-text: string): text-edit
-  unsafe/t-json(j-obj([Just(("range", unsafe/json(range))), Just(("newText", JSString(new-text)))]))
-
-// The range of the text document to be manipulated. To insert text into a document create a range where start === end.
-pub fun text-edit/range(v: text-edit): range
-  unsafe/t-json(j-req(unsafe/json(v), "range"))
-// The string to be inserted. For delete operations use an empty string.
-pub fun text-edit/new-text(v: text-edit): string
-  j-string(j-req(unsafe/json(v), "newText"))
-
-pub fun annotated-text-edit/edits(x: annotated-text-edit): edits
-  unsafe/t-json(unsafe/json(x))
-pub fun text-edit/edits(x: text-edit): edits
-  unsafe/t-json(unsafe/json(x))
-
-// The alternative a `edits` holds.
-pub type edits-view
-  edits/AnnotatedTextEdit(annotated-text-edit: annotated-text-edit)
-  edits/TextEdit(text-edit: text-edit)
-
-pub fun edits/view(v: edits): edits-view
-  val j = unsafe/json(v)
-  if conforms(j, shape-annotated-text-edit) then edits/AnnotatedTextEdit(unsafe/t-json(j))
-  else edits/TextEdit(unsafe/t-json(j))
-
-pub fun edits/cases(v: edits, annotated-text-edit: annotated-text-edit -> e a, text-edit: text-edit -> e a): e a
-  match v.view
-    edits/AnnotatedTextEdit(x) -> annotated-text-edit(x)
-    edits/TextEdit(x) -> text-edit(x)
-
-pub fun edits/as-annotated-text-edit(v: edits): maybe<annotated-text-edit>
-  match v.view { edits/AnnotatedTextEdit(x) -> Just(x); _ -> Nothing }
-pub fun edits/as-text-edit(v: edits): maybe<text-edit>
-  match v.view { edits/TextEdit(x) -> Just(x); _ -> Nothing }
-
-// Describes textual changes on a text document. A TextDocumentEdit describes all changes on a document version Si and after they are applied move the document to version Si+1. So the creator of a TextDocumentEdit doesn't need to sort the array of edits or do any kind of ordering. However the edits must be non overlapping.
-pub fun text-document-edit(text-document: optional-versioned-text-document-identifier, edits: list<edits>): text-document-edit
-  unsafe/t-json(j-obj([Just(("textDocument", unsafe/json(text-document))), Just(("edits", JSList(edits.list/map(fn(x0) unsafe/json(x0)))))]))
-
-// The text document to change.
-pub fun text-document-edit/text-document(v: text-document-edit): optional-versioned-text-document-identifier
-  unsafe/t-json(j-req(unsafe/json(v), "textDocument"))
-// The edits to be applied.
-pub fun text-document-edit/edits(v: text-document-edit): list<edits>
-  j-list(j-req(unsafe/json(v), "edits")).list/map(fn(x0) unsafe/t-json(x0))
-
-// Create file operation.
-pub fun create-file(uri: string, annotation-id: maybe<change-annotation-identifier> = Nothing, options: maybe<create-file-options> = Nothing): create-file
-  unsafe/t-json(j-obj([annotation-id.maybe/map(fn(y) ("annotationId", JSString(y))), Just(("kind", JSString("create"))), Just(("uri", JSString(uri))), options.maybe/map(fn(y) ("options", unsafe/json(y)))]))
-
-// An optional annotation identifier describing the operation.
-pub fun create-file/annotation-id(v: create-file): maybe<change-annotation-identifier>
-  j-opt(unsafe/json(v), "annotationId", fn(x0) conforms(x0, SString), fn(y) j-string(y))
-// The resource to create.
-pub fun create-file/uri(v: create-file): string
-  j-string(j-req(unsafe/json(v), "uri"))
-// Additional options
-pub fun create-file/options(v: create-file): maybe<create-file-options>
-  j-opt(unsafe/json(v), "options", fn(x0) conforms(x0, shape-create-file-options), fn(y) unsafe/t-json(y))
-
-// Rename file operation
-pub fun rename-file(old-uri: string, new-uri: string, annotation-id: maybe<change-annotation-identifier> = Nothing, options: maybe<rename-file-options> = Nothing): rename-file
-  unsafe/t-json(j-obj([annotation-id.maybe/map(fn(y) ("annotationId", JSString(y))), Just(("kind", JSString("rename"))), Just(("oldUri", JSString(old-uri))), Just(("newUri", JSString(new-uri))), options.maybe/map(fn(y) ("options", unsafe/json(y)))]))
-
-// An optional annotation identifier describing the operation.
-pub fun rename-file/annotation-id(v: rename-file): maybe<change-annotation-identifier>
-  j-opt(unsafe/json(v), "annotationId", fn(x0) conforms(x0, SString), fn(y) j-string(y))
-// The old (existing) location.
-pub fun rename-file/old-uri(v: rename-file): string
-  j-string(j-req(unsafe/json(v), "oldUri"))
-// The new location.
-pub fun rename-file/new-uri(v: rename-file): string
-  j-string(j-req(unsafe/json(v), "newUri"))
-// Rename options.
-pub fun rename-file/options(v: rename-file): maybe<rename-file-options>
-  j-opt(unsafe/json(v), "options", fn(x0) conforms(x0, shape-rename-file-options), fn(y) unsafe/t-json(y))
-
-// Delete file operation
-pub fun delete-file(uri: string, annotation-id: maybe<change-annotation-identifier> = Nothing, options: maybe<delete-file-options> = Nothing): delete-file
-  unsafe/t-json(j-obj([annotation-id.maybe/map(fn(y) ("annotationId", JSString(y))), Just(("kind", JSString("delete"))), Just(("uri", JSString(uri))), options.maybe/map(fn(y) ("options", unsafe/json(y)))]))
-
-// An optional annotation identifier describing the operation.
-pub fun delete-file/annotation-id(v: delete-file): maybe<change-annotation-identifier>
-  j-opt(unsafe/json(v), "annotationId", fn(x0) conforms(x0, SString), fn(y) j-string(y))
-// The file to delete.
-pub fun delete-file/uri(v: delete-file): string
-  j-string(j-req(unsafe/json(v), "uri"))
-// Delete options.
-pub fun delete-file/options(v: delete-file): maybe<delete-file-options>
-  j-opt(unsafe/json(v), "options", fn(x0) conforms(x0, shape-delete-file-options), fn(y) unsafe/t-json(y))
-
-// Additional information that describes document changes.
-pub fun change-annotation(label: string, needs-confirmation: maybe<bool> = Nothing, description: maybe<string> = Nothing): change-annotation
-  unsafe/t-json(j-obj([Just(("label", JSString(label))), needs-confirmation.maybe/map(fn(y) ("needsConfirmation", JSBool(y))), description.maybe/map(fn(y) ("description", JSString(y)))]))
-
-// A human-readable string describing the actual change. The string is rendered prominent in the user interface.
-pub fun change-annotation/label(v: change-annotation): string
-  j-string(j-req(unsafe/json(v), "label"))
-// A flag which indicates that user confirmation is needed before applying the change.
-pub fun change-annotation/needs-confirmation(v: change-annotation): maybe<bool>
-  j-opt(unsafe/json(v), "needsConfirmation", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
-// A human-readable string which is rendered less prominent in the user interface.
-pub fun change-annotation/description(v: change-annotation): maybe<string>
-  j-opt(unsafe/json(v), "description", fn(x0) conforms(x0, SString), fn(y) j-string(y))
-
-// A special text edit with an additional change annotation.
-pub fun annotated-text-edit(range: range, new-text: string, annotation-id: change-annotation-identifier): annotated-text-edit
-  unsafe/t-json(j-obj([Just(("range", unsafe/json(range))), Just(("newText", JSString(new-text))), Just(("annotationId", JSString(annotation-id)))]))
-
-// The range of the text document to be manipulated. To insert text into a document create a range where start === end.
-pub fun annotated-text-edit/range(v: annotated-text-edit): range
-  unsafe/t-json(j-req(unsafe/json(v), "range"))
-// The string to be inserted. For delete operations use an empty string.
-pub fun annotated-text-edit/new-text(v: annotated-text-edit): string
-  j-string(j-req(unsafe/json(v), "newText"))
-// The actual identifier of the change annotation
-pub fun annotated-text-edit/annotation-id(v: annotated-text-edit): change-annotation-identifier
-  j-string(j-req(unsafe/json(v), "annotationId"))
-
-// Options to create a file.
-pub fun create-file-options(overwrite: maybe<bool> = Nothing, ignore-if-exists: maybe<bool> = Nothing): create-file-options
-  unsafe/t-json(j-obj([overwrite.maybe/map(fn(y) ("overwrite", JSBool(y))), ignore-if-exists.maybe/map(fn(y) ("ignoreIfExists", JSBool(y)))]))
-
-// Overwrite existing file. Overwrite wins over `ignoreIfExists`
-pub fun create-file-options/overwrite(v: create-file-options): maybe<bool>
-  j-opt(unsafe/json(v), "overwrite", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
-// Ignore if exists.
-pub fun create-file-options/ignore-if-exists(v: create-file-options): maybe<bool>
-  j-opt(unsafe/json(v), "ignoreIfExists", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
-
-// Rename file options
-pub fun rename-file-options(overwrite: maybe<bool> = Nothing, ignore-if-exists: maybe<bool> = Nothing): rename-file-options
-  unsafe/t-json(j-obj([overwrite.maybe/map(fn(y) ("overwrite", JSBool(y))), ignore-if-exists.maybe/map(fn(y) ("ignoreIfExists", JSBool(y)))]))
-
-// Overwrite target if existing. Overwrite wins over `ignoreIfExists`
-pub fun rename-file-options/overwrite(v: rename-file-options): maybe<bool>
-  j-opt(unsafe/json(v), "overwrite", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
-// Ignores if target exists.
-pub fun rename-file-options/ignore-if-exists(v: rename-file-options): maybe<bool>
-  j-opt(unsafe/json(v), "ignoreIfExists", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
-
-// Delete file options
-pub fun delete-file-options(recursive: maybe<bool> = Nothing, ignore-if-not-exists: maybe<bool> = Nothing): delete-file-options
-  unsafe/t-json(j-obj([recursive.maybe/map(fn(y) ("recursive", JSBool(y))), ignore-if-not-exists.maybe/map(fn(y) ("ignoreIfNotExists", JSBool(y)))]))
-
-// Delete the content recursively if a folder is denoted.
-pub fun delete-file-options/recursive(v: delete-file-options): maybe<bool>
-  j-opt(unsafe/json(v), "recursive", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
-// Ignore the operation if the file doesn't exist.
-pub fun delete-file-options/ignore-if-not-exists(v: delete-file-options): maybe<bool>
-  j-opt(unsafe/json(v), "ignoreIfNotExists", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
+pub fun delete-file-options/encode(x: delete-file-options): div wire
+  lazy match x
+    DeleteFileOptionsWire(w) -> w
+    _ -> match x
+      DeleteFileOptions(f0, f1) -> unsafe/wire(j-obj([f0.maybe/map(fn(y) ("recursive", JSBool(y))), f1.maybe/map(fn(y) ("ignoreIfNotExists", JSBool(y)))]))
 

@@ -10,180 +10,80 @@
 
 module lsp/protocol/diagnostics
 
+pub import lsp/protocol/types/diagnostics
 pub import lsp/t-json
 pub import std/num/float64
 pub import lsp/message
 pub import lsp/protocol/basic
+import std/core/undiv
 import lsp/internal/codec
 import lsp/protocol/internal/validate
 
-// The result of a document diagnostic pull request. A report can either be a full report containing all diagnostics for the requested document or an unchanged report indicating that nothing has changed in terms of diagnostics in comparison to the last pull request.
-pub type json-document-diagnostic-report
-pub alias document-diagnostic-report = t-json<json-document-diagnostic-report>
+pub fun document-diagnostic-report/encode(x: document-diagnostic-report): div wire
+  lazy match x
+    DocumentDiagnosticReportWire(w) -> w
+    _ -> match x
+      document-diagnostic-report/Full(y) -> related-full-document-diagnostic-report/encode(y)
+      document-diagnostic-report/Unchanged(y) -> related-unchanged-document-diagnostic-report/encode(y)
+      document-diagnostic-report/Unknown(y) -> unsafe/wire(unsafe/json(y))
 
-// Parameters of the document diagnostic request.
-pub type json-document-diagnostic-params
-pub alias document-diagnostic-params = t-json<json-document-diagnostic-params>
+pub fun document-diagnostic-params/encode(x: document-diagnostic-params): div wire
+  lazy match x
+    DocumentDiagnosticParamsWire(w) -> w
+    _ -> match x
+      DocumentDiagnosticParams(f0, f1, f2, f3, f4) -> unsafe/wire(j-obj([f1.maybe/map(fn(y) ("workDoneToken", unsafe/wire-json(progress-token/encode(y)))), f2.maybe/map(fn(y) ("partialResultToken", unsafe/wire-json(progress-token/encode(y)))), Just(("textDocument", unsafe/wire-json(text-document-identifier/encode(f0)))), f3.maybe/map(fn(y) ("identifier", JSString(y))), f4.maybe/map(fn(y) ("previousResultId", JSString(y)))]))
 
-// Parameters of the workspace diagnostic request.
-pub type json-workspace-diagnostic-params
-pub alias workspace-diagnostic-params = t-json<json-workspace-diagnostic-params>
+pub fun workspace-diagnostic-params/encode(x: workspace-diagnostic-params): div wire
+  lazy match x
+    WorkspaceDiagnosticParamsWire(w) -> w
+    _ -> match x
+      WorkspaceDiagnosticParams(f0, f1, f2, f3) -> unsafe/wire(j-obj([f1.maybe/map(fn(y) ("workDoneToken", unsafe/wire-json(progress-token/encode(y)))), f2.maybe/map(fn(y) ("partialResultToken", unsafe/wire-json(progress-token/encode(y)))), f3.maybe/map(fn(y) ("identifier", JSString(y))), Just(("previousResultIds", JSList(f0.list/map(fn(x0) unsafe/wire-json(previous-result-id/encode(x0))))))]))
 
-// A workspace diagnostic report.
-pub type json-workspace-diagnostic-report
-pub alias workspace-diagnostic-report = t-json<json-workspace-diagnostic-report>
+pub fun workspace-diagnostic-report/encode(x: workspace-diagnostic-report): div wire
+  lazy match x
+    WorkspaceDiagnosticReportWire(w) -> w
+    _ -> match x
+      WorkspaceDiagnosticReport(f0) -> unsafe/wire(j-obj([Just(("items", JSList(f0.list/map(fn(x0) unsafe/wire-json(workspace-document-diagnostic-report/encode(x0))))))]))
 
-// The publish diagnostic notification's parameters.
-pub type json-publish-diagnostics-params
-pub alias publish-diagnostics-params = t-json<json-publish-diagnostics-params>
+pub fun publish-diagnostics-params/encode(x: publish-diagnostics-params): div wire
+  lazy match x
+    PublishDiagnosticsParamsWire(w) -> w
+    _ -> match x
+      PublishDiagnosticsParams(f0, f1, f2) -> unsafe/wire(j-obj([Just(("uri", JSString(f0))), f2.maybe/map(fn(y) ("version", JSInt(y))), Just(("diagnostics", JSList(f1.list/map(fn(x0) unsafe/wire-json(diagnostic/encode(x0))))))]))
 
-// A full diagnostic report with a set of related documents.
-pub type json-related-full-document-diagnostic-report
-pub alias related-full-document-diagnostic-report = t-json<json-related-full-document-diagnostic-report>
+pub fun related-full-document-diagnostic-report/encode(x: related-full-document-diagnostic-report): div wire
+  lazy match x
+    RelatedFullDocumentDiagnosticReportWire(w) -> w
+    _ -> match x
+      RelatedFullDocumentDiagnosticReport(f0, f1, f2) -> unsafe/wire(j-obj([Just(("kind", JSString("full"))), f1.maybe/map(fn(y) ("resultId", JSString(y))), Just(("items", JSList(f0.list/map(fn(x0) unsafe/wire-json(diagnostic/encode(x0)))))), f2.maybe/map(fn(y) ("relatedDocuments", JSObj(y.list/map(fn((k0, x0)) (k0, unsafe/wire-json(related-documents/encode(x0)))))))]))
 
-// An unchanged diagnostic report with a set of related documents.
-pub type json-related-unchanged-document-diagnostic-report
-pub alias related-unchanged-document-diagnostic-report = t-json<json-related-unchanged-document-diagnostic-report>
+pub fun related-unchanged-document-diagnostic-report/encode(x: related-unchanged-document-diagnostic-report): div wire
+  lazy match x
+    RelatedUnchangedDocumentDiagnosticReportWire(w) -> w
+    _ -> match x
+      RelatedUnchangedDocumentDiagnosticReport(f0, f1) -> unsafe/wire(j-obj([Just(("kind", JSString("unchanged"))), Just(("resultId", JSString(f0))), f1.maybe/map(fn(y) ("relatedDocuments", JSObj(y.list/map(fn((k0, x0)) (k0, unsafe/wire-json(related-documents/encode(x0)))))))]))
 
-// A previous result id in a workspace pull request.
-pub type json-previous-result-id
-pub alias previous-result-id = t-json<json-previous-result-id>
-
-// The result of a document diagnostic pull request. A report can either be a full report containing all diagnostics for the requested document or an unchanged report indicating that nothing has changed in terms of diagnostics in comparison to the last pull request.
-pub fun full/document-diagnostic-report(x: related-full-document-diagnostic-report): document-diagnostic-report
-  unsafe/t-json(unsafe/json(x))
-pub fun unchanged/document-diagnostic-report(x: related-unchanged-document-diagnostic-report): document-diagnostic-report
-  unsafe/t-json(unsafe/json(x))
-
-// The alternative a `document-diagnostic-report` holds.
-pub type document-diagnostic-report-view
-  document-diagnostic-report/Full(full: related-full-document-diagnostic-report)
-  document-diagnostic-report/Unchanged(unchanged: related-unchanged-document-diagnostic-report)
-
-pub fun document-diagnostic-report/view(v: document-diagnostic-report): document-diagnostic-report-view
-  val j = unsafe/json(v)
-  if conforms(j, shape-related-full-document-diagnostic-report) then document-diagnostic-report/Full(unsafe/t-json(j))
-  else document-diagnostic-report/Unchanged(unsafe/t-json(j))
-
-pub fun document-diagnostic-report/cases(v: document-diagnostic-report, full: related-full-document-diagnostic-report -> e a, unchanged: related-unchanged-document-diagnostic-report -> e a): e a
-  match v.view
-    document-diagnostic-report/Full(x) -> full(x)
-    document-diagnostic-report/Unchanged(x) -> unchanged(x)
-
-pub fun document-diagnostic-report/as-full(v: document-diagnostic-report): maybe<related-full-document-diagnostic-report>
-  match v.view { document-diagnostic-report/Full(x) -> Just(x); _ -> Nothing }
-pub fun document-diagnostic-report/as-unchanged(v: document-diagnostic-report): maybe<related-unchanged-document-diagnostic-report>
-  match v.view { document-diagnostic-report/Unchanged(x) -> Just(x); _ -> Nothing }
-
-// Parameters of the document diagnostic request.
-pub fun document-diagnostic-params(text-document: text-document-identifier, work-done-token: maybe<progress-token> = Nothing, partial-result-token: maybe<progress-token> = Nothing, identifier: maybe<string> = Nothing, previous-result-id: maybe<string> = Nothing): document-diagnostic-params
-  unsafe/t-json(j-obj([work-done-token.maybe/map(fn(y) ("workDoneToken", unsafe/json(y))), partial-result-token.maybe/map(fn(y) ("partialResultToken", unsafe/json(y))), Just(("textDocument", unsafe/json(text-document))), identifier.maybe/map(fn(y) ("identifier", JSString(y))), previous-result-id.maybe/map(fn(y) ("previousResultId", JSString(y)))]))
-
-// An optional token that a server can use to report work done progress.
-pub fun document-diagnostic-params/work-done-token(v: document-diagnostic-params): maybe<progress-token>
-  j-opt(unsafe/json(v), "workDoneToken", fn(x0) conforms(x0, shape-progress-token), fn(y) unsafe/t-json(y))
-// An optional token that a server can use to report partial results (e.g. streaming) to the client.
-pub fun document-diagnostic-params/partial-result-token(v: document-diagnostic-params): maybe<progress-token>
-  j-opt(unsafe/json(v), "partialResultToken", fn(x0) conforms(x0, shape-progress-token), fn(y) unsafe/t-json(y))
-// The text document.
-pub fun document-diagnostic-params/text-document(v: document-diagnostic-params): text-document-identifier
-  unsafe/t-json(j-req(unsafe/json(v), "textDocument"))
-// The additional identifier  provided during registration.
-pub fun document-diagnostic-params/identifier(v: document-diagnostic-params): maybe<string>
-  j-opt(unsafe/json(v), "identifier", fn(x0) conforms(x0, SString), fn(y) j-string(y))
-// The result id of a previous response if provided.
-pub fun document-diagnostic-params/previous-result-id(v: document-diagnostic-params): maybe<string>
-  j-opt(unsafe/json(v), "previousResultId", fn(x0) conforms(x0, SString), fn(y) j-string(y))
-
-// Parameters of the workspace diagnostic request.
-pub fun workspace-diagnostic-params(previous-result-ids: list<previous-result-id>, work-done-token: maybe<progress-token> = Nothing, partial-result-token: maybe<progress-token> = Nothing, identifier: maybe<string> = Nothing): workspace-diagnostic-params
-  unsafe/t-json(j-obj([work-done-token.maybe/map(fn(y) ("workDoneToken", unsafe/json(y))), partial-result-token.maybe/map(fn(y) ("partialResultToken", unsafe/json(y))), identifier.maybe/map(fn(y) ("identifier", JSString(y))), Just(("previousResultIds", JSList(previous-result-ids.list/map(fn(x0) unsafe/json(x0)))))]))
-
-// An optional token that a server can use to report work done progress.
-pub fun workspace-diagnostic-params/work-done-token(v: workspace-diagnostic-params): maybe<progress-token>
-  j-opt(unsafe/json(v), "workDoneToken", fn(x0) conforms(x0, shape-progress-token), fn(y) unsafe/t-json(y))
-// An optional token that a server can use to report partial results (e.g. streaming) to the client.
-pub fun workspace-diagnostic-params/partial-result-token(v: workspace-diagnostic-params): maybe<progress-token>
-  j-opt(unsafe/json(v), "partialResultToken", fn(x0) conforms(x0, shape-progress-token), fn(y) unsafe/t-json(y))
-// The additional identifier provided during registration.
-pub fun workspace-diagnostic-params/identifier(v: workspace-diagnostic-params): maybe<string>
-  j-opt(unsafe/json(v), "identifier", fn(x0) conforms(x0, SString), fn(y) j-string(y))
-// The currently known diagnostic reports with their previous result ids.
-pub fun workspace-diagnostic-params/previous-result-ids(v: workspace-diagnostic-params): list<previous-result-id>
-  j-list(j-req(unsafe/json(v), "previousResultIds")).list/map(fn(x0) unsafe/t-json(x0))
-
-// A workspace diagnostic report.
-pub fun workspace-diagnostic-report(items: list<workspace-document-diagnostic-report>): workspace-diagnostic-report
-  unsafe/t-json(j-obj([Just(("items", JSList(items.list/map(fn(x0) unsafe/json(x0)))))]))
-
-pub fun workspace-diagnostic-report/items(v: workspace-diagnostic-report): list<workspace-document-diagnostic-report>
-  j-list(j-req(unsafe/json(v), "items")).list/map(fn(x0) unsafe/t-json(x0))
-
-// The publish diagnostic notification's parameters.
-pub fun publish-diagnostics-params(uri: string, diagnostics: list<diagnostic>, version: maybe<int> = Nothing): publish-diagnostics-params
-  unsafe/t-json(j-obj([Just(("uri", JSString(uri))), version.maybe/map(fn(y) ("version", JSInt(y))), Just(("diagnostics", JSList(diagnostics.list/map(fn(x0) unsafe/json(x0)))))]))
-
-// The URI for which diagnostic information is reported.
-pub fun publish-diagnostics-params/uri(v: publish-diagnostics-params): string
-  j-string(j-req(unsafe/json(v), "uri"))
-// Optional the version number of the document the diagnostics are published for.
-pub fun publish-diagnostics-params/version(v: publish-diagnostics-params): maybe<int>
-  j-opt(unsafe/json(v), "version", fn(x0) conforms(x0, SInt), fn(y) j-int(y))
-// An array of diagnostic information items.
-pub fun publish-diagnostics-params/diagnostics(v: publish-diagnostics-params): list<diagnostic>
-  j-list(j-req(unsafe/json(v), "diagnostics")).list/map(fn(x0) unsafe/t-json(x0))
-
-// A full diagnostic report with a set of related documents.
-pub fun related-full-document-diagnostic-report(items: list<diagnostic>, result-id: maybe<string> = Nothing, related-documents: maybe<list<(string, related-documents)>> = Nothing): related-full-document-diagnostic-report
-  unsafe/t-json(j-obj([Just(("kind", JSString("full"))), result-id.maybe/map(fn(y) ("resultId", JSString(y))), Just(("items", JSList(items.list/map(fn(x0) unsafe/json(x0))))), related-documents.maybe/map(fn(y) ("relatedDocuments", JSObj(y.list/map(fn((k0, x0)) (k0, unsafe/json(x0))))))]))
-
-// An optional result id. If provided it will be sent on the next diagnostic request for the same document.
-pub fun related-full-document-diagnostic-report/result-id(v: related-full-document-diagnostic-report): maybe<string>
-  j-opt(unsafe/json(v), "resultId", fn(x0) conforms(x0, SString), fn(y) j-string(y))
-// The actual items.
-pub fun related-full-document-diagnostic-report/items(v: related-full-document-diagnostic-report): list<diagnostic>
-  j-list(j-req(unsafe/json(v), "items")).list/map(fn(x0) unsafe/t-json(x0))
-// Diagnostics of related documents. This information is useful in programming languages where code in a file A can generate diagnostics in a file B which A depends on. An example of such a language is C/C++ where marco definitions in a file a.cpp and result in errors in a header file b.hpp.
-pub fun related-full-document-diagnostic-report/related-documents(v: related-full-document-diagnostic-report): maybe<list<(string, related-documents)>>
-  j-opt(unsafe/json(v), "relatedDocuments", fn(x0) conforms(x0, SMap(shape-related-documents)), fn(y) j-fields(y).list/map(fn((k0, x0)) (k0, unsafe/t-json(x0))))
-
-// An unchanged diagnostic report with a set of related documents.
-pub fun related-unchanged-document-diagnostic-report(result-id: string, related-documents: maybe<list<(string, related-documents)>> = Nothing): related-unchanged-document-diagnostic-report
-  unsafe/t-json(j-obj([Just(("kind", JSString("unchanged"))), Just(("resultId", JSString(result-id))), related-documents.maybe/map(fn(y) ("relatedDocuments", JSObj(y.list/map(fn((k0, x0)) (k0, unsafe/json(x0))))))]))
-
-// A result id which will be sent on the next diagnostic request for the same document.
-pub fun related-unchanged-document-diagnostic-report/result-id(v: related-unchanged-document-diagnostic-report): string
-  j-string(j-req(unsafe/json(v), "resultId"))
-// Diagnostics of related documents. This information is useful in programming languages where code in a file A can generate diagnostics in a file B which A depends on. An example of such a language is C/C++ where marco definitions in a file a.cpp and result in errors in a header file b.hpp.
-pub fun related-unchanged-document-diagnostic-report/related-documents(v: related-unchanged-document-diagnostic-report): maybe<list<(string, related-documents)>>
-  j-opt(unsafe/json(v), "relatedDocuments", fn(x0) conforms(x0, SMap(shape-related-documents)), fn(y) j-fields(y).list/map(fn((k0, x0)) (k0, unsafe/t-json(x0))))
-
-// A previous result id in a workspace pull request.
-pub fun previous-result-id(uri: string, value': string): previous-result-id
-  unsafe/t-json(j-obj([Just(("uri", JSString(uri))), Just(("value", JSString(value')))]))
-
-// The URI for which the client knowns a result id.
-pub fun previous-result-id/uri(v: previous-result-id): string
-  j-string(j-req(unsafe/json(v), "uri"))
-// The value of the previous result id.
-pub fun previous-result-id/value'(v: previous-result-id): string
-  j-string(j-req(unsafe/json(v), "value"))
+pub fun previous-result-id/encode(x: previous-result-id): div wire
+  lazy match x
+    PreviousResultIdWire(w) -> w
+    _ -> match x
+      PreviousResultId(f0, f1) -> unsafe/wire(j-obj([Just(("uri", JSString(f0))), Just(("value", JSString(f1)))]))
 
 // The document diagnostic request definition.
 pub val text-document-diagnostic : request<document-diagnostic-params, document-diagnostic-report> =
   unsafe/request("textDocument/diagnostic",
-    fn(j) if conforms(j, shape-document-diagnostic-params) then Just(unsafe/t-json(j)) else Nothing,
-    fn(x) unsafe/json(x),
-    fn(j) if conforms(j, shape-document-diagnostic-report) then Just(unsafe/t-json(j)) else Nothing,
-    fn(x) unsafe/json(x))
+    fn(j) if conforms(j, shape-document-diagnostic-params) then Just(DocumentDiagnosticParamsWire(unsafe/wire(j))) else Nothing,
+    fn(x) pretend-no-div(fn() unsafe/wire-json(document-diagnostic-params/encode(x))),
+    fn(j) if conforms(j, shape-document-diagnostic-report) then Just(DocumentDiagnosticReportWire(unsafe/wire(j))) else Nothing,
+    fn(x) pretend-no-div(fn() unsafe/wire-json(document-diagnostic-report/encode(x))))
 
 // The workspace diagnostic request definition.
 pub val workspace-diagnostic : request<workspace-diagnostic-params, workspace-diagnostic-report> =
   unsafe/request("workspace/diagnostic",
-    fn(j) if conforms(j, shape-workspace-diagnostic-params) then Just(unsafe/t-json(j)) else Nothing,
-    fn(x) unsafe/json(x),
-    fn(j) if conforms(j, shape-workspace-diagnostic-report) then Just(unsafe/t-json(j)) else Nothing,
-    fn(x) unsafe/json(x))
+    fn(j) if conforms(j, shape-workspace-diagnostic-params) then Just(WorkspaceDiagnosticParamsWire(unsafe/wire(j))) else Nothing,
+    fn(x) pretend-no-div(fn() unsafe/wire-json(workspace-diagnostic-params/encode(x))),
+    fn(j) if conforms(j, shape-workspace-diagnostic-report) then Just(WorkspaceDiagnosticReportWire(unsafe/wire(j))) else Nothing,
+    fn(x) pretend-no-div(fn() unsafe/wire-json(workspace-diagnostic-report/encode(x))))
 
 // The diagnostic refresh request definition.
 pub val workspace-diagnostic-refresh : request<(), ()> =
@@ -191,11 +91,11 @@ pub val workspace-diagnostic-refresh : request<(), ()> =
     fn(_) Just(()),
     fn(_) JSNull,
     fn(j) if conforms(j, SNull) then Just(()) else Nothing,
-    fn(x) JSNull)
+    fn(x) pretend-no-div(fn() JSNull))
 
 // Diagnostics notification are sent from the server to the client to signal results of validation runs.
 pub val text-document-publish-diagnostics : notification<publish-diagnostics-params> =
   unsafe/notification("textDocument/publishDiagnostics",
-    fn(j) if conforms(j, shape-publish-diagnostics-params) then Just(unsafe/t-json(j)) else Nothing,
-    fn(x) unsafe/json(x))
+    fn(j) if conforms(j, shape-publish-diagnostics-params) then Just(PublishDiagnosticsParamsWire(unsafe/wire(j))) else Nothing,
+    fn(x) pretend-no-div(fn() unsafe/wire-json(publish-diagnostics-params/encode(x))))
 

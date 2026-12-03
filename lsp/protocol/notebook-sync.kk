@@ -10,272 +10,119 @@
 
 module lsp/protocol/notebook-sync
 
+pub import lsp/protocol/types/notebook-sync
 pub import lsp/t-json
 pub import std/num/float64
 pub import lsp/message
 pub import lsp/protocol/basic
+import std/core/undiv
 import lsp/internal/codec
 import lsp/protocol/internal/validate
 
-// The params sent in an open notebook document notification.
-pub type json-did-open-notebook-document-params
-pub alias did-open-notebook-document-params = t-json<json-did-open-notebook-document-params>
+pub fun did-open-notebook-document-params/encode(x: did-open-notebook-document-params): div wire
+  lazy match x
+    DidOpenNotebookDocumentParamsWire(w) -> w
+    _ -> match x
+      DidOpenNotebookDocumentParams(f0, f1) -> unsafe/wire(j-obj([Just(("notebookDocument", unsafe/wire-json(notebook-document/encode(f0)))), Just(("cellTextDocuments", JSList(f1.list/map(fn(x0) unsafe/wire-json(text-document-item/encode(x0))))))]))
 
-// The params sent in a change notebook document notification.
-pub type json-did-change-notebook-document-params
-pub alias did-change-notebook-document-params = t-json<json-did-change-notebook-document-params>
+pub fun did-change-notebook-document-params/encode(x: did-change-notebook-document-params): div wire
+  lazy match x
+    DidChangeNotebookDocumentParamsWire(w) -> w
+    _ -> match x
+      DidChangeNotebookDocumentParams(f0, f1) -> unsafe/wire(j-obj([Just(("notebookDocument", unsafe/wire-json(versioned-notebook-document-identifier/encode(f0)))), Just(("change", unsafe/wire-json(notebook-document-change-event/encode(f1))))]))
 
-// The params sent in a save notebook document notification.
-pub type json-did-save-notebook-document-params
-pub alias did-save-notebook-document-params = t-json<json-did-save-notebook-document-params>
+pub fun did-save-notebook-document-params/encode(x: did-save-notebook-document-params): div wire
+  lazy match x
+    DidSaveNotebookDocumentParamsWire(w) -> w
+    _ -> match x
+      DidSaveNotebookDocumentParams(f0) -> unsafe/wire(j-obj([Just(("notebookDocument", unsafe/wire-json(notebook-document-identifier/encode(f0))))]))
 
-// The params sent in a close notebook document notification.
-pub type json-did-close-notebook-document-params
-pub alias did-close-notebook-document-params = t-json<json-did-close-notebook-document-params>
+pub fun did-close-notebook-document-params/encode(x: did-close-notebook-document-params): div wire
+  lazy match x
+    DidCloseNotebookDocumentParamsWire(w) -> w
+    _ -> match x
+      DidCloseNotebookDocumentParams(f0, f1) -> unsafe/wire(j-obj([Just(("notebookDocument", unsafe/wire-json(notebook-document-identifier/encode(f0)))), Just(("cellTextDocuments", JSList(f1.list/map(fn(x0) unsafe/wire-json(text-document-identifier/encode(x0))))))]))
 
-// A notebook document.
-pub type json-notebook-document
-pub alias notebook-document = t-json<json-notebook-document>
+pub fun notebook-document/encode(x: notebook-document): div wire
+  lazy match x
+    NotebookDocumentWire(w) -> w
+    _ -> match x
+      NotebookDocument(f0, f1, f2, f3, f4) -> unsafe/wire(j-obj([Just(("uri", JSString(f0))), Just(("notebookType", JSString(f1))), Just(("version", JSInt(f2))), f4.maybe/map(fn(y) ("metadata", JSObj(y.list/map(fn((k0, x0)) (k0, unsafe/json(x0)))))), Just(("cells", JSList(f3.list/map(fn(x0) unsafe/wire-json(notebook-cell/encode(x0))))))]))
 
-// A versioned notebook document identifier.
-pub type json-versioned-notebook-document-identifier
-pub alias versioned-notebook-document-identifier = t-json<json-versioned-notebook-document-identifier>
+pub fun versioned-notebook-document-identifier/encode(x: versioned-notebook-document-identifier): div wire
+  lazy match x
+    VersionedNotebookDocumentIdentifierWire(w) -> w
+    _ -> match x
+      VersionedNotebookDocumentIdentifier(f0, f1) -> unsafe/wire(j-obj([Just(("version", JSInt(f0))), Just(("uri", JSString(f1)))]))
 
-pub type json-structure
-pub alias structure = t-json<json-structure>
+pub fun structure/encode(x: structure): div wire
+  lazy match x
+    StructureWire(w) -> w
+    _ -> match x
+      Structure(f0, f1, f2) -> unsafe/wire(j-obj([Just(("array", unsafe/wire-json(notebook-cell-array-change/encode(f0)))), f1.maybe/map(fn(y) ("didOpen", JSList(y.list/map(fn(x0) unsafe/wire-json(text-document-item/encode(x0)))))), f2.maybe/map(fn(y) ("didClose", JSList(y.list/map(fn(x0) unsafe/wire-json(text-document-identifier/encode(x0))))))]))
 
-pub type json-text-content
-pub alias text-content = t-json<json-text-content>
+pub fun text-content/encode(x: text-content): div wire
+  lazy match x
+    TextContentWire(w) -> w
+    _ -> match x
+      TextContent(f0, f1) -> unsafe/wire(j-obj([Just(("document", unsafe/wire-json(versioned-text-document-identifier/encode(f0)))), Just(("changes", JSList(f1.list/map(fn(x0) unsafe/wire-json(text-document-content-change-event/encode(x0))))))]))
 
-pub type json-notebook-document-change-event-cells
-pub alias notebook-document-change-event-cells = t-json<json-notebook-document-change-event-cells>
+pub fun notebook-document-change-event-cells/encode(x: notebook-document-change-event-cells): div wire
+  lazy match x
+    NotebookDocumentChangeEventCellsWire(w) -> w
+    _ -> match x
+      NotebookDocumentChangeEventCells(f0, f1, f2) -> unsafe/wire(j-obj([f0.maybe/map(fn(y) ("structure", unsafe/wire-json(structure/encode(y)))), f1.maybe/map(fn(y) ("data", JSList(y.list/map(fn(x0) unsafe/wire-json(notebook-cell/encode(x0)))))), f2.maybe/map(fn(y) ("textContent", JSList(y.list/map(fn(x0) unsafe/wire-json(text-content/encode(x0))))))]))
 
-// A change event for a notebook document.
-pub type json-notebook-document-change-event
-pub alias notebook-document-change-event = t-json<json-notebook-document-change-event>
+pub fun notebook-document-change-event/encode(x: notebook-document-change-event): div wire
+  lazy match x
+    NotebookDocumentChangeEventWire(w) -> w
+    _ -> match x
+      NotebookDocumentChangeEvent(f0, f1) -> unsafe/wire(j-obj([f0.maybe/map(fn(y) ("metadata", JSObj(y.list/map(fn((k0, x0)) (k0, unsafe/json(x0)))))), f1.maybe/map(fn(y) ("cells", unsafe/wire-json(notebook-document-change-event-cells/encode(y))))]))
 
-// A literal to identify a notebook document in the client.
-pub type json-notebook-document-identifier
-pub alias notebook-document-identifier = t-json<json-notebook-document-identifier>
+pub fun notebook-document-identifier/encode(x: notebook-document-identifier): div wire
+  lazy match x
+    NotebookDocumentIdentifierWire(w) -> w
+    _ -> match x
+      NotebookDocumentIdentifier(f0) -> unsafe/wire(j-obj([Just(("uri", JSString(f0)))]))
 
-// A notebook cell.
-pub type json-notebook-cell
-pub alias notebook-cell = t-json<json-notebook-cell>
+pub fun notebook-cell/encode(x: notebook-cell): div wire
+  lazy match x
+    NotebookCellWire(w) -> w
+    _ -> match x
+      NotebookCell(f0, f1, f2, f3) -> unsafe/wire(j-obj([Just(("kind", unsafe/wire-json(notebook-cell-kind/encode(f0)))), Just(("document", JSString(f1))), f2.maybe/map(fn(y) ("metadata", JSObj(y.list/map(fn((k0, x0)) (k0, unsafe/json(x0)))))), f3.maybe/map(fn(y) ("executionSummary", unsafe/wire-json(execution-summary/encode(y))))]))
 
-// A change describing how to move a `NotebookCell` array from state S to S'.
-pub type json-notebook-cell-array-change
-pub alias notebook-cell-array-change = t-json<json-notebook-cell-array-change>
+pub fun notebook-cell-array-change/encode(x: notebook-cell-array-change): div wire
+  lazy match x
+    NotebookCellArrayChangeWire(w) -> w
+    _ -> match x
+      NotebookCellArrayChange(f0, f1, f2) -> unsafe/wire(j-obj([Just(("start", JSInt(f0))), Just(("deleteCount", JSInt(f1))), f2.maybe/map(fn(y) ("cells", JSList(y.list/map(fn(x0) unsafe/wire-json(notebook-cell/encode(x0))))))]))
 
-pub type json-execution-summary
-pub alias execution-summary = t-json<json-execution-summary>
-
-// A notebook cell kind.
-pub type json-notebook-cell-kind
-pub alias notebook-cell-kind = t-json<json-notebook-cell-kind>
-
-// The params sent in an open notebook document notification.
-pub fun did-open-notebook-document-params(notebook-document: notebook-document, cell-text-documents: list<text-document-item>): did-open-notebook-document-params
-  unsafe/t-json(j-obj([Just(("notebookDocument", unsafe/json(notebook-document))), Just(("cellTextDocuments", JSList(cell-text-documents.list/map(fn(x0) unsafe/json(x0)))))]))
-
-// The notebook document that got opened.
-pub fun did-open-notebook-document-params/notebook-document(v: did-open-notebook-document-params): notebook-document
-  unsafe/t-json(j-req(unsafe/json(v), "notebookDocument"))
-// The text documents that represent the content of a notebook cell.
-pub fun did-open-notebook-document-params/cell-text-documents(v: did-open-notebook-document-params): list<text-document-item>
-  j-list(j-req(unsafe/json(v), "cellTextDocuments")).list/map(fn(x0) unsafe/t-json(x0))
-
-// The params sent in a change notebook document notification.
-pub fun did-change-notebook-document-params(notebook-document: versioned-notebook-document-identifier, change: notebook-document-change-event): did-change-notebook-document-params
-  unsafe/t-json(j-obj([Just(("notebookDocument", unsafe/json(notebook-document))), Just(("change", unsafe/json(change)))]))
-
-// The notebook document that did change. The version number points to the version after all provided changes have been applied. If only the text document content of a cell changes the notebook version doesn't necessarily have to change.
-pub fun did-change-notebook-document-params/notebook-document(v: did-change-notebook-document-params): versioned-notebook-document-identifier
-  unsafe/t-json(j-req(unsafe/json(v), "notebookDocument"))
-// The actual changes to the notebook document.
-pub fun did-change-notebook-document-params/change(v: did-change-notebook-document-params): notebook-document-change-event
-  unsafe/t-json(j-req(unsafe/json(v), "change"))
-
-// The params sent in a save notebook document notification.
-pub fun did-save-notebook-document-params(notebook-document: notebook-document-identifier): did-save-notebook-document-params
-  unsafe/t-json(j-obj([Just(("notebookDocument", unsafe/json(notebook-document)))]))
-
-// The notebook document that got saved.
-pub fun did-save-notebook-document-params/notebook-document(v: did-save-notebook-document-params): notebook-document-identifier
-  unsafe/t-json(j-req(unsafe/json(v), "notebookDocument"))
-
-// The params sent in a close notebook document notification.
-pub fun did-close-notebook-document-params(notebook-document: notebook-document-identifier, cell-text-documents: list<text-document-identifier>): did-close-notebook-document-params
-  unsafe/t-json(j-obj([Just(("notebookDocument", unsafe/json(notebook-document))), Just(("cellTextDocuments", JSList(cell-text-documents.list/map(fn(x0) unsafe/json(x0)))))]))
-
-// The notebook document that got closed.
-pub fun did-close-notebook-document-params/notebook-document(v: did-close-notebook-document-params): notebook-document-identifier
-  unsafe/t-json(j-req(unsafe/json(v), "notebookDocument"))
-// The text documents that represent the content of a notebook cell that got closed.
-pub fun did-close-notebook-document-params/cell-text-documents(v: did-close-notebook-document-params): list<text-document-identifier>
-  j-list(j-req(unsafe/json(v), "cellTextDocuments")).list/map(fn(x0) unsafe/t-json(x0))
-
-// A notebook document.
-pub fun notebook-document(uri: string, notebook-type: string, version: int, cells: list<notebook-cell>, metadata: maybe<list<(string, lsp-any)>> = Nothing): notebook-document
-  unsafe/t-json(j-obj([Just(("uri", JSString(uri))), Just(("notebookType", JSString(notebook-type))), Just(("version", JSInt(version))), metadata.maybe/map(fn(y) ("metadata", JSObj(y.list/map(fn((k0, x0)) (k0, unsafe/json(x0)))))), Just(("cells", JSList(cells.list/map(fn(x0) unsafe/json(x0)))))]))
-
-// The notebook document's uri.
-pub fun notebook-document/uri(v: notebook-document): string
-  j-string(j-req(unsafe/json(v), "uri"))
-// The type of the notebook.
-pub fun notebook-document/notebook-type(v: notebook-document): string
-  j-string(j-req(unsafe/json(v), "notebookType"))
-// The version number of this document (it will increase after each change, including undo/redo).
-pub fun notebook-document/version(v: notebook-document): int
-  j-int(j-req(unsafe/json(v), "version"))
-// Additional metadata stored with the notebook document.
-pub fun notebook-document/metadata(v: notebook-document): maybe<list<(string, lsp-any)>>
-  j-opt(unsafe/json(v), "metadata", fn(x0) conforms(x0, SMap(SAny)), fn(y) j-fields(y).list/map(fn((k0, x0)) (k0, unsafe/t-json(x0))))
-// The cells of a notebook.
-pub fun notebook-document/cells(v: notebook-document): list<notebook-cell>
-  j-list(j-req(unsafe/json(v), "cells")).list/map(fn(x0) unsafe/t-json(x0))
-
-// A versioned notebook document identifier.
-pub fun versioned-notebook-document-identifier(version: int, uri: string): versioned-notebook-document-identifier
-  unsafe/t-json(j-obj([Just(("version", JSInt(version))), Just(("uri", JSString(uri)))]))
-
-// The version number of this notebook document.
-pub fun versioned-notebook-document-identifier/version(v: versioned-notebook-document-identifier): int
-  j-int(j-req(unsafe/json(v), "version"))
-// The notebook document's uri.
-pub fun versioned-notebook-document-identifier/uri(v: versioned-notebook-document-identifier): string
-  j-string(j-req(unsafe/json(v), "uri"))
-
-pub fun structure(array: notebook-cell-array-change, did-open: maybe<list<text-document-item>> = Nothing, did-close: maybe<list<text-document-identifier>> = Nothing): structure
-  unsafe/t-json(j-obj([Just(("array", unsafe/json(array))), did-open.maybe/map(fn(y) ("didOpen", JSList(y.list/map(fn(x0) unsafe/json(x0))))), did-close.maybe/map(fn(y) ("didClose", JSList(y.list/map(fn(x0) unsafe/json(x0)))))]))
-
-// The change to the cell array.
-pub fun structure/array(v: structure): notebook-cell-array-change
-  unsafe/t-json(j-req(unsafe/json(v), "array"))
-// Additional opened cell text documents.
-pub fun structure/did-open(v: structure): maybe<list<text-document-item>>
-  j-opt(unsafe/json(v), "didOpen", fn(x0) conforms(x0, SList(shape-text-document-item)), fn(y) j-list(y).list/map(fn(x0) unsafe/t-json(x0)))
-// Additional closed cell text documents.
-pub fun structure/did-close(v: structure): maybe<list<text-document-identifier>>
-  j-opt(unsafe/json(v), "didClose", fn(x0) conforms(x0, SList(shape-text-document-identifier)), fn(y) j-list(y).list/map(fn(x0) unsafe/t-json(x0)))
-
-pub fun text-content(document: versioned-text-document-identifier, changes: list<text-document-content-change-event>): text-content
-  unsafe/t-json(j-obj([Just(("document", unsafe/json(document))), Just(("changes", JSList(changes.list/map(fn(x0) unsafe/json(x0)))))]))
-
-pub fun text-content/document(v: text-content): versioned-text-document-identifier
-  unsafe/t-json(j-req(unsafe/json(v), "document"))
-pub fun text-content/changes(v: text-content): list<text-document-content-change-event>
-  j-list(j-req(unsafe/json(v), "changes")).list/map(fn(x0) unsafe/t-json(x0))
-
-pub fun notebook-document-change-event-cells(structure: maybe<structure> = Nothing, data: maybe<list<notebook-cell>> = Nothing, text-content: maybe<list<text-content>> = Nothing): notebook-document-change-event-cells
-  unsafe/t-json(j-obj([structure.maybe/map(fn(y) ("structure", unsafe/json(y))), data.maybe/map(fn(y) ("data", JSList(y.list/map(fn(x0) unsafe/json(x0))))), text-content.maybe/map(fn(y) ("textContent", JSList(y.list/map(fn(x0) unsafe/json(x0)))))]))
-
-// Changes to the cell structure to add or remove cells.
-pub fun notebook-document-change-event-cells/structure(v: notebook-document-change-event-cells): maybe<structure>
-  j-opt(unsafe/json(v), "structure", fn(x0) conforms(x0, shape-structure), fn(y) unsafe/t-json(y))
-// Changes to notebook cells properties like its kind, execution summary or metadata.
-pub fun notebook-document-change-event-cells/data(v: notebook-document-change-event-cells): maybe<list<notebook-cell>>
-  j-opt(unsafe/json(v), "data", fn(x0) conforms(x0, SList(shape-notebook-cell)), fn(y) j-list(y).list/map(fn(x0) unsafe/t-json(x0)))
-// Changes to the text content of notebook cells.
-pub fun notebook-document-change-event-cells/text-content(v: notebook-document-change-event-cells): maybe<list<text-content>>
-  j-opt(unsafe/json(v), "textContent", fn(x0) conforms(x0, SList(shape-text-content)), fn(y) j-list(y).list/map(fn(x0) unsafe/t-json(x0)))
-
-// A change event for a notebook document.
-pub fun notebook-document-change-event(metadata: maybe<list<(string, lsp-any)>> = Nothing, cells: maybe<notebook-document-change-event-cells> = Nothing): notebook-document-change-event
-  unsafe/t-json(j-obj([metadata.maybe/map(fn(y) ("metadata", JSObj(y.list/map(fn((k0, x0)) (k0, unsafe/json(x0)))))), cells.maybe/map(fn(y) ("cells", unsafe/json(y)))]))
-
-// The changed meta data if any.
-pub fun notebook-document-change-event/metadata(v: notebook-document-change-event): maybe<list<(string, lsp-any)>>
-  j-opt(unsafe/json(v), "metadata", fn(x0) conforms(x0, SMap(SAny)), fn(y) j-fields(y).list/map(fn((k0, x0)) (k0, unsafe/t-json(x0))))
-// Changes to cells
-pub fun notebook-document-change-event/cells(v: notebook-document-change-event): maybe<notebook-document-change-event-cells>
-  j-opt(unsafe/json(v), "cells", fn(x0) conforms(x0, shape-notebook-document-change-event-cells), fn(y) unsafe/t-json(y))
-
-// A literal to identify a notebook document in the client.
-pub fun notebook-document-identifier(uri: string): notebook-document-identifier
-  unsafe/t-json(j-obj([Just(("uri", JSString(uri)))]))
-
-// The notebook document's uri.
-pub fun notebook-document-identifier/uri(v: notebook-document-identifier): string
-  j-string(j-req(unsafe/json(v), "uri"))
-
-// A notebook cell.
-pub fun notebook-cell(kind: notebook-cell-kind, document: string, metadata: maybe<list<(string, lsp-any)>> = Nothing, execution-summary: maybe<execution-summary> = Nothing): notebook-cell
-  unsafe/t-json(j-obj([Just(("kind", unsafe/json(kind))), Just(("document", JSString(document))), metadata.maybe/map(fn(y) ("metadata", JSObj(y.list/map(fn((k0, x0)) (k0, unsafe/json(x0)))))), execution-summary.maybe/map(fn(y) ("executionSummary", unsafe/json(y)))]))
-
-// The cell's kind
-pub fun notebook-cell/kind(v: notebook-cell): notebook-cell-kind
-  unsafe/t-json(j-req(unsafe/json(v), "kind"))
-// The URI of the cell's text document content.
-pub fun notebook-cell/document(v: notebook-cell): string
-  j-string(j-req(unsafe/json(v), "document"))
-// Additional metadata stored with the cell.
-pub fun notebook-cell/metadata(v: notebook-cell): maybe<list<(string, lsp-any)>>
-  j-opt(unsafe/json(v), "metadata", fn(x0) conforms(x0, SMap(SAny)), fn(y) j-fields(y).list/map(fn((k0, x0)) (k0, unsafe/t-json(x0))))
-// Additional execution summary information if supported by the client.
-pub fun notebook-cell/execution-summary(v: notebook-cell): maybe<execution-summary>
-  j-opt(unsafe/json(v), "executionSummary", fn(x0) conforms(x0, shape-execution-summary), fn(y) unsafe/t-json(y))
-
-// A change describing how to move a `NotebookCell` array from state S to S'.
-pub fun notebook-cell-array-change(start: int, delete-count: int, cells: maybe<list<notebook-cell>> = Nothing): notebook-cell-array-change
-  unsafe/t-json(j-obj([Just(("start", JSInt(start))), Just(("deleteCount", JSInt(delete-count))), cells.maybe/map(fn(y) ("cells", JSList(y.list/map(fn(x0) unsafe/json(x0)))))]))
-
-// The start oftest of the cell that changed.
-pub fun notebook-cell-array-change/start(v: notebook-cell-array-change): int
-  j-int(j-req(unsafe/json(v), "start"))
-// The deleted cells
-pub fun notebook-cell-array-change/delete-count(v: notebook-cell-array-change): int
-  j-int(j-req(unsafe/json(v), "deleteCount"))
-// The new cells, if any
-pub fun notebook-cell-array-change/cells(v: notebook-cell-array-change): maybe<list<notebook-cell>>
-  j-opt(unsafe/json(v), "cells", fn(x0) conforms(x0, SList(shape-notebook-cell)), fn(y) j-list(y).list/map(fn(x0) unsafe/t-json(x0)))
-
-pub fun execution-summary(execution-order: int, success: maybe<bool> = Nothing): execution-summary
-  unsafe/t-json(j-obj([Just(("executionOrder", JSInt(execution-order))), success.maybe/map(fn(y) ("success", JSBool(y)))]))
-
-// A strict monotonically increasing value indicating the execution order of a cell inside a notebook.
-pub fun execution-summary/execution-order(v: execution-summary): int
-  j-int(j-req(unsafe/json(v), "executionOrder"))
-// Whether the execution was successful or not if known by the client.
-pub fun execution-summary/success(v: execution-summary): maybe<bool>
-  j-opt(unsafe/json(v), "success", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
-
-// A notebook cell kind.
-// A markup-cell is formatted source that is used for display.
-pub val notebook-cell-kind/markup : notebook-cell-kind = unsafe/t-json(JSInt(1))
-// A code-cell is source code.
-pub val notebook-cell-kind/code : notebook-cell-kind = unsafe/t-json(JSInt(2))
-
-pub type notebook-cell-kind-view
-  notebook-cell-kind/Markup
-  notebook-cell-kind/Code
-
-pub fun notebook-cell-kind/view(v: notebook-cell-kind): notebook-cell-kind-view
-  match unsafe/json(v)
-    JSInt(1) -> notebook-cell-kind/Markup
-    JSInt(2) -> notebook-cell-kind/Code
-    _ -> notebook-cell-kind/Markup
-
+pub fun execution-summary/encode(x: execution-summary): div wire
+  lazy match x
+    ExecutionSummaryWire(w) -> w
+    _ -> match x
+      ExecutionSummary(f0, f1) -> unsafe/wire(j-obj([Just(("executionOrder", JSInt(f0))), f1.maybe/map(fn(y) ("success", JSBool(y)))]))
 
 // A notification sent when a notebook opens.
 pub val notebook-document-did-open : notification<did-open-notebook-document-params> =
   unsafe/notification("notebookDocument/didOpen",
-    fn(j) if conforms(j, shape-did-open-notebook-document-params) then Just(unsafe/t-json(j)) else Nothing,
-    fn(x) unsafe/json(x))
+    fn(j) if conforms(j, shape-did-open-notebook-document-params) then Just(DidOpenNotebookDocumentParamsWire(unsafe/wire(j))) else Nothing,
+    fn(x) pretend-no-div(fn() unsafe/wire-json(did-open-notebook-document-params/encode(x))))
 
 pub val notebook-document-did-change : notification<did-change-notebook-document-params> =
   unsafe/notification("notebookDocument/didChange",
-    fn(j) if conforms(j, shape-did-change-notebook-document-params) then Just(unsafe/t-json(j)) else Nothing,
-    fn(x) unsafe/json(x))
+    fn(j) if conforms(j, shape-did-change-notebook-document-params) then Just(DidChangeNotebookDocumentParamsWire(unsafe/wire(j))) else Nothing,
+    fn(x) pretend-no-div(fn() unsafe/wire-json(did-change-notebook-document-params/encode(x))))
 
 // A notification sent when a notebook document is saved.
 pub val notebook-document-did-save : notification<did-save-notebook-document-params> =
   unsafe/notification("notebookDocument/didSave",
-    fn(j) if conforms(j, shape-did-save-notebook-document-params) then Just(unsafe/t-json(j)) else Nothing,
-    fn(x) unsafe/json(x))
+    fn(j) if conforms(j, shape-did-save-notebook-document-params) then Just(DidSaveNotebookDocumentParamsWire(unsafe/wire(j))) else Nothing,
+    fn(x) pretend-no-div(fn() unsafe/wire-json(did-save-notebook-document-params/encode(x))))
 
 // A notification sent when a notebook closes.
 pub val notebook-document-did-close : notification<did-close-notebook-document-params> =
   unsafe/notification("notebookDocument/didClose",
-    fn(j) if conforms(j, shape-did-close-notebook-document-params) then Just(unsafe/t-json(j)) else Nothing,
-    fn(x) unsafe/json(x))
+    fn(j) if conforms(j, shape-did-close-notebook-document-params) then Just(DidCloseNotebookDocumentParamsWire(unsafe/wire(j))) else Nothing,
+    fn(x) pretend-no-div(fn() unsafe/wire-json(did-close-notebook-document-params/encode(x))))
 

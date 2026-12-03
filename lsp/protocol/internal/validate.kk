@@ -17,6 +17,9 @@ import lsp/internal/json
 pub fun conforms(j: json, s: shape): bool
   schema/conforms(j, s, table)
 
+pub fun conforms-shallow(j: json, s: shape): bool
+  schema/conforms-shallow(j, s, table)
+
 // Each type's shape is a value of its own: as one vector literal, clang took 12.8 s on this module, and 4.9 s as one value per shape (debug build, Koka 3.2.9).
 val table : list<shape> = [
   shape-definition,

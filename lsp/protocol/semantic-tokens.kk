@@ -10,193 +10,94 @@
 
 module lsp/protocol/semantic-tokens
 
+pub import lsp/protocol/types/semantic-tokens
 pub import lsp/t-json
 pub import std/num/float64
 pub import lsp/message
 pub import lsp/protocol/basic
+import std/core/undiv
 import lsp/internal/codec
 import lsp/protocol/internal/validate
 
-pub type json-text-document-semantic-tokens-full-delta-result
-pub alias text-document-semantic-tokens-full-delta-result = t-json<json-text-document-semantic-tokens-full-delta-result>
+pub fun text-document-semantic-tokens-full-delta-result/encode(x: text-document-semantic-tokens-full-delta-result): div wire
+  lazy match x
+    TextDocumentSemanticTokensFullDeltaResultWire(w) -> w
+    _ -> match x
+      text-document-semantic-tokens-full-delta-result/SemanticTokens(y) -> semantic-tokens/encode(y)
+      text-document-semantic-tokens-full-delta-result/SemanticTokensDelta(y) -> semantic-tokens-delta/encode(y)
+      text-document-semantic-tokens-full-delta-result/Unknown(y) -> unsafe/wire(unsafe/json(y))
 
-// @since 3.16.0
-pub type json-semantic-tokens-params
-pub alias semantic-tokens-params = t-json<json-semantic-tokens-params>
+pub fun semantic-tokens-params/encode(x: semantic-tokens-params): div wire
+  lazy match x
+    SemanticTokensParamsWire(w) -> w
+    _ -> match x
+      SemanticTokensParams(f0, f1, f2) -> unsafe/wire(j-obj([f1.maybe/map(fn(y) ("workDoneToken", unsafe/wire-json(progress-token/encode(y)))), f2.maybe/map(fn(y) ("partialResultToken", unsafe/wire-json(progress-token/encode(y)))), Just(("textDocument", unsafe/wire-json(text-document-identifier/encode(f0))))]))
 
-// @since 3.16.0
-pub type json-semantic-tokens
-pub alias semantic-tokens = t-json<json-semantic-tokens>
+pub fun semantic-tokens/encode(x: semantic-tokens): div wire
+  lazy match x
+    SemanticTokensWire(w) -> w
+    _ -> match x
+      SemanticTokens(f0, f1) -> unsafe/wire(j-obj([f1.maybe/map(fn(y) ("resultId", JSString(y))), Just(("data", JSList(f0.list/map(fn(x0) JSInt(x0)))))]))
 
-// @since 3.16.0
-pub type json-semantic-tokens-partial-result
-pub alias semantic-tokens-partial-result = t-json<json-semantic-tokens-partial-result>
+pub fun semantic-tokens-partial-result/encode(x: semantic-tokens-partial-result): div wire
+  lazy match x
+    SemanticTokensPartialResultWire(w) -> w
+    _ -> match x
+      SemanticTokensPartialResult(f0) -> unsafe/wire(j-obj([Just(("data", JSList(f0.list/map(fn(x0) JSInt(x0)))))]))
 
-// @since 3.16.0
-pub type json-semantic-tokens-delta-params
-pub alias semantic-tokens-delta-params = t-json<json-semantic-tokens-delta-params>
+pub fun semantic-tokens-delta-params/encode(x: semantic-tokens-delta-params): div wire
+  lazy match x
+    SemanticTokensDeltaParamsWire(w) -> w
+    _ -> match x
+      SemanticTokensDeltaParams(f0, f1, f2, f3) -> unsafe/wire(j-obj([f2.maybe/map(fn(y) ("workDoneToken", unsafe/wire-json(progress-token/encode(y)))), f3.maybe/map(fn(y) ("partialResultToken", unsafe/wire-json(progress-token/encode(y)))), Just(("textDocument", unsafe/wire-json(text-document-identifier/encode(f0)))), Just(("previousResultId", JSString(f1)))]))
 
-// @since 3.16.0
-pub type json-semantic-tokens-delta
-pub alias semantic-tokens-delta = t-json<json-semantic-tokens-delta>
+pub fun semantic-tokens-delta/encode(x: semantic-tokens-delta): div wire
+  lazy match x
+    SemanticTokensDeltaWire(w) -> w
+    _ -> match x
+      SemanticTokensDelta(f0, f1) -> unsafe/wire(j-obj([f1.maybe/map(fn(y) ("resultId", JSString(y))), Just(("edits", JSList(f0.list/map(fn(x0) unsafe/wire-json(semantic-tokens-edit/encode(x0))))))]))
 
-// @since 3.16.0
-pub type json-semantic-tokens-delta-partial-result
-pub alias semantic-tokens-delta-partial-result = t-json<json-semantic-tokens-delta-partial-result>
+pub fun semantic-tokens-delta-partial-result/encode(x: semantic-tokens-delta-partial-result): div wire
+  lazy match x
+    SemanticTokensDeltaPartialResultWire(w) -> w
+    _ -> match x
+      SemanticTokensDeltaPartialResult(f0) -> unsafe/wire(j-obj([Just(("edits", JSList(f0.list/map(fn(x0) unsafe/wire-json(semantic-tokens-edit/encode(x0))))))]))
 
-// @since 3.16.0
-pub type json-semantic-tokens-range-params
-pub alias semantic-tokens-range-params = t-json<json-semantic-tokens-range-params>
+pub fun semantic-tokens-range-params/encode(x: semantic-tokens-range-params): div wire
+  lazy match x
+    SemanticTokensRangeParamsWire(w) -> w
+    _ -> match x
+      SemanticTokensRangeParams(f0, f1, f2, f3) -> unsafe/wire(j-obj([f2.maybe/map(fn(y) ("workDoneToken", unsafe/wire-json(progress-token/encode(y)))), f3.maybe/map(fn(y) ("partialResultToken", unsafe/wire-json(progress-token/encode(y)))), Just(("textDocument", unsafe/wire-json(text-document-identifier/encode(f0)))), Just(("range", unsafe/wire-json(range/encode(f1))))]))
 
-// @since 3.16.0
-pub type json-semantic-tokens-edit
-pub alias semantic-tokens-edit = t-json<json-semantic-tokens-edit>
-
-pub fun semantic-tokens/text-document-semantic-tokens-full-delta-result(x: semantic-tokens): text-document-semantic-tokens-full-delta-result
-  unsafe/t-json(unsafe/json(x))
-pub fun semantic-tokens-delta/text-document-semantic-tokens-full-delta-result(x: semantic-tokens-delta): text-document-semantic-tokens-full-delta-result
-  unsafe/t-json(unsafe/json(x))
-
-// The alternative a `text-document-semantic-tokens-full-delta-result` holds.
-pub type text-document-semantic-tokens-full-delta-result-view
-  text-document-semantic-tokens-full-delta-result/SemanticTokens(semantic-tokens: semantic-tokens)
-  text-document-semantic-tokens-full-delta-result/SemanticTokensDelta(semantic-tokens-delta: semantic-tokens-delta)
-
-pub fun text-document-semantic-tokens-full-delta-result/view(v: text-document-semantic-tokens-full-delta-result): text-document-semantic-tokens-full-delta-result-view
-  val j = unsafe/json(v)
-  if conforms(j, shape-semantic-tokens) then text-document-semantic-tokens-full-delta-result/SemanticTokens(unsafe/t-json(j))
-  else text-document-semantic-tokens-full-delta-result/SemanticTokensDelta(unsafe/t-json(j))
-
-pub fun text-document-semantic-tokens-full-delta-result/cases(v: text-document-semantic-tokens-full-delta-result, semantic-tokens: semantic-tokens -> e a, semantic-tokens-delta: semantic-tokens-delta -> e a): e a
-  match v.view
-    text-document-semantic-tokens-full-delta-result/SemanticTokens(x) -> semantic-tokens(x)
-    text-document-semantic-tokens-full-delta-result/SemanticTokensDelta(x) -> semantic-tokens-delta(x)
-
-pub fun text-document-semantic-tokens-full-delta-result/as-semantic-tokens(v: text-document-semantic-tokens-full-delta-result): maybe<semantic-tokens>
-  match v.view { text-document-semantic-tokens-full-delta-result/SemanticTokens(x) -> Just(x); _ -> Nothing }
-pub fun text-document-semantic-tokens-full-delta-result/as-semantic-tokens-delta(v: text-document-semantic-tokens-full-delta-result): maybe<semantic-tokens-delta>
-  match v.view { text-document-semantic-tokens-full-delta-result/SemanticTokensDelta(x) -> Just(x); _ -> Nothing }
-
-// @since 3.16.0
-pub fun semantic-tokens-params(text-document: text-document-identifier, work-done-token: maybe<progress-token> = Nothing, partial-result-token: maybe<progress-token> = Nothing): semantic-tokens-params
-  unsafe/t-json(j-obj([work-done-token.maybe/map(fn(y) ("workDoneToken", unsafe/json(y))), partial-result-token.maybe/map(fn(y) ("partialResultToken", unsafe/json(y))), Just(("textDocument", unsafe/json(text-document)))]))
-
-// An optional token that a server can use to report work done progress.
-pub fun semantic-tokens-params/work-done-token(v: semantic-tokens-params): maybe<progress-token>
-  j-opt(unsafe/json(v), "workDoneToken", fn(x0) conforms(x0, shape-progress-token), fn(y) unsafe/t-json(y))
-// An optional token that a server can use to report partial results (e.g. streaming) to the client.
-pub fun semantic-tokens-params/partial-result-token(v: semantic-tokens-params): maybe<progress-token>
-  j-opt(unsafe/json(v), "partialResultToken", fn(x0) conforms(x0, shape-progress-token), fn(y) unsafe/t-json(y))
-// The text document.
-pub fun semantic-tokens-params/text-document(v: semantic-tokens-params): text-document-identifier
-  unsafe/t-json(j-req(unsafe/json(v), "textDocument"))
-
-// @since 3.16.0
-pub fun semantic-tokens(data: list<int>, result-id: maybe<string> = Nothing): semantic-tokens
-  unsafe/t-json(j-obj([result-id.maybe/map(fn(y) ("resultId", JSString(y))), Just(("data", JSList(data.list/map(fn(x0) JSInt(x0)))))]))
-
-// An optional result id. If provided and clients support delta updating the client will include the result id in the next semantic token request. A server can then instead of computing all semantic tokens again simply send a delta.
-pub fun semantic-tokens/result-id(v: semantic-tokens): maybe<string>
-  j-opt(unsafe/json(v), "resultId", fn(x0) conforms(x0, SString), fn(y) j-string(y))
-// The actual tokens.
-pub fun semantic-tokens/data(v: semantic-tokens): list<int>
-  j-list(j-req(unsafe/json(v), "data")).list/map(fn(x0) j-int(x0))
-
-// @since 3.16.0
-pub fun semantic-tokens-partial-result(data: list<int>): semantic-tokens-partial-result
-  unsafe/t-json(j-obj([Just(("data", JSList(data.list/map(fn(x0) JSInt(x0)))))]))
-
-pub fun semantic-tokens-partial-result/data(v: semantic-tokens-partial-result): list<int>
-  j-list(j-req(unsafe/json(v), "data")).list/map(fn(x0) j-int(x0))
-
-// @since 3.16.0
-pub fun semantic-tokens-delta-params(text-document: text-document-identifier, previous-result-id: string, work-done-token: maybe<progress-token> = Nothing, partial-result-token: maybe<progress-token> = Nothing): semantic-tokens-delta-params
-  unsafe/t-json(j-obj([work-done-token.maybe/map(fn(y) ("workDoneToken", unsafe/json(y))), partial-result-token.maybe/map(fn(y) ("partialResultToken", unsafe/json(y))), Just(("textDocument", unsafe/json(text-document))), Just(("previousResultId", JSString(previous-result-id)))]))
-
-// An optional token that a server can use to report work done progress.
-pub fun semantic-tokens-delta-params/work-done-token(v: semantic-tokens-delta-params): maybe<progress-token>
-  j-opt(unsafe/json(v), "workDoneToken", fn(x0) conforms(x0, shape-progress-token), fn(y) unsafe/t-json(y))
-// An optional token that a server can use to report partial results (e.g. streaming) to the client.
-pub fun semantic-tokens-delta-params/partial-result-token(v: semantic-tokens-delta-params): maybe<progress-token>
-  j-opt(unsafe/json(v), "partialResultToken", fn(x0) conforms(x0, shape-progress-token), fn(y) unsafe/t-json(y))
-// The text document.
-pub fun semantic-tokens-delta-params/text-document(v: semantic-tokens-delta-params): text-document-identifier
-  unsafe/t-json(j-req(unsafe/json(v), "textDocument"))
-// The result id of a previous response. The result Id can either point to a full response or a delta response depending on what was received last.
-pub fun semantic-tokens-delta-params/previous-result-id(v: semantic-tokens-delta-params): string
-  j-string(j-req(unsafe/json(v), "previousResultId"))
-
-// @since 3.16.0
-pub fun semantic-tokens-delta(edits: list<semantic-tokens-edit>, result-id: maybe<string> = Nothing): semantic-tokens-delta
-  unsafe/t-json(j-obj([result-id.maybe/map(fn(y) ("resultId", JSString(y))), Just(("edits", JSList(edits.list/map(fn(x0) unsafe/json(x0)))))]))
-
-pub fun semantic-tokens-delta/result-id(v: semantic-tokens-delta): maybe<string>
-  j-opt(unsafe/json(v), "resultId", fn(x0) conforms(x0, SString), fn(y) j-string(y))
-// The semantic token edits to transform a previous result into a new result.
-pub fun semantic-tokens-delta/edits(v: semantic-tokens-delta): list<semantic-tokens-edit>
-  j-list(j-req(unsafe/json(v), "edits")).list/map(fn(x0) unsafe/t-json(x0))
-
-// @since 3.16.0
-pub fun semantic-tokens-delta-partial-result(edits: list<semantic-tokens-edit>): semantic-tokens-delta-partial-result
-  unsafe/t-json(j-obj([Just(("edits", JSList(edits.list/map(fn(x0) unsafe/json(x0)))))]))
-
-pub fun semantic-tokens-delta-partial-result/edits(v: semantic-tokens-delta-partial-result): list<semantic-tokens-edit>
-  j-list(j-req(unsafe/json(v), "edits")).list/map(fn(x0) unsafe/t-json(x0))
-
-// @since 3.16.0
-pub fun semantic-tokens-range-params(text-document: text-document-identifier, range: range, work-done-token: maybe<progress-token> = Nothing, partial-result-token: maybe<progress-token> = Nothing): semantic-tokens-range-params
-  unsafe/t-json(j-obj([work-done-token.maybe/map(fn(y) ("workDoneToken", unsafe/json(y))), partial-result-token.maybe/map(fn(y) ("partialResultToken", unsafe/json(y))), Just(("textDocument", unsafe/json(text-document))), Just(("range", unsafe/json(range)))]))
-
-// An optional token that a server can use to report work done progress.
-pub fun semantic-tokens-range-params/work-done-token(v: semantic-tokens-range-params): maybe<progress-token>
-  j-opt(unsafe/json(v), "workDoneToken", fn(x0) conforms(x0, shape-progress-token), fn(y) unsafe/t-json(y))
-// An optional token that a server can use to report partial results (e.g. streaming) to the client.
-pub fun semantic-tokens-range-params/partial-result-token(v: semantic-tokens-range-params): maybe<progress-token>
-  j-opt(unsafe/json(v), "partialResultToken", fn(x0) conforms(x0, shape-progress-token), fn(y) unsafe/t-json(y))
-// The text document.
-pub fun semantic-tokens-range-params/text-document(v: semantic-tokens-range-params): text-document-identifier
-  unsafe/t-json(j-req(unsafe/json(v), "textDocument"))
-// The range the semantic tokens are requested for.
-pub fun semantic-tokens-range-params/range(v: semantic-tokens-range-params): range
-  unsafe/t-json(j-req(unsafe/json(v), "range"))
-
-// @since 3.16.0
-pub fun semantic-tokens-edit(start: int, delete-count: int, data: maybe<list<int>> = Nothing): semantic-tokens-edit
-  unsafe/t-json(j-obj([Just(("start", JSInt(start))), Just(("deleteCount", JSInt(delete-count))), data.maybe/map(fn(y) ("data", JSList(y.list/map(fn(x0) JSInt(x0)))))]))
-
-// The start offset of the edit.
-pub fun semantic-tokens-edit/start(v: semantic-tokens-edit): int
-  j-int(j-req(unsafe/json(v), "start"))
-// The count of elements to remove.
-pub fun semantic-tokens-edit/delete-count(v: semantic-tokens-edit): int
-  j-int(j-req(unsafe/json(v), "deleteCount"))
-// The elements to insert.
-pub fun semantic-tokens-edit/data(v: semantic-tokens-edit): maybe<list<int>>
-  j-opt(unsafe/json(v), "data", fn(x0) conforms(x0, SList(SInt)), fn(y) j-list(y).list/map(fn(x0) j-int(x0)))
+pub fun semantic-tokens-edit/encode(x: semantic-tokens-edit): div wire
+  lazy match x
+    SemanticTokensEditWire(w) -> w
+    _ -> match x
+      SemanticTokensEdit(f0, f1, f2) -> unsafe/wire(j-obj([Just(("start", JSInt(f0))), Just(("deleteCount", JSInt(f1))), f2.maybe/map(fn(y) ("data", JSList(y.list/map(fn(x0) JSInt(x0)))))]))
 
 // @since 3.16.0
 pub val text-document-semantic-tokens-full : request<semantic-tokens-params, maybe<semantic-tokens>> =
   unsafe/request("textDocument/semanticTokens/full",
-    fn(j) if conforms(j, shape-semantic-tokens-params) then Just(unsafe/t-json(j)) else Nothing,
-    fn(x) unsafe/json(x),
-    fn(j) if conforms(j, SNullable(shape-semantic-tokens)) then Just((if j-is-null(j) then Nothing else Just(unsafe/t-json(j)))) else Nothing,
-    fn(x) (match x { Just(x0) -> unsafe/json(x0); Nothing -> JSNull }))
+    fn(j) if conforms(j, shape-semantic-tokens-params) then Just(SemanticTokensParamsWire(unsafe/wire(j))) else Nothing,
+    fn(x) pretend-no-div(fn() unsafe/wire-json(semantic-tokens-params/encode(x))),
+    fn(j) if conforms(j, SNullable(shape-semantic-tokens)) then Just((if j-is-null(j) then Nothing else Just(SemanticTokensWire(unsafe/wire(j))))) else Nothing,
+    fn(x) pretend-no-div(fn() (match x { Just(x0) -> unsafe/wire-json(semantic-tokens/encode(x0)); Nothing -> JSNull })))
 
 // @since 3.16.0
 pub val text-document-semantic-tokens-full-delta : request<semantic-tokens-delta-params, maybe<text-document-semantic-tokens-full-delta-result>> =
   unsafe/request("textDocument/semanticTokens/full/delta",
-    fn(j) if conforms(j, shape-semantic-tokens-delta-params) then Just(unsafe/t-json(j)) else Nothing,
-    fn(x) unsafe/json(x),
-    fn(j) if conforms(j, SNullable(shape-text-document-semantic-tokens-full-delta-result)) then Just((if j-is-null(j) then Nothing else Just(unsafe/t-json(j)))) else Nothing,
-    fn(x) (match x { Just(x0) -> unsafe/json(x0); Nothing -> JSNull }))
+    fn(j) if conforms(j, shape-semantic-tokens-delta-params) then Just(SemanticTokensDeltaParamsWire(unsafe/wire(j))) else Nothing,
+    fn(x) pretend-no-div(fn() unsafe/wire-json(semantic-tokens-delta-params/encode(x))),
+    fn(j) if conforms(j, SNullable(shape-text-document-semantic-tokens-full-delta-result)) then Just((if j-is-null(j) then Nothing else Just(TextDocumentSemanticTokensFullDeltaResultWire(unsafe/wire(j))))) else Nothing,
+    fn(x) pretend-no-div(fn() (match x { Just(x0) -> unsafe/wire-json(text-document-semantic-tokens-full-delta-result/encode(x0)); Nothing -> JSNull })))
 
 // @since 3.16.0
 pub val text-document-semantic-tokens-range : request<semantic-tokens-range-params, maybe<semantic-tokens>> =
   unsafe/request("textDocument/semanticTokens/range",
-    fn(j) if conforms(j, shape-semantic-tokens-range-params) then Just(unsafe/t-json(j)) else Nothing,
-    fn(x) unsafe/json(x),
-    fn(j) if conforms(j, SNullable(shape-semantic-tokens)) then Just((if j-is-null(j) then Nothing else Just(unsafe/t-json(j)))) else Nothing,
-    fn(x) (match x { Just(x0) -> unsafe/json(x0); Nothing -> JSNull }))
+    fn(j) if conforms(j, shape-semantic-tokens-range-params) then Just(SemanticTokensRangeParamsWire(unsafe/wire(j))) else Nothing,
+    fn(x) pretend-no-div(fn() unsafe/wire-json(semantic-tokens-range-params/encode(x))),
+    fn(j) if conforms(j, SNullable(shape-semantic-tokens)) then Just((if j-is-null(j) then Nothing else Just(SemanticTokensWire(unsafe/wire(j))))) else Nothing,
+    fn(x) pretend-no-div(fn() (match x { Just(x0) -> unsafe/wire-json(semantic-tokens/encode(x0)); Nothing -> JSNull })))
 
 // @since 3.16.0
 pub val workspace-semantic-tokens-refresh : request<(), ()> =
@@ -204,5 +105,5 @@ pub val workspace-semantic-tokens-refresh : request<(), ()> =
     fn(_) Just(()),
     fn(_) JSNull,
     fn(j) if conforms(j, SNull) then Just(()) else Nothing,
-    fn(x) JSNull)
+    fn(x) pretend-no-div(fn() JSNull))
 

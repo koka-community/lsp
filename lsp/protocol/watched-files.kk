@@ -10,68 +10,30 @@
 
 module lsp/protocol/watched-files
 
+pub import lsp/protocol/types/watched-files
 pub import lsp/t-json
 pub import std/num/float64
 pub import lsp/message
 pub import lsp/protocol/basic
+import std/core/undiv
 import lsp/internal/codec
 import lsp/protocol/internal/validate
 
-// The watched files change notification's parameters.
-pub type json-did-change-watched-files-params
-pub alias did-change-watched-files-params = t-json<json-did-change-watched-files-params>
+pub fun did-change-watched-files-params/encode(x: did-change-watched-files-params): div wire
+  lazy match x
+    DidChangeWatchedFilesParamsWire(w) -> w
+    _ -> match x
+      DidChangeWatchedFilesParams(f0) -> unsafe/wire(j-obj([Just(("changes", JSList(f0.list/map(fn(x0) unsafe/wire-json(file-event/encode(x0))))))]))
 
-// An event describing a file change.
-pub type json-file-event
-pub alias file-event = t-json<json-file-event>
-
-// The file event type
-pub type json-file-change-type
-pub alias file-change-type = t-json<json-file-change-type>
-
-// The watched files change notification's parameters.
-pub fun did-change-watched-files-params(changes: list<file-event>): did-change-watched-files-params
-  unsafe/t-json(j-obj([Just(("changes", JSList(changes.list/map(fn(x0) unsafe/json(x0)))))]))
-
-// The actual file events.
-pub fun did-change-watched-files-params/changes(v: did-change-watched-files-params): list<file-event>
-  j-list(j-req(unsafe/json(v), "changes")).list/map(fn(x0) unsafe/t-json(x0))
-
-// An event describing a file change.
-pub fun file-event(uri: string, type': file-change-type): file-event
-  unsafe/t-json(j-obj([Just(("uri", JSString(uri))), Just(("type", unsafe/json(type')))]))
-
-// The file's uri.
-pub fun file-event/uri(v: file-event): string
-  j-string(j-req(unsafe/json(v), "uri"))
-// The change type.
-pub fun file-event/type'(v: file-event): file-change-type
-  unsafe/t-json(j-req(unsafe/json(v), "type"))
-
-// The file event type
-// The file got created.
-pub val file-change-type/created : file-change-type = unsafe/t-json(JSInt(1))
-// The file got changed.
-pub val file-change-type/changed : file-change-type = unsafe/t-json(JSInt(2))
-// The file got deleted.
-pub val file-change-type/deleted : file-change-type = unsafe/t-json(JSInt(3))
-
-pub type file-change-type-view
-  file-change-type/Created
-  file-change-type/Changed
-  file-change-type/Deleted
-
-pub fun file-change-type/view(v: file-change-type): file-change-type-view
-  match unsafe/json(v)
-    JSInt(1) -> file-change-type/Created
-    JSInt(2) -> file-change-type/Changed
-    JSInt(3) -> file-change-type/Deleted
-    _ -> file-change-type/Created
-
+pub fun file-event/encode(x: file-event): div wire
+  lazy match x
+    FileEventWire(w) -> w
+    _ -> match x
+      FileEvent(f0, f1) -> unsafe/wire(j-obj([Just(("uri", JSString(f0))), Just(("type", unsafe/wire-json(file-change-type/encode(f1))))]))
 
 // The watched files notification is sent from the client to the server when the client detects changes to file watched by the language client.
 pub val workspace-did-change-watched-files : notification<did-change-watched-files-params> =
   unsafe/notification("workspace/didChangeWatchedFiles",
-    fn(j) if conforms(j, shape-did-change-watched-files-params) then Just(unsafe/t-json(j)) else Nothing,
-    fn(x) unsafe/json(x))
+    fn(j) if conforms(j, shape-did-change-watched-files-params) then Just(DidChangeWatchedFilesParamsWire(unsafe/wire(j))) else Nothing,
+    fn(x) pretend-no-div(fn() unsafe/wire-json(did-change-watched-files-params/encode(x))))
 

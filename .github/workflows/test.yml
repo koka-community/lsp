@@ -32,7 +32,7 @@ jobs:
       - name: Every protocol module compiles
         run: |
           mkdir -p scratch
-          printf 'import lsp/protocol\npub fun main()\n  println(position(1, 2).line)\n' > scratch/all.kk
+          printf 'import lsp/protocol\npub fun main()\n  match Position(1, 2)\n    Position(line, _) -> println(line)\n' > scratch/all.kk
           koka --verbose=0 -i. -e scratch/all.kk
 
       - name: Example server passes the end-to-end test

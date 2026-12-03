@@ -10,149 +10,72 @@
 
 module lsp/protocol/call-hierarchy
 
+pub import lsp/protocol/types/call-hierarchy
 pub import lsp/t-json
 pub import std/num/float64
 pub import lsp/message
 pub import lsp/protocol/basic
+import std/core/undiv
 import lsp/internal/codec
 import lsp/protocol/internal/validate
 
-// The parameter of a `textDocument/prepareCallHierarchy` request.
-pub type json-call-hierarchy-prepare-params
-pub alias call-hierarchy-prepare-params = t-json<json-call-hierarchy-prepare-params>
+pub fun call-hierarchy-prepare-params/encode(x: call-hierarchy-prepare-params): div wire
+  lazy match x
+    CallHierarchyPrepareParamsWire(w) -> w
+    _ -> match x
+      CallHierarchyPrepareParams(f0, f1, f2) -> unsafe/wire(j-obj([Just(("textDocument", unsafe/wire-json(text-document-identifier/encode(f0)))), Just(("position", unsafe/wire-json(position/encode(f1)))), f2.maybe/map(fn(y) ("workDoneToken", unsafe/wire-json(progress-token/encode(y))))]))
 
-// Represents programming constructs like functions or constructors in the context of call hierarchy.
-pub type json-call-hierarchy-item
-pub alias call-hierarchy-item = t-json<json-call-hierarchy-item>
+pub fun call-hierarchy-item/encode(x: call-hierarchy-item): div wire
+  lazy match x
+    CallHierarchyItemWire(w) -> w
+    _ -> match x
+      CallHierarchyItem(f0, f1, f2, f3, f4, f5, f6, f7) -> unsafe/wire(j-obj([Just(("name", JSString(f0))), Just(("kind", unsafe/wire-json(symbol-kind/encode(f1)))), f5.maybe/map(fn(y) ("tags", JSList(y.list/map(fn(x0) unsafe/wire-json(symbol-tag/encode(x0)))))), f6.maybe/map(fn(y) ("detail", JSString(y))), Just(("uri", JSString(f2))), Just(("range", unsafe/wire-json(range/encode(f3)))), Just(("selectionRange", unsafe/wire-json(range/encode(f4)))), f7.maybe/map(fn(y) ("data", unsafe/json(y)))]))
 
-// The parameter of a `callHierarchy/incomingCalls` request.
-pub type json-call-hierarchy-incoming-calls-params
-pub alias call-hierarchy-incoming-calls-params = t-json<json-call-hierarchy-incoming-calls-params>
+pub fun call-hierarchy-incoming-calls-params/encode(x: call-hierarchy-incoming-calls-params): div wire
+  lazy match x
+    CallHierarchyIncomingCallsParamsWire(w) -> w
+    _ -> match x
+      CallHierarchyIncomingCallsParams(f0, f1, f2) -> unsafe/wire(j-obj([f1.maybe/map(fn(y) ("workDoneToken", unsafe/wire-json(progress-token/encode(y)))), f2.maybe/map(fn(y) ("partialResultToken", unsafe/wire-json(progress-token/encode(y)))), Just(("item", unsafe/wire-json(call-hierarchy-item/encode(f0))))]))
 
-// Represents an incoming call, e.g. a caller of a method or constructor.
-pub type json-call-hierarchy-incoming-call
-pub alias call-hierarchy-incoming-call = t-json<json-call-hierarchy-incoming-call>
+pub fun call-hierarchy-incoming-call/encode(x: call-hierarchy-incoming-call): div wire
+  lazy match x
+    CallHierarchyIncomingCallWire(w) -> w
+    _ -> match x
+      CallHierarchyIncomingCall(f0, f1) -> unsafe/wire(j-obj([Just(("from", unsafe/wire-json(call-hierarchy-item/encode(f0)))), Just(("fromRanges", JSList(f1.list/map(fn(x0) unsafe/wire-json(range/encode(x0))))))]))
 
-// The parameter of a `callHierarchy/outgoingCalls` request.
-pub type json-call-hierarchy-outgoing-calls-params
-pub alias call-hierarchy-outgoing-calls-params = t-json<json-call-hierarchy-outgoing-calls-params>
+pub fun call-hierarchy-outgoing-calls-params/encode(x: call-hierarchy-outgoing-calls-params): div wire
+  lazy match x
+    CallHierarchyOutgoingCallsParamsWire(w) -> w
+    _ -> match x
+      CallHierarchyOutgoingCallsParams(f0, f1, f2) -> unsafe/wire(j-obj([f1.maybe/map(fn(y) ("workDoneToken", unsafe/wire-json(progress-token/encode(y)))), f2.maybe/map(fn(y) ("partialResultToken", unsafe/wire-json(progress-token/encode(y)))), Just(("item", unsafe/wire-json(call-hierarchy-item/encode(f0))))]))
 
-// Represents an outgoing call, e.g. calling a getter from a method or a method from a constructor etc.
-pub type json-call-hierarchy-outgoing-call
-pub alias call-hierarchy-outgoing-call = t-json<json-call-hierarchy-outgoing-call>
-
-// The parameter of a `textDocument/prepareCallHierarchy` request.
-pub fun call-hierarchy-prepare-params(text-document: text-document-identifier, position: position, work-done-token: maybe<progress-token> = Nothing): call-hierarchy-prepare-params
-  unsafe/t-json(j-obj([Just(("textDocument", unsafe/json(text-document))), Just(("position", unsafe/json(position))), work-done-token.maybe/map(fn(y) ("workDoneToken", unsafe/json(y)))]))
-
-// The text document.
-pub fun call-hierarchy-prepare-params/text-document(v: call-hierarchy-prepare-params): text-document-identifier
-  unsafe/t-json(j-req(unsafe/json(v), "textDocument"))
-// The position inside the text document.
-pub fun call-hierarchy-prepare-params/position(v: call-hierarchy-prepare-params): position
-  unsafe/t-json(j-req(unsafe/json(v), "position"))
-// An optional token that a server can use to report work done progress.
-pub fun call-hierarchy-prepare-params/work-done-token(v: call-hierarchy-prepare-params): maybe<progress-token>
-  j-opt(unsafe/json(v), "workDoneToken", fn(x0) conforms(x0, shape-progress-token), fn(y) unsafe/t-json(y))
-
-// Represents programming constructs like functions or constructors in the context of call hierarchy.
-pub fun call-hierarchy-item(name: string, kind: symbol-kind, uri: string, range: range, selection-range: range, tags: maybe<list<symbol-tag>> = Nothing, detail: maybe<string> = Nothing, data: maybe<lsp-any> = Nothing): call-hierarchy-item
-  unsafe/t-json(j-obj([Just(("name", JSString(name))), Just(("kind", unsafe/json(kind))), tags.maybe/map(fn(y) ("tags", JSList(y.list/map(fn(x0) unsafe/json(x0))))), detail.maybe/map(fn(y) ("detail", JSString(y))), Just(("uri", JSString(uri))), Just(("range", unsafe/json(range))), Just(("selectionRange", unsafe/json(selection-range))), data.maybe/map(fn(y) ("data", unsafe/json(y)))]))
-
-// The name of this item.
-pub fun call-hierarchy-item/name(v: call-hierarchy-item): string
-  j-string(j-req(unsafe/json(v), "name"))
-// The kind of this item.
-pub fun call-hierarchy-item/kind(v: call-hierarchy-item): symbol-kind
-  unsafe/t-json(j-req(unsafe/json(v), "kind"))
-// Tags for this item.
-pub fun call-hierarchy-item/tags(v: call-hierarchy-item): maybe<list<symbol-tag>>
-  j-opt(unsafe/json(v), "tags", fn(x0) conforms(x0, SList(shape-symbol-tag)), fn(y) j-list(y).list/map(fn(x0) unsafe/t-json(x0)))
-// More detail for this item, e.g. the signature of a function.
-pub fun call-hierarchy-item/detail(v: call-hierarchy-item): maybe<string>
-  j-opt(unsafe/json(v), "detail", fn(x0) conforms(x0, SString), fn(y) j-string(y))
-// The resource identifier of this item.
-pub fun call-hierarchy-item/uri(v: call-hierarchy-item): string
-  j-string(j-req(unsafe/json(v), "uri"))
-// The range enclosing this symbol not including leading/trailing whitespace but everything else, e.g. comments and code.
-pub fun call-hierarchy-item/range(v: call-hierarchy-item): range
-  unsafe/t-json(j-req(unsafe/json(v), "range"))
-// The range that should be selected and revealed when this symbol is being picked, e.g. the name of a function. Must be contained by the CallHierarchyItem.range `range`.
-pub fun call-hierarchy-item/selection-range(v: call-hierarchy-item): range
-  unsafe/t-json(j-req(unsafe/json(v), "selectionRange"))
-// A data entry field that is preserved between a call hierarchy prepare and incoming calls or outgoing calls requests.
-pub fun call-hierarchy-item/data(v: call-hierarchy-item): maybe<lsp-any>
-  j-opt(unsafe/json(v), "data", fn(x0) conforms(x0, SAny), fn(y) unsafe/t-json(y))
-
-// The parameter of a `callHierarchy/incomingCalls` request.
-pub fun call-hierarchy-incoming-calls-params(item: call-hierarchy-item, work-done-token: maybe<progress-token> = Nothing, partial-result-token: maybe<progress-token> = Nothing): call-hierarchy-incoming-calls-params
-  unsafe/t-json(j-obj([work-done-token.maybe/map(fn(y) ("workDoneToken", unsafe/json(y))), partial-result-token.maybe/map(fn(y) ("partialResultToken", unsafe/json(y))), Just(("item", unsafe/json(item)))]))
-
-// An optional token that a server can use to report work done progress.
-pub fun call-hierarchy-incoming-calls-params/work-done-token(v: call-hierarchy-incoming-calls-params): maybe<progress-token>
-  j-opt(unsafe/json(v), "workDoneToken", fn(x0) conforms(x0, shape-progress-token), fn(y) unsafe/t-json(y))
-// An optional token that a server can use to report partial results (e.g. streaming) to the client.
-pub fun call-hierarchy-incoming-calls-params/partial-result-token(v: call-hierarchy-incoming-calls-params): maybe<progress-token>
-  j-opt(unsafe/json(v), "partialResultToken", fn(x0) conforms(x0, shape-progress-token), fn(y) unsafe/t-json(y))
-pub fun call-hierarchy-incoming-calls-params/item(v: call-hierarchy-incoming-calls-params): call-hierarchy-item
-  unsafe/t-json(j-req(unsafe/json(v), "item"))
-
-// Represents an incoming call, e.g. a caller of a method or constructor.
-pub fun call-hierarchy-incoming-call(from: call-hierarchy-item, from-ranges: list<range>): call-hierarchy-incoming-call
-  unsafe/t-json(j-obj([Just(("from", unsafe/json(from))), Just(("fromRanges", JSList(from-ranges.list/map(fn(x0) unsafe/json(x0)))))]))
-
-// The item that makes the call.
-pub fun call-hierarchy-incoming-call/from(v: call-hierarchy-incoming-call): call-hierarchy-item
-  unsafe/t-json(j-req(unsafe/json(v), "from"))
-// The ranges at which the calls appear. This is relative to the caller denoted by CallHierarchyIncomingCall.from `this.from`.
-pub fun call-hierarchy-incoming-call/from-ranges(v: call-hierarchy-incoming-call): list<range>
-  j-list(j-req(unsafe/json(v), "fromRanges")).list/map(fn(x0) unsafe/t-json(x0))
-
-// The parameter of a `callHierarchy/outgoingCalls` request.
-pub fun call-hierarchy-outgoing-calls-params(item: call-hierarchy-item, work-done-token: maybe<progress-token> = Nothing, partial-result-token: maybe<progress-token> = Nothing): call-hierarchy-outgoing-calls-params
-  unsafe/t-json(j-obj([work-done-token.maybe/map(fn(y) ("workDoneToken", unsafe/json(y))), partial-result-token.maybe/map(fn(y) ("partialResultToken", unsafe/json(y))), Just(("item", unsafe/json(item)))]))
-
-// An optional token that a server can use to report work done progress.
-pub fun call-hierarchy-outgoing-calls-params/work-done-token(v: call-hierarchy-outgoing-calls-params): maybe<progress-token>
-  j-opt(unsafe/json(v), "workDoneToken", fn(x0) conforms(x0, shape-progress-token), fn(y) unsafe/t-json(y))
-// An optional token that a server can use to report partial results (e.g. streaming) to the client.
-pub fun call-hierarchy-outgoing-calls-params/partial-result-token(v: call-hierarchy-outgoing-calls-params): maybe<progress-token>
-  j-opt(unsafe/json(v), "partialResultToken", fn(x0) conforms(x0, shape-progress-token), fn(y) unsafe/t-json(y))
-pub fun call-hierarchy-outgoing-calls-params/item(v: call-hierarchy-outgoing-calls-params): call-hierarchy-item
-  unsafe/t-json(j-req(unsafe/json(v), "item"))
-
-// Represents an outgoing call, e.g. calling a getter from a method or a method from a constructor etc.
-pub fun call-hierarchy-outgoing-call(to: call-hierarchy-item, from-ranges: list<range>): call-hierarchy-outgoing-call
-  unsafe/t-json(j-obj([Just(("to", unsafe/json(to))), Just(("fromRanges", JSList(from-ranges.list/map(fn(x0) unsafe/json(x0)))))]))
-
-// The item that is called.
-pub fun call-hierarchy-outgoing-call/to(v: call-hierarchy-outgoing-call): call-hierarchy-item
-  unsafe/t-json(j-req(unsafe/json(v), "to"))
-// The range at which this item is called. This is the range relative to the caller, e.g the item passed to CallHierarchyItemProvider.provideCallHierarchyOutgoingCalls `provideCallHierarchyOutgoingCalls` and not CallHierarchyOutgoingCall.to `this.to`.
-pub fun call-hierarchy-outgoing-call/from-ranges(v: call-hierarchy-outgoing-call): list<range>
-  j-list(j-req(unsafe/json(v), "fromRanges")).list/map(fn(x0) unsafe/t-json(x0))
+pub fun call-hierarchy-outgoing-call/encode(x: call-hierarchy-outgoing-call): div wire
+  lazy match x
+    CallHierarchyOutgoingCallWire(w) -> w
+    _ -> match x
+      CallHierarchyOutgoingCall(f0, f1) -> unsafe/wire(j-obj([Just(("to", unsafe/wire-json(call-hierarchy-item/encode(f0)))), Just(("fromRanges", JSList(f1.list/map(fn(x0) unsafe/wire-json(range/encode(x0))))))]))
 
 // A request to result a `CallHierarchyItem` in a document at a given position. Can be used as an input to an incoming or outgoing call hierarchy.
 pub val text-document-prepare-call-hierarchy : request<call-hierarchy-prepare-params, maybe<list<call-hierarchy-item>>> =
   unsafe/request("textDocument/prepareCallHierarchy",
-    fn(j) if conforms(j, shape-call-hierarchy-prepare-params) then Just(unsafe/t-json(j)) else Nothing,
-    fn(x) unsafe/json(x),
-    fn(j) if conforms(j, SNullable(SList(shape-call-hierarchy-item))) then Just((if j-is-null(j) then Nothing else Just(j-list(j).list/map(fn(x0) unsafe/t-json(x0))))) else Nothing,
-    fn(x) (match x { Just(x0) -> JSList(x0.list/map(fn(x1) unsafe/json(x1))); Nothing -> JSNull }))
+    fn(j) if conforms(j, shape-call-hierarchy-prepare-params) then Just(CallHierarchyPrepareParamsWire(unsafe/wire(j))) else Nothing,
+    fn(x) pretend-no-div(fn() unsafe/wire-json(call-hierarchy-prepare-params/encode(x))),
+    fn(j) if conforms(j, SNullable(SList(shape-call-hierarchy-item))) then Just((if j-is-null(j) then Nothing else Just(j-list(j).list/map(fn(x0) CallHierarchyItemWire(unsafe/wire(x0)))))) else Nothing,
+    fn(x) pretend-no-div(fn() (match x { Just(x0) -> JSList(x0.list/map(fn(x1) unsafe/wire-json(call-hierarchy-item/encode(x1)))); Nothing -> JSNull })))
 
 // A request to resolve the incoming calls for a given `CallHierarchyItem`.
 pub val call-hierarchy-incoming-calls : request<call-hierarchy-incoming-calls-params, maybe<list<call-hierarchy-incoming-call>>> =
   unsafe/request("callHierarchy/incomingCalls",
-    fn(j) if conforms(j, shape-call-hierarchy-incoming-calls-params) then Just(unsafe/t-json(j)) else Nothing,
-    fn(x) unsafe/json(x),
-    fn(j) if conforms(j, SNullable(SList(shape-call-hierarchy-incoming-call))) then Just((if j-is-null(j) then Nothing else Just(j-list(j).list/map(fn(x0) unsafe/t-json(x0))))) else Nothing,
-    fn(x) (match x { Just(x0) -> JSList(x0.list/map(fn(x1) unsafe/json(x1))); Nothing -> JSNull }))
+    fn(j) if conforms(j, shape-call-hierarchy-incoming-calls-params) then Just(CallHierarchyIncomingCallsParamsWire(unsafe/wire(j))) else Nothing,
+    fn(x) pretend-no-div(fn() unsafe/wire-json(call-hierarchy-incoming-calls-params/encode(x))),
+    fn(j) if conforms(j, SNullable(SList(shape-call-hierarchy-incoming-call))) then Just((if j-is-null(j) then Nothing else Just(j-list(j).list/map(fn(x0) CallHierarchyIncomingCallWire(unsafe/wire(x0)))))) else Nothing,
+    fn(x) pretend-no-div(fn() (match x { Just(x0) -> JSList(x0.list/map(fn(x1) unsafe/wire-json(call-hierarchy-incoming-call/encode(x1)))); Nothing -> JSNull })))
 
 // A request to resolve the outgoing calls for a given `CallHierarchyItem`.
 pub val call-hierarchy-outgoing-calls : request<call-hierarchy-outgoing-calls-params, maybe<list<call-hierarchy-outgoing-call>>> =
   unsafe/request("callHierarchy/outgoingCalls",
-    fn(j) if conforms(j, shape-call-hierarchy-outgoing-calls-params) then Just(unsafe/t-json(j)) else Nothing,
-    fn(x) unsafe/json(x),
-    fn(j) if conforms(j, SNullable(SList(shape-call-hierarchy-outgoing-call))) then Just((if j-is-null(j) then Nothing else Just(j-list(j).list/map(fn(x0) unsafe/t-json(x0))))) else Nothing,
-    fn(x) (match x { Just(x0) -> JSList(x0.list/map(fn(x1) unsafe/json(x1))); Nothing -> JSNull }))
+    fn(j) if conforms(j, shape-call-hierarchy-outgoing-calls-params) then Just(CallHierarchyOutgoingCallsParamsWire(unsafe/wire(j))) else Nothing,
+    fn(x) pretend-no-div(fn() unsafe/wire-json(call-hierarchy-outgoing-calls-params/encode(x))),
+    fn(j) if conforms(j, SNullable(SList(shape-call-hierarchy-outgoing-call))) then Just((if j-is-null(j) then Nothing else Just(j-list(j).list/map(fn(x0) CallHierarchyOutgoingCallWire(unsafe/wire(x0)))))) else Nothing,
+    fn(x) pretend-no-div(fn() (match x { Just(x0) -> JSList(x0.list/map(fn(x1) unsafe/wire-json(call-hierarchy-outgoing-call/encode(x1)))); Nothing -> JSNull })))
 

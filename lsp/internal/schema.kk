@@ -34,16 +34,27 @@ pub type shape
   SBoolV(b: bool)
   // An object with these required fields; optional fields are checked when they are read.
   SObj(required: list<(string, shape)>)
+  // A union: validation accepts any value here, since a client of a newer protocol version may send an alternative this model lacks; decoding gives it as `Unknown`.
   SOr(alts: list<shape>)
-  // A string or integer enumeration; `values` is empty when it accepts custom values.
+  // A string or integer enumeration; validation checks only that the value is a string or integer, and decoding gives a value this model lacks as `Other`.
   SEnum(is-string: bool, values: list<json>)
 
 // Recursion only descends into strictly smaller JSON, or follows an `SRef` (a table entry whose own checks descend further), so it terminates on the finite table.
+// Validation: required fields are present and have their declared shape, all the way down.
 pub fun conforms(j: json, s: shape, table: list<shape>): bool
   with pretend-no-div
-  check(j, s, table)
+  check(j, s, table, -1, False)
 
-fun check(j: json, s: shape, table: list<shape>): div bool
+// Telling union alternatives apart: two levels of required fields, literal fields and enumeration values must match exactly.
+// Two levels separate every union in the protocol, and a whole-subtree check would cost as much as validating it again.
+pub fun conforms-shallow(j: json, s: shape, table: list<shape>): bool
+  with pretend-no-div
+  check(j, s, table, 2, True)
+
+// `depth` counts the object and list levels still to check (negative: all of them); `strict` checks union alternatives and enumeration values.
+fun check(j: json, s: shape, table: list<shape>, depth: int, strict: bool): div bool
+  if depth == 0 then return True
+  val d = depth - 1
   match s
     SInt -> match j { JSInt -> True; _ -> False }
     SNum -> match j { JSInt -> True; JSNum -> True; _ -> False }
@@ -51,21 +62,21 @@ fun check(j: json, s: shape, table: list<shape>): div bool
     SBool -> match j { JSBool -> True; _ -> False }
     SNull -> match j { JSNull -> True; _ -> False }
     SAny -> True
-    SRef(i) -> match table[i] { Just(t) -> check(j, t, table); Nothing -> False }
-    SList(e) -> match j { JSList(xs) -> xs.all(fn(x) check(x, e, table)); _ -> False }
-    SMap(v) -> match j { JSObj(fs) -> fs.all(fn((_, x)) check(x, v, table)); _ -> False }
+    SRef(i) -> match table[i] { Just(t) -> check(j, t, table, depth, strict); Nothing -> False }
+    SList(e) -> match j { JSList(xs) -> xs.all(fn(x) check(x, e, table, d, strict)); _ -> False }
+    SMap(v) -> match j { JSObj(fs) -> fs.all(fn((_, x)) check(x, v, table, d, strict)); _ -> False }
     STuple(ts) -> match j
-      JSList(xs) -> xs.length == ts.length && zipwith(xs, ts, fn(x, t) check(x, t, table)).all(id)
+      JSList(xs) -> xs.length == ts.length && zipwith(xs, ts, fn(x, t) check(x, t, table, d, strict)).all(id)
       _ -> False
-    SNullable(t) -> match j { JSNull -> True; _ -> check(j, t, table) }
+    SNullable(t) -> match j { JSNull -> True; _ -> check(j, t, table, depth, strict) }
     SStr(v) -> match j { JSString(x) -> x == v; _ -> False }
     SIntV(v) -> match j { JSInt(x) -> x == v; _ -> False }
     SBoolV(v) -> match j { JSBool(x) -> x == v; _ -> False }
     SObj(req) -> match j
-      JSObj(fs) -> req.all(fn((k, t)) match fs.lookup(fn(f) f == k) { Just(x) -> check(x, t, table); Nothing -> False })
+      JSObj(fs) -> req.all(fn((k, t)) match fs.lookup(fn(f) f == k) { Just(x) -> check(x, t, table, d, strict); Nothing -> False })
       _ -> False
-    SOr(alts) -> alts.any(fn(t) check(j, t, table))
+    SOr(alts) -> !strict || alts.any(fn(t) check(j, t, table, depth, strict))
     SEnum(is-string, values) -> match j
-      JSString | is-string -> values.is-nil || values.any(fn(v) v == j)
-      JSInt | !is-string -> values.is-nil || values.any(fn(v) v == j)
+      JSString | is-string -> !strict || values.is-nil || values.any(fn(v) v == j)
+      JSInt | !is-string -> !strict || values.is-nil || values.any(fn(v) v == j)
       _ -> False

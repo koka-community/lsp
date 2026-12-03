@@ -10,149 +10,56 @@
 
 module lsp/protocol/inlay-hint
 
+pub import lsp/protocol/types/inlay-hint
 pub import lsp/t-json
 pub import std/num/float64
 pub import lsp/message
 pub import lsp/protocol/basic
+import std/core/undiv
 import lsp/internal/codec
 import lsp/protocol/internal/validate
 
-// A parameter literal used in inlay hint requests.
-pub type json-inlay-hint-params
-pub alias inlay-hint-params = t-json<json-inlay-hint-params>
+pub fun inlay-hint-params/encode(x: inlay-hint-params): div wire
+  lazy match x
+    InlayHintParamsWire(w) -> w
+    _ -> match x
+      InlayHintParams(f0, f1, f2) -> unsafe/wire(j-obj([f2.maybe/map(fn(y) ("workDoneToken", unsafe/wire-json(progress-token/encode(y)))), Just(("textDocument", unsafe/wire-json(text-document-identifier/encode(f0)))), Just(("range", unsafe/wire-json(range/encode(f1))))]))
 
-pub type json-inlay-hint-label
-pub alias inlay-hint-label = t-json<json-inlay-hint-label>
+pub fun inlay-hint-label/encode(x: inlay-hint-label): div wire
+  lazy match x
+    InlayHintLabelWire(w) -> w
+    _ -> match x
+      inlay-hint-label/String(y) -> unsafe/wire(JSString(y))
+      inlay-hint-label/PartList(y) -> unsafe/wire(JSList(y.list/map(fn(x0) unsafe/wire-json(inlay-hint-label-part/encode(x0)))))
+      inlay-hint-label/Unknown(y) -> unsafe/wire(unsafe/json(y))
 
-// Inlay hint information.
-pub type json-inlay-hint
-pub alias inlay-hint = t-json<json-inlay-hint>
+pub fun inlay-hint/encode(x: inlay-hint): div wire
+  lazy match x
+    InlayHintWire(w) -> w
+    _ -> match x
+      InlayHint(f0, f1, f2, f3, f4, f5, f6, f7) -> unsafe/wire(j-obj([Just(("position", unsafe/wire-json(position/encode(f0)))), Just(("label", unsafe/wire-json(inlay-hint-label/encode(f1)))), f2.maybe/map(fn(y) ("kind", unsafe/wire-json(inlay-hint-kind/encode(y)))), f3.maybe/map(fn(y) ("textEdits", JSList(y.list/map(fn(x0) unsafe/wire-json(text-edit/encode(x0)))))), f4.maybe/map(fn(y) ("tooltip", unsafe/wire-json(tooltip/encode(y)))), f5.maybe/map(fn(y) ("paddingLeft", JSBool(y))), f6.maybe/map(fn(y) ("paddingRight", JSBool(y))), f7.maybe/map(fn(y) ("data", unsafe/json(y)))]))
 
-// An inlay hint label part allows for interactive and composite labels of inlay hints.
-pub type json-inlay-hint-label-part
-pub alias inlay-hint-label-part = t-json<json-inlay-hint-label-part>
-
-// Inlay hint kinds.
-pub type json-inlay-hint-kind
-pub alias inlay-hint-kind = t-json<json-inlay-hint-kind>
-
-// A parameter literal used in inlay hint requests.
-pub fun inlay-hint-params(text-document: text-document-identifier, range: range, work-done-token: maybe<progress-token> = Nothing): inlay-hint-params
-  unsafe/t-json(j-obj([work-done-token.maybe/map(fn(y) ("workDoneToken", unsafe/json(y))), Just(("textDocument", unsafe/json(text-document))), Just(("range", unsafe/json(range)))]))
-
-// An optional token that a server can use to report work done progress.
-pub fun inlay-hint-params/work-done-token(v: inlay-hint-params): maybe<progress-token>
-  j-opt(unsafe/json(v), "workDoneToken", fn(x0) conforms(x0, shape-progress-token), fn(y) unsafe/t-json(y))
-// The text document.
-pub fun inlay-hint-params/text-document(v: inlay-hint-params): text-document-identifier
-  unsafe/t-json(j-req(unsafe/json(v), "textDocument"))
-// The document range for which inlay hints should be computed.
-pub fun inlay-hint-params/range(v: inlay-hint-params): range
-  unsafe/t-json(j-req(unsafe/json(v), "range"))
-
-pub fun string/inlay-hint-label(x: string): inlay-hint-label
-  unsafe/t-json(JSString(x))
-pub fun part-list/inlay-hint-label(x: list<inlay-hint-label-part>): inlay-hint-label
-  unsafe/t-json(JSList(x.list/map(fn(x0) unsafe/json(x0))))
-
-// The alternative a `inlay-hint-label` holds.
-pub type inlay-hint-label-view
-  inlay-hint-label/String(string: string)
-  inlay-hint-label/PartList(part-list: list<inlay-hint-label-part>)
-
-pub fun inlay-hint-label/view(v: inlay-hint-label): inlay-hint-label-view
-  val j = unsafe/json(v)
-  if conforms(j, SString) then inlay-hint-label/String(j-string(j))
-  else inlay-hint-label/PartList(j-list(j).list/map(fn(x0) unsafe/t-json(x0)))
-
-pub fun inlay-hint-label/cases(v: inlay-hint-label, string: string -> e a, part-list: list<inlay-hint-label-part> -> e a): e a
-  match v.view
-    inlay-hint-label/String(x) -> string(x)
-    inlay-hint-label/PartList(x) -> part-list(x)
-
-pub fun inlay-hint-label/as-string(v: inlay-hint-label): maybe<string>
-  match v.view { inlay-hint-label/String(x) -> Just(x); _ -> Nothing }
-pub fun inlay-hint-label/as-part-list(v: inlay-hint-label): maybe<list<inlay-hint-label-part>>
-  match v.view { inlay-hint-label/PartList(x) -> Just(x); _ -> Nothing }
-
-// Inlay hint information.
-pub fun inlay-hint(position: position, label: inlay-hint-label, kind: maybe<inlay-hint-kind> = Nothing, text-edits: maybe<list<text-edit>> = Nothing, tooltip: maybe<tooltip> = Nothing, padding-left: maybe<bool> = Nothing, padding-right: maybe<bool> = Nothing, data: maybe<lsp-any> = Nothing): inlay-hint
-  unsafe/t-json(j-obj([Just(("position", unsafe/json(position))), Just(("label", unsafe/json(label))), kind.maybe/map(fn(y) ("kind", unsafe/json(y))), text-edits.maybe/map(fn(y) ("textEdits", JSList(y.list/map(fn(x0) unsafe/json(x0))))), tooltip.maybe/map(fn(y) ("tooltip", unsafe/json(y))), padding-left.maybe/map(fn(y) ("paddingLeft", JSBool(y))), padding-right.maybe/map(fn(y) ("paddingRight", JSBool(y))), data.maybe/map(fn(y) ("data", unsafe/json(y)))]))
-
-// The position of this hint.
-pub fun inlay-hint/position(v: inlay-hint): position
-  unsafe/t-json(j-req(unsafe/json(v), "position"))
-// The label of this hint. A human readable string or an array of InlayHintLabelPart label parts.
-pub fun inlay-hint/label(v: inlay-hint): inlay-hint-label
-  unsafe/t-json(j-req(unsafe/json(v), "label"))
-// The kind of this hint. Can be omitted in which case the client should fall back to a reasonable default.
-pub fun inlay-hint/kind(v: inlay-hint): maybe<inlay-hint-kind>
-  j-opt(unsafe/json(v), "kind", fn(x0) conforms(x0, shape-inlay-hint-kind), fn(y) unsafe/t-json(y))
-// Optional text edits that are performed when accepting this inlay hint.
-pub fun inlay-hint/text-edits(v: inlay-hint): maybe<list<text-edit>>
-  j-opt(unsafe/json(v), "textEdits", fn(x0) conforms(x0, SList(shape-text-edit)), fn(y) j-list(y).list/map(fn(x0) unsafe/t-json(x0)))
-// The tooltip text when you hover over this item.
-pub fun inlay-hint/tooltip(v: inlay-hint): maybe<tooltip>
-  j-opt(unsafe/json(v), "tooltip", fn(x0) conforms(x0, shape-tooltip), fn(y) unsafe/t-json(y))
-// Render padding before the hint.
-pub fun inlay-hint/padding-left(v: inlay-hint): maybe<bool>
-  j-opt(unsafe/json(v), "paddingLeft", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
-// Render padding after the hint.
-pub fun inlay-hint/padding-right(v: inlay-hint): maybe<bool>
-  j-opt(unsafe/json(v), "paddingRight", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
-// A data entry field that is preserved on an inlay hint between a `textDocument/inlayHint` and a `inlayHint/resolve` request.
-pub fun inlay-hint/data(v: inlay-hint): maybe<lsp-any>
-  j-opt(unsafe/json(v), "data", fn(x0) conforms(x0, SAny), fn(y) unsafe/t-json(y))
-
-// An inlay hint label part allows for interactive and composite labels of inlay hints.
-pub fun inlay-hint-label-part(value': string, tooltip: maybe<tooltip> = Nothing, location: maybe<location> = Nothing, command: maybe<command> = Nothing): inlay-hint-label-part
-  unsafe/t-json(j-obj([Just(("value", JSString(value'))), tooltip.maybe/map(fn(y) ("tooltip", unsafe/json(y))), location.maybe/map(fn(y) ("location", unsafe/json(y))), command.maybe/map(fn(y) ("command", unsafe/json(y)))]))
-
-// The value of this label part.
-pub fun inlay-hint-label-part/value'(v: inlay-hint-label-part): string
-  j-string(j-req(unsafe/json(v), "value"))
-// The tooltip text when you hover over this label part. Depending on the client capability `inlayHint.resolveSupport` clients might resolve this property late using the resolve request.
-pub fun inlay-hint-label-part/tooltip(v: inlay-hint-label-part): maybe<tooltip>
-  j-opt(unsafe/json(v), "tooltip", fn(x0) conforms(x0, shape-tooltip), fn(y) unsafe/t-json(y))
-// An optional source code location that represents this label part.
-pub fun inlay-hint-label-part/location(v: inlay-hint-label-part): maybe<location>
-  j-opt(unsafe/json(v), "location", fn(x0) conforms(x0, shape-location), fn(y) unsafe/t-json(y))
-// An optional command for this label part.
-pub fun inlay-hint-label-part/command(v: inlay-hint-label-part): maybe<command>
-  j-opt(unsafe/json(v), "command", fn(x0) conforms(x0, shape-command), fn(y) unsafe/t-json(y))
-
-// Inlay hint kinds.
-// An inlay hint that for a type annotation.
-pub val inlay-hint-kind/type' : inlay-hint-kind = unsafe/t-json(JSInt(1))
-// An inlay hint that is for a parameter.
-pub val inlay-hint-kind/parameter : inlay-hint-kind = unsafe/t-json(JSInt(2))
-
-pub type inlay-hint-kind-view
-  inlay-hint-kind/Type
-  inlay-hint-kind/Parameter
-
-pub fun inlay-hint-kind/view(v: inlay-hint-kind): inlay-hint-kind-view
-  match unsafe/json(v)
-    JSInt(1) -> inlay-hint-kind/Type
-    JSInt(2) -> inlay-hint-kind/Parameter
-    _ -> inlay-hint-kind/Type
-
+pub fun inlay-hint-label-part/encode(x: inlay-hint-label-part): div wire
+  lazy match x
+    InlayHintLabelPartWire(w) -> w
+    _ -> match x
+      InlayHintLabelPart(f0, f1, f2, f3) -> unsafe/wire(j-obj([Just(("value", JSString(f0))), f1.maybe/map(fn(y) ("tooltip", unsafe/wire-json(tooltip/encode(y)))), f2.maybe/map(fn(y) ("location", unsafe/wire-json(location/encode(y)))), f3.maybe/map(fn(y) ("command", unsafe/wire-json(command/encode(y))))]))
 
 // A request to provide inlay hints in a document. The request's parameter is of type InlayHintsParams, the response is of type InlayHint InlayHint[] or a Thenable that resolves to such.
 pub val text-document-inlay-hint : request<inlay-hint-params, maybe<list<inlay-hint>>> =
   unsafe/request("textDocument/inlayHint",
-    fn(j) if conforms(j, shape-inlay-hint-params) then Just(unsafe/t-json(j)) else Nothing,
-    fn(x) unsafe/json(x),
-    fn(j) if conforms(j, SNullable(SList(shape-inlay-hint))) then Just((if j-is-null(j) then Nothing else Just(j-list(j).list/map(fn(x0) unsafe/t-json(x0))))) else Nothing,
-    fn(x) (match x { Just(x0) -> JSList(x0.list/map(fn(x1) unsafe/json(x1))); Nothing -> JSNull }))
+    fn(j) if conforms(j, shape-inlay-hint-params) then Just(InlayHintParamsWire(unsafe/wire(j))) else Nothing,
+    fn(x) pretend-no-div(fn() unsafe/wire-json(inlay-hint-params/encode(x))),
+    fn(j) if conforms(j, SNullable(SList(shape-inlay-hint))) then Just((if j-is-null(j) then Nothing else Just(j-list(j).list/map(fn(x0) InlayHintWire(unsafe/wire(x0)))))) else Nothing,
+    fn(x) pretend-no-div(fn() (match x { Just(x0) -> JSList(x0.list/map(fn(x1) unsafe/wire-json(inlay-hint/encode(x1)))); Nothing -> JSNull })))
 
 // A request to resolve additional properties for an inlay hint. The request's parameter is of type InlayHint, the response is of type InlayHint or a Thenable that resolves to such.
 pub val inlay-hint-resolve : request<inlay-hint, inlay-hint> =
   unsafe/request("inlayHint/resolve",
-    fn(j) if conforms(j, shape-inlay-hint) then Just(unsafe/t-json(j)) else Nothing,
-    fn(x) unsafe/json(x),
-    fn(j) if conforms(j, shape-inlay-hint) then Just(unsafe/t-json(j)) else Nothing,
-    fn(x) unsafe/json(x))
+    fn(j) if conforms(j, shape-inlay-hint) then Just(InlayHintWire(unsafe/wire(j))) else Nothing,
+    fn(x) pretend-no-div(fn() unsafe/wire-json(inlay-hint/encode(x))),
+    fn(j) if conforms(j, shape-inlay-hint) then Just(InlayHintWire(unsafe/wire(j))) else Nothing,
+    fn(x) pretend-no-div(fn() unsafe/wire-json(inlay-hint/encode(x))))
 
 // @since 3.17.0
 pub val workspace-inlay-hint-refresh : request<(), ()> =
@@ -160,5 +67,5 @@ pub val workspace-inlay-hint-refresh : request<(), ()> =
     fn(_) Just(()),
     fn(_) JSNull,
     fn(j) if conforms(j, SNull) then Just(()) else Nothing,
-    fn(x) JSNull)
+    fn(x) pretend-no-div(fn() JSNull))
 

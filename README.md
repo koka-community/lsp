@@ -8,39 +8,44 @@ import lsp/protocol/lifecycle
 import lsp/protocol/hover
 
 pub fun main()
-  serve-stdio([
-    initialize.on fn(_)
-      initialize-result(server-capabilities(hover-provider = Just(True.hover-provider))),
-    text-document-hover.on fn(p)
-      Just(hover(markup-content(markup-kind/markdown, "line " ++ p.position.line.show).contents))
-  ])
+  val on-initialize = initialize.on fn(_)
+    InitializeResult(ServerCapabilities(hover-provider = Just(hover-provider/Bool(True))))
+  val on-hover = text-document-hover.on fn(p)
+    match p
+      HoverParams(_, pos) -> match pos
+        Position(line) -> Just(Hover(contents/MarkupContent(MarkupContent(markup-kind/Markdown, "line " ++ line.show))))
+  serve-stdio([on-initialize, on-hover])
 ```
 
 `examples/txt-server.kk` is a complete server for plain text files: diagnostics, hover, completion and document symbols.
 
-## Typed values, not JSON
+## Lazy values, not JSON
 
-Every protocol type is a typed JSON value: `alias position = t-json<json-position>`, where `json-position` is an empty tag type.
-JSON is an implementation detail; no public type outside `unsafe/` functions mentions it.
+Every structure and union is a Koka `lazy type`.
+A value received from the client holds the JSON it arrived as, and is decoded one level at a time when it is first matched; the decoded value replaces the suspended one.
+JSON is an implementation detail: the suspended form holds an abstract `wire`, which only `unsafe/` functions make or read.
 
-- **Structures** have a smart constructor and one accessor per field. Optional fields are `maybe` parameters that default to `Nothing`: `diagnostic(r, "msg", severity = Just(diagnostic-severity/warning))`, `d.severity`.
-- **Unions** have one injection per alternative (`m.contents` makes a `markup-content` the `contents` of a hover; the qualified name is `markup-content/contents`), a `view` sum type for an ordinary `match`, and `cases` with one named callback per alternative, so a missing case is a compile error:
+- **Structures** have one constructor with the protocol's field order. Optional fields are `maybe` parameters that default to `Nothing`: `Diagnostic(r, "msg", severity = Just(diagnostic-severity/Warning))`. A field is read by matching: `match d { Diagnostic(range, message) -> ... }`.
+- **Unions** have one constructor per alternative, qualified by the union's name, and `Unknown` with the raw JSON for a value that matches none (a newer protocol version's):
 
   ```koka
-  change.cases(range-text = fn(c) c.text, text = fn(c) c.text)
-  match contents.view
-    MarkupContent(m) -> m.value'
-    _ -> ""
+  match change
+    text-document-content-change-event/RangeText(c) -> ...
+    text-document-content-change-event/Text(c) -> ...
+    text-document-content-change-event/Unknown -> ...
   ```
-- **Enumerations** have one constant per value (`symbol-kind/namespace`) and a `view`.
-- View constructors are qualified by their type (`contents/MarkupContent`, `diagnostic-severity/Warning`), so a `match` on a view writes just `MarkupContent(m)`.
-- **Messages** are typed descriptors: `text-document-hover : request<hover-params, maybe<hover>>`. `lsp/server` checks a request's params against their shape before the handler runs, and answers ill-shaped params with an InvalidParams error.
+- **Enumerations** are plain types with one constructor per value (`symbol-kind/Namespace`), and `Other` for a value this model lacks.
+- Every type has `encode`; a value that was never matched is sent back as the JSON it arrived as.
+- **Messages** are typed descriptors: `text-document-hover : request<hover-params, maybe<hover>>`. `lsp/server` checks a request's params against their shape before the handler runs, and answers ill-shaped params with an InvalidParams error, so matching never meets a missing field.
 
+Matching a lazy type has the `div` effect in Koka, and a lazy constructor can only be matched as the outermost pattern, so nested values take one `match` each.
 Field names that are Koka keywords get a prime: `value'`, `type'`.
+
+`experiments/lazy` measures this design against the typed-JSON accessors it replaced, which are kept on the `t-json` branch.
 
 ## Modules
 
-- `lsp/protocol/<area>`: the types, constructors, accessors and messages of one feature area (`hover`, `completion`, `text-sync`, `diagnostics`, ...); initialization is in `lifecycle`, which re-exports `client-capabilities` and `server-capabilities`. Import only the areas a server implements.
+- `lsp/protocol/<area>`: the types, codecs and messages of one feature area (`hover`, `completion`, `text-sync`, `diagnostics`, ...); initialization is in `lifecycle`, which re-exports `client-capabilities` and `server-capabilities`. Import only the areas a server implements. The declarations themselves are in `lsp/protocol/types/<area>`, which the area module re-exports.
 - `lsp/protocol/basic`: the types that several areas share, re-exported from `lsp/protocol/basic/<group>` (`text-document`, `edit`, `diagnostic`, `notebook`, `kind`, `general`). Every area module re-exports it.
 - `lsp/protocol`: every area.
 - `lsp/server`: the message loop; `lsp/stdio`: the stdio transport.

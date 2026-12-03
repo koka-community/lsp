@@ -10,51 +10,32 @@
 
 module lsp/protocol/apply-edit
 
+pub import lsp/protocol/types/apply-edit
 pub import lsp/t-json
 pub import std/num/float64
 pub import lsp/message
 pub import lsp/protocol/basic
+import std/core/undiv
 import lsp/internal/codec
 import lsp/protocol/internal/validate
 
-// The parameters passed via an apply workspace edit request.
-pub type json-apply-workspace-edit-params
-pub alias apply-workspace-edit-params = t-json<json-apply-workspace-edit-params>
+pub fun apply-workspace-edit-params/encode(x: apply-workspace-edit-params): div wire
+  lazy match x
+    ApplyWorkspaceEditParamsWire(w) -> w
+    _ -> match x
+      ApplyWorkspaceEditParams(f0, f1) -> unsafe/wire(j-obj([f1.maybe/map(fn(y) ("label", JSString(y))), Just(("edit", unsafe/wire-json(workspace-edit/encode(f0))))]))
 
-// The result returned from the apply workspace edit request.
-pub type json-apply-workspace-edit-result
-pub alias apply-workspace-edit-result = t-json<json-apply-workspace-edit-result>
-
-// The parameters passed via an apply workspace edit request.
-pub fun apply-workspace-edit-params(edit: workspace-edit, label: maybe<string> = Nothing): apply-workspace-edit-params
-  unsafe/t-json(j-obj([label.maybe/map(fn(y) ("label", JSString(y))), Just(("edit", unsafe/json(edit)))]))
-
-// An optional label of the workspace edit. This label is presented in the user interface for example on an undo stack to undo the workspace edit.
-pub fun apply-workspace-edit-params/label(v: apply-workspace-edit-params): maybe<string>
-  j-opt(unsafe/json(v), "label", fn(x0) conforms(x0, SString), fn(y) j-string(y))
-// The edits to apply.
-pub fun apply-workspace-edit-params/edit(v: apply-workspace-edit-params): workspace-edit
-  unsafe/t-json(j-req(unsafe/json(v), "edit"))
-
-// The result returned from the apply workspace edit request.
-pub fun apply-workspace-edit-result(applied: bool, failure-reason: maybe<string> = Nothing, failed-change: maybe<int> = Nothing): apply-workspace-edit-result
-  unsafe/t-json(j-obj([Just(("applied", JSBool(applied))), failure-reason.maybe/map(fn(y) ("failureReason", JSString(y))), failed-change.maybe/map(fn(y) ("failedChange", JSInt(y)))]))
-
-// Indicates whether the edit was applied or not.
-pub fun apply-workspace-edit-result/applied(v: apply-workspace-edit-result): bool
-  j-bool(j-req(unsafe/json(v), "applied"))
-// An optional textual description for why the edit was not applied. This may be used by the server for diagnostic logging or to provide a suitable error for a request that triggered the edit.
-pub fun apply-workspace-edit-result/failure-reason(v: apply-workspace-edit-result): maybe<string>
-  j-opt(unsafe/json(v), "failureReason", fn(x0) conforms(x0, SString), fn(y) j-string(y))
-// Depending on the client's failure handling strategy `failedChange` might contain the index of the change that failed. This property is only available if the client signals a `failureHandlingStrategy` in its client capabilities.
-pub fun apply-workspace-edit-result/failed-change(v: apply-workspace-edit-result): maybe<int>
-  j-opt(unsafe/json(v), "failedChange", fn(x0) conforms(x0, SInt), fn(y) j-int(y))
+pub fun apply-workspace-edit-result/encode(x: apply-workspace-edit-result): div wire
+  lazy match x
+    ApplyWorkspaceEditResultWire(w) -> w
+    _ -> match x
+      ApplyWorkspaceEditResult(f0, f1, f2) -> unsafe/wire(j-obj([Just(("applied", JSBool(f0))), f1.maybe/map(fn(y) ("failureReason", JSString(y))), f2.maybe/map(fn(y) ("failedChange", JSInt(y)))]))
 
 // A request sent from the server to the client to modified certain resources.
 pub val workspace-apply-edit : request<apply-workspace-edit-params, apply-workspace-edit-result> =
   unsafe/request("workspace/applyEdit",
-    fn(j) if conforms(j, shape-apply-workspace-edit-params) then Just(unsafe/t-json(j)) else Nothing,
-    fn(x) unsafe/json(x),
-    fn(j) if conforms(j, shape-apply-workspace-edit-result) then Just(unsafe/t-json(j)) else Nothing,
-    fn(x) unsafe/json(x))
+    fn(j) if conforms(j, shape-apply-workspace-edit-params) then Just(ApplyWorkspaceEditParamsWire(unsafe/wire(j))) else Nothing,
+    fn(x) pretend-no-div(fn() unsafe/wire-json(apply-workspace-edit-params/encode(x))),
+    fn(j) if conforms(j, shape-apply-workspace-edit-result) then Just(ApplyWorkspaceEditResultWire(unsafe/wire(j))) else Nothing,
+    fn(x) pretend-no-div(fn() unsafe/wire-json(apply-workspace-edit-result/encode(x))))
 

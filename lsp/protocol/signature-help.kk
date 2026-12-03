@@ -10,186 +10,63 @@
 
 module lsp/protocol/signature-help
 
+pub import lsp/protocol/types/signature-help
 pub import lsp/t-json
 pub import std/num/float64
 pub import lsp/message
 pub import lsp/protocol/basic
+import std/core/undiv
 import lsp/internal/codec
 import lsp/protocol/internal/validate
 
-// Parameters for a SignatureHelpRequest.
-pub type json-signature-help-params
-pub alias signature-help-params = t-json<json-signature-help-params>
+pub fun signature-help-params/encode(x: signature-help-params): div wire
+  lazy match x
+    SignatureHelpParamsWire(w) -> w
+    _ -> match x
+      SignatureHelpParams(f0, f1, f2, f3) -> unsafe/wire(j-obj([Just(("textDocument", unsafe/wire-json(text-document-identifier/encode(f0)))), Just(("position", unsafe/wire-json(position/encode(f1)))), f2.maybe/map(fn(y) ("workDoneToken", unsafe/wire-json(progress-token/encode(y)))), f3.maybe/map(fn(y) ("context", unsafe/wire-json(signature-help-context/encode(y))))]))
 
-// Signature help represents the signature of something callable. There can be multiple signature but only one active and only one active parameter.
-pub type json-signature-help
-pub alias signature-help = t-json<json-signature-help>
+pub fun signature-help/encode(x: signature-help): div wire
+  lazy match x
+    SignatureHelpWire(w) -> w
+    _ -> match x
+      SignatureHelp(f0, f1, f2) -> unsafe/wire(j-obj([Just(("signatures", JSList(f0.list/map(fn(x0) unsafe/wire-json(signature-information/encode(x0)))))), f1.maybe/map(fn(y) ("activeSignature", JSInt(y))), f2.maybe/map(fn(y) ("activeParameter", JSInt(y)))]))
 
-// Registration options for a SignatureHelpRequest.
-pub type json-signature-help-registration-options
-pub alias signature-help-registration-options = t-json<json-signature-help-registration-options>
+pub fun signature-help-registration-options/encode(x: signature-help-registration-options): div wire
+  lazy match x
+    SignatureHelpRegistrationOptionsWire(w) -> w
+    _ -> match x
+      SignatureHelpRegistrationOptions(f0, f1, f2, f3) -> unsafe/wire(j-obj([Just(("documentSelector", (match f0 { Just(x0) -> JSList(x0.list/map(fn(x1) unsafe/wire-json(document-filter/encode(x1)))); Nothing -> JSNull }))), f1.maybe/map(fn(y) ("workDoneProgress", JSBool(y))), f2.maybe/map(fn(y) ("triggerCharacters", JSList(y.list/map(fn(x0) JSString(x0))))), f3.maybe/map(fn(y) ("retriggerCharacters", JSList(y.list/map(fn(x0) JSString(x0)))))]))
 
-// Additional information about the context in which a signature help request was triggered.
-pub type json-signature-help-context
-pub alias signature-help-context = t-json<json-signature-help-context>
+pub fun signature-help-context/encode(x: signature-help-context): div wire
+  lazy match x
+    SignatureHelpContextWire(w) -> w
+    _ -> match x
+      SignatureHelpContext(f0, f1, f2, f3) -> unsafe/wire(j-obj([Just(("triggerKind", unsafe/wire-json(signature-help-trigger-kind/encode(f0)))), f2.maybe/map(fn(y) ("triggerCharacter", JSString(y))), Just(("isRetrigger", JSBool(f1))), f3.maybe/map(fn(y) ("activeSignatureHelp", unsafe/wire-json(signature-help/encode(y))))]))
 
-// Represents the signature of something callable. A signature can have a label, like a function-name, a doc-comment, and a set of parameters.
-pub type json-signature-information
-pub alias signature-information = t-json<json-signature-information>
+pub fun signature-information/encode(x: signature-information): div wire
+  lazy match x
+    SignatureInformationWire(w) -> w
+    _ -> match x
+      SignatureInformation(f0, f1, f2, f3) -> unsafe/wire(j-obj([Just(("label", JSString(f0))), f1.maybe/map(fn(y) ("documentation", unsafe/wire-json(tooltip/encode(y)))), f2.maybe/map(fn(y) ("parameters", JSList(y.list/map(fn(x0) unsafe/wire-json(parameter-information/encode(x0)))))), f3.maybe/map(fn(y) ("activeParameter", JSInt(y)))]))
 
-pub type json-parameter-information-label
-pub alias parameter-information-label = t-json<json-parameter-information-label>
+pub fun parameter-information-label/encode(x: parameter-information-label): div wire
+  lazy match x
+    ParameterInformationLabelWire(w) -> w
+    _ -> match x
+      parameter-information-label/String(y) -> unsafe/wire(JSString(y))
+      parameter-information-label/Tuple(y) -> unsafe/wire((match y { (x0_0, x0_1) -> JSList([JSInt(x0_0), JSInt(x0_1)]) }))
+      parameter-information-label/Unknown(y) -> unsafe/wire(unsafe/json(y))
 
-// Represents a parameter of a callable-signature. A parameter can have a label and a doc-comment.
-pub type json-parameter-information
-pub alias parameter-information = t-json<json-parameter-information>
-
-// How a signature help was triggered.
-pub type json-signature-help-trigger-kind
-pub alias signature-help-trigger-kind = t-json<json-signature-help-trigger-kind>
-
-// Parameters for a SignatureHelpRequest.
-pub fun signature-help-params(text-document: text-document-identifier, position: position, work-done-token: maybe<progress-token> = Nothing, context': maybe<signature-help-context> = Nothing): signature-help-params
-  unsafe/t-json(j-obj([Just(("textDocument", unsafe/json(text-document))), Just(("position", unsafe/json(position))), work-done-token.maybe/map(fn(y) ("workDoneToken", unsafe/json(y))), context'.maybe/map(fn(y) ("context", unsafe/json(y)))]))
-
-// The text document.
-pub fun signature-help-params/text-document(v: signature-help-params): text-document-identifier
-  unsafe/t-json(j-req(unsafe/json(v), "textDocument"))
-// The position inside the text document.
-pub fun signature-help-params/position(v: signature-help-params): position
-  unsafe/t-json(j-req(unsafe/json(v), "position"))
-// An optional token that a server can use to report work done progress.
-pub fun signature-help-params/work-done-token(v: signature-help-params): maybe<progress-token>
-  j-opt(unsafe/json(v), "workDoneToken", fn(x0) conforms(x0, shape-progress-token), fn(y) unsafe/t-json(y))
-// The signature help context. This is only available if the client specifies to send this using the client capability `textDocument.signatureHelp.contextSupport === true`
-pub fun signature-help-params/context'(v: signature-help-params): maybe<signature-help-context>
-  j-opt(unsafe/json(v), "context", fn(x0) conforms(x0, shape-signature-help-context), fn(y) unsafe/t-json(y))
-
-// Signature help represents the signature of something callable. There can be multiple signature but only one active and only one active parameter.
-pub fun signature-help(signatures: list<signature-information>, active-signature: maybe<int> = Nothing, active-parameter: maybe<int> = Nothing): signature-help
-  unsafe/t-json(j-obj([Just(("signatures", JSList(signatures.list/map(fn(x0) unsafe/json(x0))))), active-signature.maybe/map(fn(y) ("activeSignature", JSInt(y))), active-parameter.maybe/map(fn(y) ("activeParameter", JSInt(y)))]))
-
-// One or more signatures.
-pub fun signature-help/signatures(v: signature-help): list<signature-information>
-  j-list(j-req(unsafe/json(v), "signatures")).list/map(fn(x0) unsafe/t-json(x0))
-// The active signature. If omitted or the value lies outside the range of `signatures` the value defaults to zero or is ignored if the `SignatureHelp` has no signatures.
-pub fun signature-help/active-signature(v: signature-help): maybe<int>
-  j-opt(unsafe/json(v), "activeSignature", fn(x0) conforms(x0, SInt), fn(y) j-int(y))
-// The active parameter of the active signature. If omitted or the value lies outside the range of `signatures[activeSignature].parameters` defaults to 0 if the active signature has parameters. If the active signature has no parameters it is ignored. In future version of the protocol this property might become mandatory to better express the active parameter if the active signature does have any.
-pub fun signature-help/active-parameter(v: signature-help): maybe<int>
-  j-opt(unsafe/json(v), "activeParameter", fn(x0) conforms(x0, SInt), fn(y) j-int(y))
-
-// Registration options for a SignatureHelpRequest.
-pub fun signature-help-registration-options(document-selector: maybe<document-selector>, work-done-progress: maybe<bool> = Nothing, trigger-characters: maybe<list<string>> = Nothing, retrigger-characters: maybe<list<string>> = Nothing): signature-help-registration-options
-  unsafe/t-json(j-obj([Just(("documentSelector", (match document-selector { Just(x0) -> JSList(x0.list/map(fn(x1) unsafe/json(x1))); Nothing -> JSNull }))), work-done-progress.maybe/map(fn(y) ("workDoneProgress", JSBool(y))), trigger-characters.maybe/map(fn(y) ("triggerCharacters", JSList(y.list/map(fn(x0) JSString(x0))))), retrigger-characters.maybe/map(fn(y) ("retriggerCharacters", JSList(y.list/map(fn(x0) JSString(x0)))))]))
-
-// A document selector to identify the scope of the registration. If set to null the document selector provided on the client side will be used.
-pub fun signature-help-registration-options/document-selector(v: signature-help-registration-options): maybe<document-selector>
-  (if j-is-null(j-req(unsafe/json(v), "documentSelector")) then Nothing else Just(j-list(j-req(unsafe/json(v), "documentSelector")).list/map(fn(x0) unsafe/t-json(x0))))
-pub fun signature-help-registration-options/work-done-progress(v: signature-help-registration-options): maybe<bool>
-  j-opt(unsafe/json(v), "workDoneProgress", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
-// List of characters that trigger signature help automatically.
-pub fun signature-help-registration-options/trigger-characters(v: signature-help-registration-options): maybe<list<string>>
-  j-opt(unsafe/json(v), "triggerCharacters", fn(x0) conforms(x0, SList(SString)), fn(y) j-list(y).list/map(fn(x0) j-string(x0)))
-// List of characters that re-trigger signature help.
-pub fun signature-help-registration-options/retrigger-characters(v: signature-help-registration-options): maybe<list<string>>
-  j-opt(unsafe/json(v), "retriggerCharacters", fn(x0) conforms(x0, SList(SString)), fn(y) j-list(y).list/map(fn(x0) j-string(x0)))
-
-// Additional information about the context in which a signature help request was triggered.
-pub fun signature-help-context(trigger-kind: signature-help-trigger-kind, is-retrigger: bool, trigger-character: maybe<string> = Nothing, active-signature-help: maybe<signature-help> = Nothing): signature-help-context
-  unsafe/t-json(j-obj([Just(("triggerKind", unsafe/json(trigger-kind))), trigger-character.maybe/map(fn(y) ("triggerCharacter", JSString(y))), Just(("isRetrigger", JSBool(is-retrigger))), active-signature-help.maybe/map(fn(y) ("activeSignatureHelp", unsafe/json(y)))]))
-
-// Action that caused signature help to be triggered.
-pub fun signature-help-context/trigger-kind(v: signature-help-context): signature-help-trigger-kind
-  unsafe/t-json(j-req(unsafe/json(v), "triggerKind"))
-// Character that caused signature help to be triggered.
-pub fun signature-help-context/trigger-character(v: signature-help-context): maybe<string>
-  j-opt(unsafe/json(v), "triggerCharacter", fn(x0) conforms(x0, SString), fn(y) j-string(y))
-// `true` if signature help was already showing when it was triggered.
-pub fun signature-help-context/is-retrigger(v: signature-help-context): bool
-  j-bool(j-req(unsafe/json(v), "isRetrigger"))
-// The currently active `SignatureHelp`.
-pub fun signature-help-context/active-signature-help(v: signature-help-context): maybe<signature-help>
-  j-opt(unsafe/json(v), "activeSignatureHelp", fn(x0) conforms(x0, shape-signature-help), fn(y) unsafe/t-json(y))
-
-// Represents the signature of something callable. A signature can have a label, like a function-name, a doc-comment, and a set of parameters.
-pub fun signature-information(label: string, documentation: maybe<tooltip> = Nothing, parameters: maybe<list<parameter-information>> = Nothing, active-parameter: maybe<int> = Nothing): signature-information
-  unsafe/t-json(j-obj([Just(("label", JSString(label))), documentation.maybe/map(fn(y) ("documentation", unsafe/json(y))), parameters.maybe/map(fn(y) ("parameters", JSList(y.list/map(fn(x0) unsafe/json(x0))))), active-parameter.maybe/map(fn(y) ("activeParameter", JSInt(y)))]))
-
-// The label of this signature. Will be shown in the UI.
-pub fun signature-information/label(v: signature-information): string
-  j-string(j-req(unsafe/json(v), "label"))
-// The human-readable doc-comment of this signature. Will be shown in the UI but can be omitted.
-pub fun signature-information/documentation(v: signature-information): maybe<tooltip>
-  j-opt(unsafe/json(v), "documentation", fn(x0) conforms(x0, shape-tooltip), fn(y) unsafe/t-json(y))
-// The parameters of this signature.
-pub fun signature-information/parameters(v: signature-information): maybe<list<parameter-information>>
-  j-opt(unsafe/json(v), "parameters", fn(x0) conforms(x0, SList(shape-parameter-information)), fn(y) j-list(y).list/map(fn(x0) unsafe/t-json(x0)))
-// The index of the active parameter.
-pub fun signature-information/active-parameter(v: signature-information): maybe<int>
-  j-opt(unsafe/json(v), "activeParameter", fn(x0) conforms(x0, SInt), fn(y) j-int(y))
-
-pub fun string/parameter-information-label(x: string): parameter-information-label
-  unsafe/t-json(JSString(x))
-pub fun tuple/parameter-information-label(x: (int, int)): parameter-information-label
-  unsafe/t-json((match x { (x0_0, x0_1) -> JSList([JSInt(x0_0), JSInt(x0_1)]) }))
-
-// The alternative a `parameter-information-label` holds.
-pub type parameter-information-label-view
-  parameter-information-label/String(string: string)
-  parameter-information-label/Tuple(tuple: (int, int))
-
-pub fun parameter-information-label/view(v: parameter-information-label): parameter-information-label-view
-  val j = unsafe/json(v)
-  if conforms(j, SString) then parameter-information-label/String(j-string(j))
-  else parameter-information-label/Tuple((j-int(j-at(j, 0)), j-int(j-at(j, 1))))
-
-pub fun parameter-information-label/cases(v: parameter-information-label, string: string -> e a, tuple: ((int, int)) -> e a): e a
-  match v.view
-    parameter-information-label/String(x) -> string(x)
-    parameter-information-label/Tuple(x) -> tuple(x)
-
-pub fun parameter-information-label/as-string(v: parameter-information-label): maybe<string>
-  match v.view { parameter-information-label/String(x) -> Just(x); _ -> Nothing }
-pub fun parameter-information-label/as-tuple(v: parameter-information-label): maybe<(int, int)>
-  match v.view { parameter-information-label/Tuple(x) -> Just(x); _ -> Nothing }
-
-// Represents a parameter of a callable-signature. A parameter can have a label and a doc-comment.
-pub fun parameter-information(label: parameter-information-label, documentation: maybe<tooltip> = Nothing): parameter-information
-  unsafe/t-json(j-obj([Just(("label", unsafe/json(label))), documentation.maybe/map(fn(y) ("documentation", unsafe/json(y)))]))
-
-// The label of this parameter information.
-pub fun parameter-information/label(v: parameter-information): parameter-information-label
-  unsafe/t-json(j-req(unsafe/json(v), "label"))
-// The human-readable doc-comment of this parameter. Will be shown in the UI but can be omitted.
-pub fun parameter-information/documentation(v: parameter-information): maybe<tooltip>
-  j-opt(unsafe/json(v), "documentation", fn(x0) conforms(x0, shape-tooltip), fn(y) unsafe/t-json(y))
-
-// How a signature help was triggered.
-// Signature help was invoked manually by the user or by a command.
-pub val signature-help-trigger-kind/invoked : signature-help-trigger-kind = unsafe/t-json(JSInt(1))
-// Signature help was triggered by a trigger character.
-pub val signature-help-trigger-kind/trigger-character : signature-help-trigger-kind = unsafe/t-json(JSInt(2))
-// Signature help was triggered by the cursor moving or by the document content changing.
-pub val signature-help-trigger-kind/content-change : signature-help-trigger-kind = unsafe/t-json(JSInt(3))
-
-pub type signature-help-trigger-kind-view
-  signature-help-trigger-kind/Invoked
-  signature-help-trigger-kind/TriggerCharacter
-  signature-help-trigger-kind/ContentChange
-
-pub fun signature-help-trigger-kind/view(v: signature-help-trigger-kind): signature-help-trigger-kind-view
-  match unsafe/json(v)
-    JSInt(1) -> signature-help-trigger-kind/Invoked
-    JSInt(2) -> signature-help-trigger-kind/TriggerCharacter
-    JSInt(3) -> signature-help-trigger-kind/ContentChange
-    _ -> signature-help-trigger-kind/Invoked
-
+pub fun parameter-information/encode(x: parameter-information): div wire
+  lazy match x
+    ParameterInformationWire(w) -> w
+    _ -> match x
+      ParameterInformation(f0, f1) -> unsafe/wire(j-obj([Just(("label", unsafe/wire-json(parameter-information-label/encode(f0)))), f1.maybe/map(fn(y) ("documentation", unsafe/wire-json(tooltip/encode(y))))]))
 
 pub val text-document-signature-help : request<signature-help-params, maybe<signature-help>> =
   unsafe/request("textDocument/signatureHelp",
-    fn(j) if conforms(j, shape-signature-help-params) then Just(unsafe/t-json(j)) else Nothing,
-    fn(x) unsafe/json(x),
-    fn(j) if conforms(j, SNullable(shape-signature-help)) then Just((if j-is-null(j) then Nothing else Just(unsafe/t-json(j)))) else Nothing,
-    fn(x) (match x { Just(x0) -> unsafe/json(x0); Nothing -> JSNull }))
+    fn(j) if conforms(j, shape-signature-help-params) then Just(SignatureHelpParamsWire(unsafe/wire(j))) else Nothing,
+    fn(x) pretend-no-div(fn() unsafe/wire-json(signature-help-params/encode(x))),
+    fn(j) if conforms(j, SNullable(shape-signature-help)) then Just((if j-is-null(j) then Nothing else Just(SignatureHelpWire(unsafe/wire(j))))) else Nothing,
+    fn(x) pretend-no-div(fn() (match x { Just(x0) -> unsafe/wire-json(signature-help/encode(x0)); Nothing -> JSNull })))
 

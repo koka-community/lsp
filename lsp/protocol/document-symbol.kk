@@ -10,114 +10,46 @@
 
 module lsp/protocol/document-symbol
 
+pub import lsp/protocol/types/document-symbol
 pub import lsp/t-json
 pub import std/num/float64
 pub import lsp/message
 pub import lsp/protocol/basic
+import std/core/undiv
 import lsp/internal/codec
 import lsp/protocol/internal/validate
 
-pub type json-text-document-document-symbol-result
-pub alias text-document-document-symbol-result = t-json<json-text-document-document-symbol-result>
+pub fun text-document-document-symbol-result/encode(x: text-document-document-symbol-result): div wire
+  lazy match x
+    TextDocumentDocumentSymbolResultWire(w) -> w
+    _ -> match x
+      text-document-document-symbol-result/SymbolInformation(y) -> unsafe/wire(JSList(y.list/map(fn(x0) unsafe/wire-json(symbol-information/encode(x0)))))
+      text-document-document-symbol-result/DocumentSymbol(y) -> unsafe/wire(JSList(y.list/map(fn(x0) unsafe/wire-json(document-symbol/encode(x0)))))
+      text-document-document-symbol-result/Unknown(y) -> unsafe/wire(unsafe/json(y))
 
-// Parameters for a DocumentSymbolRequest.
-pub type json-document-symbol-params
-pub alias document-symbol-params = t-json<json-document-symbol-params>
+pub fun document-symbol-params/encode(x: document-symbol-params): div wire
+  lazy match x
+    DocumentSymbolParamsWire(w) -> w
+    _ -> match x
+      DocumentSymbolParams(f0, f1, f2) -> unsafe/wire(j-obj([f1.maybe/map(fn(y) ("workDoneToken", unsafe/wire-json(progress-token/encode(y)))), f2.maybe/map(fn(y) ("partialResultToken", unsafe/wire-json(progress-token/encode(y)))), Just(("textDocument", unsafe/wire-json(text-document-identifier/encode(f0))))]))
 
-// Represents programming constructs like variables, classes, interfaces etc. that appear in a document. Document symbols can be hierarchical and they have two ranges: one that encloses its definition and one that points to its most interesting range, e.g. the range of an identifier.
-pub type json-document-symbol
-pub alias document-symbol = t-json<json-document-symbol>
+pub fun document-symbol/encode(x: document-symbol): div wire
+  lazy match x
+    DocumentSymbolWire(w) -> w
+    _ -> match x
+      DocumentSymbol(f0, f1, f2, f3, f4, f5, f6, f7) -> unsafe/wire(j-obj([Just(("name", JSString(f0))), f4.maybe/map(fn(y) ("detail", JSString(y))), Just(("kind", unsafe/wire-json(symbol-kind/encode(f1)))), f5.maybe/map(fn(y) ("tags", JSList(y.list/map(fn(x0) unsafe/wire-json(symbol-tag/encode(x0)))))), f6.maybe/map(fn(y) ("deprecated", JSBool(y))), Just(("range", unsafe/wire-json(range/encode(f2)))), Just(("selectionRange", unsafe/wire-json(range/encode(f3)))), f7.maybe/map(fn(y) ("children", JSList(y.list/map(fn(x0) unsafe/wire-json(document-symbol/encode(x0))))))]))
 
-// Registration options for a DocumentSymbolRequest.
-pub type json-document-symbol-registration-options
-pub alias document-symbol-registration-options = t-json<json-document-symbol-registration-options>
-
-pub fun symbol-information/text-document-document-symbol-result(x: list<symbol-information>): text-document-document-symbol-result
-  unsafe/t-json(JSList(x.list/map(fn(x0) unsafe/json(x0))))
-pub fun document-symbol/text-document-document-symbol-result(x: list<document-symbol>): text-document-document-symbol-result
-  unsafe/t-json(JSList(x.list/map(fn(x0) unsafe/json(x0))))
-
-// The alternative a `text-document-document-symbol-result` holds.
-pub type text-document-document-symbol-result-view
-  text-document-document-symbol-result/SymbolInformation(symbol-information: list<symbol-information>)
-  text-document-document-symbol-result/DocumentSymbol(document-symbol: list<document-symbol>)
-
-pub fun text-document-document-symbol-result/view(v: text-document-document-symbol-result): text-document-document-symbol-result-view
-  val j = unsafe/json(v)
-  if conforms(j, SList(shape-symbol-information)) then text-document-document-symbol-result/SymbolInformation(j-list(j).list/map(fn(x0) unsafe/t-json(x0)))
-  else text-document-document-symbol-result/DocumentSymbol(j-list(j).list/map(fn(x0) unsafe/t-json(x0)))
-
-pub fun text-document-document-symbol-result/cases(v: text-document-document-symbol-result, symbol-information: list<symbol-information> -> e a, document-symbol: list<document-symbol> -> e a): e a
-  match v.view
-    text-document-document-symbol-result/SymbolInformation(x) -> symbol-information(x)
-    text-document-document-symbol-result/DocumentSymbol(x) -> document-symbol(x)
-
-pub fun text-document-document-symbol-result/as-symbol-information(v: text-document-document-symbol-result): maybe<list<symbol-information>>
-  match v.view { text-document-document-symbol-result/SymbolInformation(x) -> Just(x); _ -> Nothing }
-pub fun text-document-document-symbol-result/as-document-symbol(v: text-document-document-symbol-result): maybe<list<document-symbol>>
-  match v.view { text-document-document-symbol-result/DocumentSymbol(x) -> Just(x); _ -> Nothing }
-
-// Parameters for a DocumentSymbolRequest.
-pub fun document-symbol-params(text-document: text-document-identifier, work-done-token: maybe<progress-token> = Nothing, partial-result-token: maybe<progress-token> = Nothing): document-symbol-params
-  unsafe/t-json(j-obj([work-done-token.maybe/map(fn(y) ("workDoneToken", unsafe/json(y))), partial-result-token.maybe/map(fn(y) ("partialResultToken", unsafe/json(y))), Just(("textDocument", unsafe/json(text-document)))]))
-
-// An optional token that a server can use to report work done progress.
-pub fun document-symbol-params/work-done-token(v: document-symbol-params): maybe<progress-token>
-  j-opt(unsafe/json(v), "workDoneToken", fn(x0) conforms(x0, shape-progress-token), fn(y) unsafe/t-json(y))
-// An optional token that a server can use to report partial results (e.g. streaming) to the client.
-pub fun document-symbol-params/partial-result-token(v: document-symbol-params): maybe<progress-token>
-  j-opt(unsafe/json(v), "partialResultToken", fn(x0) conforms(x0, shape-progress-token), fn(y) unsafe/t-json(y))
-// The text document.
-pub fun document-symbol-params/text-document(v: document-symbol-params): text-document-identifier
-  unsafe/t-json(j-req(unsafe/json(v), "textDocument"))
-
-// Represents programming constructs like variables, classes, interfaces etc. that appear in a document. Document symbols can be hierarchical and they have two ranges: one that encloses its definition and one that points to its most interesting range, e.g. the range of an identifier.
-pub fun document-symbol(name: string, kind: symbol-kind, range: range, selection-range: range, detail: maybe<string> = Nothing, tags: maybe<list<symbol-tag>> = Nothing, deprecated: maybe<bool> = Nothing, children: maybe<list<document-symbol>> = Nothing): document-symbol
-  unsafe/t-json(j-obj([Just(("name", JSString(name))), detail.maybe/map(fn(y) ("detail", JSString(y))), Just(("kind", unsafe/json(kind))), tags.maybe/map(fn(y) ("tags", JSList(y.list/map(fn(x0) unsafe/json(x0))))), deprecated.maybe/map(fn(y) ("deprecated", JSBool(y))), Just(("range", unsafe/json(range))), Just(("selectionRange", unsafe/json(selection-range))), children.maybe/map(fn(y) ("children", JSList(y.list/map(fn(x0) unsafe/json(x0)))))]))
-
-// The name of this symbol. Will be displayed in the user interface and therefore must not be an empty string or a string only consisting of white spaces.
-pub fun document-symbol/name(v: document-symbol): string
-  j-string(j-req(unsafe/json(v), "name"))
-// More detail for this symbol, e.g the signature of a function.
-pub fun document-symbol/detail(v: document-symbol): maybe<string>
-  j-opt(unsafe/json(v), "detail", fn(x0) conforms(x0, SString), fn(y) j-string(y))
-// The kind of this symbol.
-pub fun document-symbol/kind(v: document-symbol): symbol-kind
-  unsafe/t-json(j-req(unsafe/json(v), "kind"))
-// Tags for this document symbol.
-pub fun document-symbol/tags(v: document-symbol): maybe<list<symbol-tag>>
-  j-opt(unsafe/json(v), "tags", fn(x0) conforms(x0, SList(shape-symbol-tag)), fn(y) j-list(y).list/map(fn(x0) unsafe/t-json(x0)))
-// Indicates if this symbol is deprecated.
-pub fun document-symbol/deprecated(v: document-symbol): maybe<bool>
-  j-opt(unsafe/json(v), "deprecated", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
-// The range enclosing this symbol not including leading/trailing whitespace but everything else like comments. This information is typically used to determine if the clients cursor is inside the symbol to reveal in the symbol in the UI.
-pub fun document-symbol/range(v: document-symbol): range
-  unsafe/t-json(j-req(unsafe/json(v), "range"))
-// The range that should be selected and revealed when this symbol is being picked, e.g the name of a function. Must be contained by the `range`.
-pub fun document-symbol/selection-range(v: document-symbol): range
-  unsafe/t-json(j-req(unsafe/json(v), "selectionRange"))
-// Children of this symbol, e.g. properties of a class.
-pub fun document-symbol/children(v: document-symbol): maybe<list<document-symbol>>
-  j-opt(unsafe/json(v), "children", fn(x0) conforms(x0, SList(shape-document-symbol)), fn(y) j-list(y).list/map(fn(x0) unsafe/t-json(x0)))
-
-// Registration options for a DocumentSymbolRequest.
-pub fun document-symbol-registration-options(document-selector: maybe<document-selector>, work-done-progress: maybe<bool> = Nothing, label: maybe<string> = Nothing): document-symbol-registration-options
-  unsafe/t-json(j-obj([Just(("documentSelector", (match document-selector { Just(x0) -> JSList(x0.list/map(fn(x1) unsafe/json(x1))); Nothing -> JSNull }))), work-done-progress.maybe/map(fn(y) ("workDoneProgress", JSBool(y))), label.maybe/map(fn(y) ("label", JSString(y)))]))
-
-// A document selector to identify the scope of the registration. If set to null the document selector provided on the client side will be used.
-pub fun document-symbol-registration-options/document-selector(v: document-symbol-registration-options): maybe<document-selector>
-  (if j-is-null(j-req(unsafe/json(v), "documentSelector")) then Nothing else Just(j-list(j-req(unsafe/json(v), "documentSelector")).list/map(fn(x0) unsafe/t-json(x0))))
-pub fun document-symbol-registration-options/work-done-progress(v: document-symbol-registration-options): maybe<bool>
-  j-opt(unsafe/json(v), "workDoneProgress", fn(x0) conforms(x0, SBool), fn(y) j-bool(y))
-// A human-readable string that is shown when multiple outlines trees are shown for the same document.
-pub fun document-symbol-registration-options/label(v: document-symbol-registration-options): maybe<string>
-  j-opt(unsafe/json(v), "label", fn(x0) conforms(x0, SString), fn(y) j-string(y))
+pub fun document-symbol-registration-options/encode(x: document-symbol-registration-options): div wire
+  lazy match x
+    DocumentSymbolRegistrationOptionsWire(w) -> w
+    _ -> match x
+      DocumentSymbolRegistrationOptions(f0, f1, f2) -> unsafe/wire(j-obj([Just(("documentSelector", (match f0 { Just(x0) -> JSList(x0.list/map(fn(x1) unsafe/wire-json(document-filter/encode(x1)))); Nothing -> JSNull }))), f1.maybe/map(fn(y) ("workDoneProgress", JSBool(y))), f2.maybe/map(fn(y) ("label", JSString(y)))]))
 
 // A request to list all symbols found in a given text document. The request's parameter is of type TextDocumentIdentifier the response is of type SymbolInformation SymbolInformation[] or a Thenable that resolves to such.
 pub val text-document-document-symbol : request<document-symbol-params, maybe<text-document-document-symbol-result>> =
   unsafe/request("textDocument/documentSymbol",
-    fn(j) if conforms(j, shape-document-symbol-params) then Just(unsafe/t-json(j)) else Nothing,
-    fn(x) unsafe/json(x),
-    fn(j) if conforms(j, SNullable(shape-text-document-document-symbol-result)) then Just((if j-is-null(j) then Nothing else Just(unsafe/t-json(j)))) else Nothing,
-    fn(x) (match x { Just(x0) -> unsafe/json(x0); Nothing -> JSNull }))
+    fn(j) if conforms(j, shape-document-symbol-params) then Just(DocumentSymbolParamsWire(unsafe/wire(j))) else Nothing,
+    fn(x) pretend-no-div(fn() unsafe/wire-json(document-symbol-params/encode(x))),
+    fn(j) if conforms(j, SNullable(shape-text-document-document-symbol-result)) then Just((if j-is-null(j) then Nothing else Just(TextDocumentDocumentSymbolResultWire(unsafe/wire(j))))) else Nothing,
+    fn(x) pretend-no-div(fn() (match x { Just(x0) -> unsafe/wire-json(text-document-document-symbol-result/encode(x0)); Nothing -> JSNull })))
 
